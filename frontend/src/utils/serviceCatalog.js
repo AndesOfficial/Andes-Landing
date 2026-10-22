@@ -125,6 +125,8 @@ const imageFor = (d, name) => d.imageUrl || LOCAL_IMAGES[slug(name)] || null;
 function regularRate(d) {
   const kg = num(d.rateByKg);
   const piece = num(d.rateByPiece) ?? num(d.rateByPair);
+  // The admin-set unit decides; rate fields only for docs without one.
+  if (d.unit === 'kg') return kg ? { price: kg, original: num(d.originalRateByKg), unit: 'kg' } : null;
   if (piece) {
     return { price: piece, original: num(d.originalRateByPiece), unit: d.unit === 'pair' ? 'pair' : 'piece' };
   }
