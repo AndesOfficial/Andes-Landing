@@ -1,5 +1,6 @@
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore"); // <-- ADDED for Custom Actions
 
 const { defineSecret } = require("firebase-functions/params");
@@ -581,5 +582,211 @@ exports.processHostelWhatsAppQueue = onDocumentCreated(
                 updatedAt: FieldValue.serverTimestamp()
             });
         }
+    }
+);
+
+// ==========================================
+// 7. MERGE LEGACY WEB ACCOUNT INTO MOBILE ACCOUNT
+// ==========================================
+const isProtectedStaffOrSynthetic = (email) => {
+    const normalized = String(email || "").trim().toLowerCase();
+    return (
+        normalized.endsWith("@andes.co.in") ||
+        normalized.endsWith("@riders.andes.co.in") ||
+        normalized === "andesnow1604@gmail.com" ||
+        normalized.endsWith("@laundry.app")
+    );
+};
+
+exports.mergeWebAccountIntoMobile = onCall(
+    { region: "us-central1" },
+    async (request) => {
+        if (!request.auth || !request.auth.uid) {
+            throw new HttpsError("unauthenticated", "Sign in to your mobile account first.");
+        }
+
+        const { webIdToken } = request.data || {};
+        if (!webIdToken || typeof webIdToken !== "string") {
+            throw new HttpsError("invalid-argument", "Missing web account verification token.");
+        }
+
+        const adminAuth = getAuth();
+        const db = getFirestore();
+        const mobileUid = request.auth.uid;
+
+        let decodedWeb;
+        try {
+            decodedWeb = await adminAuth.verifyIdToken(webIdToken, true);
+        } catch (err) {
+            throw new HttpsError("unauthenticated", "Web account session expired. Please sign in and retry.");
+        }
+
+        const webUid = decodedWeb.uid;
+        if (webUid === mobileUid) {
+            return { success: true, alreadyUnified: true, mobileUid };
+        }
+
+        const [mobileUser, webUser] = await Promise.all([
+            adminAuth.getUser(mobileUid),
+            adminAuth.getUser(webUid),
+        ]);
+
+        if (!mobileUser.phoneNumber) {
+            throw new HttpsError("failed-precondition", "Target account must have a verified phone number.");
+        }
+        if (isProtectedStaffOrSynthetic(webUser.email)) {
+            throw new HttpsError("permission-denied", "Staff, partner, and synthetic accounts cannot be auto-merged.");
+        }
+        if (webUser.phoneNumber && webUser.phoneNumber !== mobileUser.phoneNumber) {
+            throw new HttpsError("failed-precondition", "Web account is already linked to a different phone number.");
+        }
+
+        // 1. Reassign orders and cartdetails in batches
+        const reassignCollection = async (collectionName) => {
+            const snap = await db.collection(collectionName).where("userId", "==", webUid).get();
+            if (snap.empty) return 0;
+
+            let moved = 0;
+            const docs = snap.docs;
+            for (let i = 0; i < docs.length; i += 400) {
+                const batch = db.batch();
+                for (const d of docs.slice(i, i + 400)) {
+                    batch.update(d.ref, {
+                        userId: mobileUid,
+                        mergedFromUid: webUid,
+                        updatedAt: FieldValue.serverTimestamp(),
+                    });
+                    moved++;
+                }
+                await batch.commit();
+            }
+            return moved;
+        };
+
+        const [movedOrders, movedCartDetails] = await Promise.all([
+            reassignCollection("orders"),
+            reassignCollection("cartdetails"),
+        ]);
+
+        // 2. Copy saved addresses subcollection if present
+        let movedAddresses = 0;
+        const webAddrSnap = await db.collection("users").doc(webUid).collection("addresses").get();
+        if (!webAddrSnap.empty) {
+            const batch = db.batch();
+            for (const addrDoc of webAddrSnap.docs) {
+                const targetRef = db.collection("users").doc(mobileUid).collection("addresses").doc(addrDoc.id);
+                batch.set(targetRef, {
+                    ...addrDoc.data(),
+                    mergedFromUid: webUid,
+                }, { merge: true });
+                movedAddresses++;
+            }
+            await batch.commit();
+        }
+
+        // 3. Atomically merge wallet balance if web wallet has funds
+        let mergedWalletAmount = 0;
+        const webWalletRef = db.collection("wallets").doc(webUid);
+        const mobileWalletRef = db.collection("wallets").doc(mobileUid);
+        await db.runTransaction(async (tx) => {
+            const [webWalletSnap, mobileWalletSnap] = await Promise.all([
+                tx.get(webWalletRef),
+                tx.get(mobileWalletRef),
+            ]);
+            if (!webWalletSnap.exists) return;
+
+            const webBalance = Number(webWalletSnap.data()?.balance || 0);
+            if (webBalance <= 0) return;
+
+            const mobileBalance = mobileWalletSnap.exists
+                ? Number(mobileWalletSnap.data()?.balance || 0)
+                : 0;
+
+            mergedWalletAmount = webBalance;
+            tx.set(mobileWalletRef, {
+                balance: mobileBalance + webBalance,
+                updatedAt: FieldValue.serverTimestamp(),
+            }, { merge: true });
+
+            tx.set(mobileWalletRef.collection("transactions").doc(), {
+                type: "account_merge_credit",
+                amount: webBalance,
+                fromUid: webUid,
+                createdAt: FieldValue.serverTimestamp(),
+            });
+
+            tx.update(webWalletRef, {
+                balance: 0,
+                mergedInto: mobileUid,
+                mergedAt: FieldValue.serverTimestamp(),
+            });
+        });
+
+        // 4. Merge missing profile fields into users/{mobileUid} and archive users/{webUid}
+        const webUserRef = db.collection("users").doc(webUid);
+        const mobileUserRef = db.collection("users").doc(mobileUid);
+        const [webDocSnap, mobileDocSnap] = await Promise.all([
+            webUserRef.get(),
+            mobileUserRef.get(),
+        ]);
+        const webDoc = webDocSnap.exists ? webDocSnap.data() : {};
+        const mobileDoc = mobileDocSnap.exists ? mobileDocSnap.data() : {};
+
+        const mergedName =
+            mobileDoc.name ||
+            mobileDoc.fullName ||
+            webDoc.name ||
+            webDoc.fullName ||
+            webUser.displayName ||
+            "";
+        const mergedEmail =
+            (mobileDoc.email && !isProtectedStaffOrSynthetic(mobileDoc.email) ? mobileDoc.email : "") ||
+            webUser.email ||
+            webDoc.email ||
+            "";
+
+        await mobileUserRef.set({
+            uid: mobileUid,
+            name: mergedName,
+            fullName: mergedName,
+            mobile: mobileUser.phoneNumber,
+            email: mergedEmail,
+            role: mobileDoc.role || "user",
+            mergedFromUids: FieldValue.arrayUnion(webUid),
+            updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+
+        await webUserRef.set({
+            mergedInto: mobileUid,
+            mergedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+
+        // 5. Free email on legacy web Auth account, disable it, and attach email to mobile Auth account
+        if (webUser.email) {
+            await adminAuth.updateUser(webUid, {
+                disabled: true,
+                email: `merged+${webUid}@archived.andes.local`,
+                emailVerified: false,
+            });
+            if (!mobileUser.email || isProtectedStaffOrSynthetic(mobileUser.email)) {
+                await adminAuth.updateUser(mobileUid, {
+                    email: webUser.email,
+                    emailVerified: Boolean(webUser.emailVerified),
+                    ...(mergedName && !mobileUser.displayName ? { displayName: mergedName } : {}),
+                });
+            }
+        } else {
+            await adminAuth.updateUser(webUid, { disabled: true });
+        }
+
+        return {
+            success: true,
+            mobileUid,
+            mergedFromUid: webUid,
+            movedOrders,
+            movedCartDetails,
+            movedAddresses,
+            mergedWalletAmount,
+        };
     }
 );
