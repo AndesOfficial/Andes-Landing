@@ -166,17 +166,17 @@ export const AuthProvider = ({ children }) => {
 
         const docData = { ...legacyData, ...directData };
         const providers = (user.providerData || []).map((p) => p.providerId);
-        const rawEmail =
-            (user.email && !isSyntheticEmail(user.email) ? user.email : '') ||
-            directEmail ||
-            legacyData.email ||
-            '';
+        const googleProvider = (user.providerData || []).find((p) => p.providerId === 'google.com');
+        const googleEmail = googleProvider?.email && !isSyntheticEmail(googleProvider.email) ? googleProvider.email : '';
+        const authEmail = user.email && !isSyntheticEmail(user.email) ? user.email : '';
+        const rawEmail = authEmail || googleEmail || directEmail || legacyData.email || '';
         const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
         const staff = isStaffEmail(cleanEmail);
         const displayName =
             directName ||
             legacyData.name ||
             docData.displayName ||
+            googleProvider?.displayName ||
             user.displayName ||
             '';
         const mobile = user.phoneNumber || directData.mobile || legacyData.mobile || docData.phone || '';
@@ -186,6 +186,8 @@ export const AuthProvider = ({ children }) => {
             docData.created_at ||
             user.metadata?.creationTime ||
             null;
+
+        const hasEmailProvider = Boolean(authEmail || googleEmail);
 
         const hydrated = {
             ...docData,
@@ -199,10 +201,10 @@ export const AuthProvider = ({ children }) => {
             createdAt,
             providers,
             hasPhoneProvider: Boolean(user.phoneNumber),
-            hasEmailProvider: Boolean(user.email && !isSyntheticEmail(user.email)),
+            hasEmailProvider,
             isStaff: staff,
             needsPhoneLink: !user.phoneNumber && !staff,
-            needsEmailLink: (!user.email || isSyntheticEmail(user.email)) && !staff,
+            needsEmailLink: !hasEmailProvider && !staff,
         };
 
         setCurrentUser(hydrated);
@@ -369,9 +371,13 @@ export const AuthProvider = ({ children }) => {
         const provider = new GoogleAuthProvider();
         try {
             const result = await linkWithPopup(auth.currentUser, provider);
+            await result.user.reload();
+            const googleProvider = (result.user.providerData || []).find((p) => p.providerId === 'google.com');
+            const googleEmail = googleProvider?.email || result.user.email || '';
+            const googleName = googleProvider?.displayName || result.user.displayName || '';
             await upsertUserProfile(result.user, {
-                name: result.user.displayName || undefined,
-                email: result.user.email || undefined,
+                ...(googleName ? { name: googleName, fullName: googleName } : {}),
+                ...(googleEmail ? { email: googleEmail } : {}),
             });
             return { merged: false, user: result.user };
         } catch (err) {

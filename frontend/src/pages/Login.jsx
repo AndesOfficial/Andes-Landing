@@ -107,7 +107,7 @@ const Login = () => {
         try {
             if (showReset) {
                 await resetPassword(email);
-                setMessage('Check your email for a password reset link');
+                setMessage('If an account exists for this email, a password reset link is on the way. Signed in with Google or Mobile before? Use Continue with Google or Mobile OTP instead.');
             } else {
                 await login(email, password);
             }
@@ -115,7 +115,7 @@ const Login = () => {
             if (showReset) {
                 setError('Failed to reset password. Check if the email is correct.');
             } else {
-                setError('Failed to log in. Please check your credentials.');
+                setError('Invalid email or password. If you linked Google or Mobile, use Continue with Google or Mobile OTP.');
             }
         }
         setLoading(false);
