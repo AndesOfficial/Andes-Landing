@@ -209,15 +209,21 @@ export const AuthProvider = ({ children }) => {
 
         setCurrentUser(hydrated);
 
-        // Auto-repair Google provider link for accounts merged before google.com unlinking shipped
+        // One-time auto-repair for accounts merged before google.com unlinking shipped (guarded so it runs at most once)
+        const repairKey = `andes_google_repair_${user.uid}`;
         if (
             hydrated.hasPhoneProvider &&
             Array.isArray(hydrated.mergedFromUids) &&
             hydrated.mergedFromUids.length > 0 &&
-            !hydrated.providers.includes('google.com')
+            hydrated.googleProviderRepaired !== true &&
+            !hydrated.providers.includes('google.com') &&
+            !localStorage.getItem(repairKey)
         ) {
+            localStorage.setItem(repairKey, '1');
             const repairFn = httpsCallable(functions, 'mergeWebAccountIntoMobile');
-            repairFn({ repairMergedGoogle: true }).catch(() => {});
+            repairFn({ repairMergedGoogle: true }).catch(() => {
+                localStorage.removeItem(repairKey);
+            });
         }
 
         return hydrated;

@@ -20,7 +20,15 @@ const Login = () => {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [showReset, setShowReset] = useState(false);
-    const [resetCooldown, setResetCooldown] = useState(0);
+    const [resetCooldown, setResetCooldown] = useState(() => {
+        try {
+            const lastAt = Number(localStorage.getItem('andes_reset_last_at') || 0);
+            const remaining = Math.ceil((60000 - (Date.now() - lastAt)) / 1000);
+            return remaining > 0 ? remaining : 0;
+        } catch {
+            return 0;
+        }
+    });
 
     const {
         sendPhoneOtp,
@@ -115,12 +123,36 @@ const Login = () => {
         setLoading(true);
         try {
             if (showReset) {
+                const cleanEmail = email.trim().toLowerCase();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+                    setError('Please enter a valid email address.');
+                    setLoading(false);
+                    return;
+                }
                 if (resetCooldown > 0) {
                     setError(`Please wait ${resetCooldown}s before sending another reset link.`);
                     setLoading(false);
                     return;
                 }
-                const resetInfo = await resetPassword(email);
+                // Client-side hourly cap before invoking Cloud Function
+                try {
+                    const raw = JSON.parse(localStorage.getItem('andes_reset_history') || '[]');
+                    const recent = raw.filter((ts) => Date.now() - ts < 3600000);
+                    if (recent.length >= 3) {
+                        setError('Too many password reset requests. Please try again in an hour.');
+                        setLoading(false);
+                        return;
+                    }
+                } catch {}
+
+                const resetInfo = await resetPassword(cleanEmail);
+                try {
+                    localStorage.setItem('andes_reset_last_at', String(Date.now()));
+                    const raw = JSON.parse(localStorage.getItem('andes_reset_history') || '[]');
+                    const recent = raw.filter((ts) => Date.now() - ts < 3600000);
+                    recent.push(Date.now());
+                    localStorage.setItem('andes_reset_history', JSON.stringify(recent));
+                } catch {}
                 setResetCooldown(60);
                 if (resetInfo?.hasGoogle && !resetInfo?.hasPassword) {
                     setMessage('Password reset link sent. Note: this account uses Google sign-in, so you can also tap Continue with Google.');

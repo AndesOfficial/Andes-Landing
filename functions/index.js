@@ -599,7 +599,7 @@ const isProtectedStaffOrSynthetic = (email) => {
 };
 
 exports.mergeWebAccountIntoMobile = onCall(
-    { region: "us-central1" },
+    { region: "us-central1", maxInstances: 5, memory: "256MiB", timeoutSeconds: 30 },
     async (request) => {
         if (!request.auth || !request.auth.uid) {
             throw new HttpsError("unauthenticated", "Sign in to your mobile account first.");
@@ -644,6 +644,10 @@ exports.mergeWebAccountIntoMobile = onCall(
                     console.warn("repairMergedGoogle skipped uid:", archivedUid, err?.message);
                 }
             }
+            await db.collection("users").doc(mobileUid).set(
+                { googleProviderRepaired: true, updatedAt: FieldValue.serverTimestamp() },
+                { merge: true }
+            );
             return { success: true, repaired };
         }
 
@@ -851,7 +855,7 @@ exports.mergeWebAccountIntoMobile = onCall(
 // 8. PASSWORD RESET EXISTENCE CHECK + RATE LIMIT
 // ==========================================
 exports.checkPasswordResetEligibility = onCall(
-    { region: "us-central1" },
+    { region: "us-central1", maxInstances: 5, memory: "256MiB", timeoutSeconds: 15 },
     async (request) => {
         const rawEmail = request.data?.email;
         const normalizedEmail = String(rawEmail || "").trim().toLowerCase();
