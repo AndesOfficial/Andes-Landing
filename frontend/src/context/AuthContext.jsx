@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
+    getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut,
@@ -7,6 +9,7 @@ import {
     sendPasswordResetEmail,
     GoogleAuthProvider,
     signInWithPopup,
+    signInWithCredential,
     RecaptchaVerifier,
     signInWithPhoneNumber,
     linkWithPhoneNumber,
@@ -23,7 +26,7 @@ import {
     getDocs
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { auth, db, functions } from '../firebase';
+import { auth, db, functions, firebaseConfig } from '../firebase';
 import { Intercom } from '@intercom/messenger-js-sdk';
 
 const AuthContext = createContext();
@@ -346,18 +349,48 @@ export const AuthProvider = ({ children }) => {
         return mergeRes.data;
     };
 
-    // 4. Link Google Email to a signed-in Phone-only account
+    // 4. Link Google Email to a signed-in Phone-only account (auto-merges if email already has a web account)
     const linkGoogleAccount = async () => {
         if (!auth.currentUser) {
             throw new Error('You must be signed in to link Google.');
         }
         const provider = new GoogleAuthProvider();
-        const result = await linkWithPopup(auth.currentUser, provider);
-        await upsertUserProfile(result.user, {
-            name: result.user.displayName || undefined,
-            email: result.user.email || undefined,
-        });
-        return result.user;
+        try {
+            const result = await linkWithPopup(auth.currentUser, provider);
+            await upsertUserProfile(result.user, {
+                name: result.user.displayName || undefined,
+                email: result.user.email || undefined,
+            });
+            return { merged: false, user: result.user };
+        } catch (err) {
+            if (err?.code !== 'auth/credential-already-in-use') {
+                throw err;
+            }
+            // Collision: verify ownership of the existing web account in an isolated helper Auth
+            // without signing out the user's primary mobile session, then merge server-side.
+            const pendingCred = GoogleAuthProvider.credentialFromError(err);
+            const helperApp = getApps().some((a) => a.name === 'andes-merge-helper')
+                ? getApp('andes-merge-helper')
+                : initializeApp(firebaseConfig, 'andes-merge-helper');
+            const helperAuth = getAuth(helperApp);
+
+            let helperRes;
+            try {
+                helperRes = pendingCred
+                    ? await signInWithCredential(helperAuth, pendingCred)
+                    : await signInWithPopup(helperAuth, provider);
+                const webIdToken = await helperRes.user.getIdToken(true);
+                await signOut(helperAuth);
+
+                const mergeFn = httpsCallable(functions, 'mergeWebAccountIntoMobile');
+                const mergeRes = await mergeFn({ webIdToken });
+                await auth.currentUser.reload();
+                await hydrateUser(auth.currentUser);
+                return { merged: true, mergeResult: mergeRes.data, user: auth.currentUser };
+            } finally {
+                await signOut(helperAuth).catch(() => {});
+            }
+        }
     };
 
     // 5. Legacy Email/Password Sign Up

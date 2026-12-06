@@ -26,16 +26,14 @@ const Profile = () => {
         setLinkStatus('');
         setLinking(true);
         try {
-            await linkGoogleAccount();
-            setLinkStatus('Google account linked successfully.');
+            const res = await linkGoogleAccount();
+            setLinkStatus(
+                res?.merged
+                    ? 'Existing web account merged and Google email linked.'
+                    : 'Google account linked successfully.'
+            );
         } catch (err) {
-            if (err?.code === 'auth/credential-already-in-use') {
-                setLinkError(
-                    'This Google email already has a separate Andes web account. Sign in with that Google account once and enter your mobile number to merge them.'
-                );
-            } else {
-                setLinkError(err?.message || 'Could not link Google account.');
-            }
+            setLinkError(err?.message || 'Could not link Google account.');
         }
         setLinking(false);
     };
