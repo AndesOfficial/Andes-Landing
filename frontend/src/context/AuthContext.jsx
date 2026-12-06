@@ -206,6 +206,18 @@ export const AuthProvider = ({ children }) => {
         };
 
         setCurrentUser(hydrated);
+
+        // Auto-repair Google provider link for accounts merged before google.com unlinking shipped
+        if (
+            hydrated.hasPhoneProvider &&
+            Array.isArray(hydrated.mergedFromUids) &&
+            hydrated.mergedFromUids.length > 0 &&
+            !hydrated.providers.includes('google.com')
+        ) {
+            const repairFn = httpsCallable(functions, 'mergeWebAccountIntoMobile');
+            repairFn({ repairMergedGoogle: true }).catch(() => {});
+        }
+
         return hydrated;
     }, []);
 

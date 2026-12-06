@@ -80,7 +80,14 @@ const Login = () => {
             await googleSignIn();
             navigate(from, { replace: true });
         } catch (err) {
-            setError('Failed to sign in with Google.');
+            if (err?.code === 'auth/popup-closed-by-user') {
+                return;
+            }
+            if (err?.code === 'auth/user-disabled') {
+                setError('This legacy account was merged. Sign in with Mobile OTP once to finish syncing Google sign-in.');
+            } else {
+                setError(err?.message || 'Failed to sign in with Google.');
+            }
         }
     };
 
@@ -115,7 +122,7 @@ const Login = () => {
     };
 
     return (
-        <div className="mt-[80px] min-h-[calc(100vh-80px)] flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="pt-[120px] min-h-screen flex items-center justify-center bg-slate-50 pb-12 px-4 sm:px-6 lg:px-8">
             <Helmet>
                 <title>{showReset ? 'Reset Password' : 'Log In'} - Andes Laundry</title>
                 <meta name="description" content="Log in to your Andes Laundry account to schedule pickups, track orders, and manage your profile." />

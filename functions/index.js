@@ -605,14 +605,51 @@ exports.mergeWebAccountIntoMobile = onCall(
             throw new HttpsError("unauthenticated", "Sign in to your mobile account first.");
         }
 
-        const { webIdToken } = request.data || {};
-        if (!webIdToken || typeof webIdToken !== "string") {
-            throw new HttpsError("invalid-argument", "Missing web account verification token.");
-        }
-
+        const { webIdToken, repairMergedGoogle } = request.data || {};
         const adminAuth = getAuth();
         const db = getFirestore();
         const mobileUid = request.auth.uid;
+
+        // One-time repair path for accounts merged before google.com unlinking was added
+        if (repairMergedGoogle === true) {
+            const mobileUser = await adminAuth.getUser(mobileUid);
+            const mobileHasGoogle = mobileUser.providerData.some((p) => p.providerId === "google.com");
+            if (mobileHasGoogle) {
+                return { success: true, repaired: false, alreadyLinked: true };
+            }
+            const mobileDocSnap = await db.collection("users").doc(mobileUid).get();
+            const mergedFromUids = mobileDocSnap.exists ? (mobileDocSnap.data()?.mergedFromUids || []) : [];
+            let repaired = false;
+            for (const archivedUid of mergedFromUids) {
+                try {
+                    const archivedUser = await adminAuth.getUser(archivedUid);
+                    const gProv = archivedUser.providerData.find((p) => p.providerId === "google.com");
+                    if (archivedUser.disabled && gProv) {
+                        await adminAuth.updateUser(archivedUid, {
+                            providersToUnlink: ["google.com"],
+                        });
+                        await adminAuth.updateUser(mobileUid, {
+                            providerToLink: {
+                                uid: gProv.uid,
+                                email: gProv.email || mobileUser.email,
+                                displayName: gProv.displayName || mobileUser.displayName,
+                                photoURL: gProv.photoURL || undefined,
+                                providerId: "google.com",
+                            },
+                        });
+                        repaired = true;
+                        break;
+                    }
+                } catch (err) {
+                    console.warn("repairMergedGoogle skipped uid:", archivedUid, err?.message);
+                }
+            }
+            return { success: true, repaired };
+        }
+
+        if (!webIdToken || typeof webIdToken !== "string") {
+            throw new HttpsError("invalid-argument", "Missing web account verification token.");
+        }
 
         let decodedWeb;
         try {
@@ -761,22 +798,41 @@ exports.mergeWebAccountIntoMobile = onCall(
             mergedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
 
-        // 5. Free email on legacy web Auth account, disable it, and attach email to mobile Auth account
-        if (webUser.email) {
-            await adminAuth.updateUser(webUid, {
-                disabled: true,
-                email: `merged+${webUid}@archived.andes.local`,
-                emailVerified: false,
-            });
-            if (!mobileUser.email || isProtectedStaffOrSynthetic(mobileUser.email)) {
-                await adminAuth.updateUser(mobileUid, {
-                    email: webUser.email,
-                    emailVerified: Boolean(webUser.emailVerified),
-                    ...(mergedName && !mobileUser.displayName ? { displayName: mergedName } : {}),
-                });
-            }
-        } else {
-            await adminAuth.updateUser(webUid, { disabled: true });
+        // 5. Free email & Google provider on legacy web Auth account, disable it, and attach to mobile Auth account
+        const webGoogleProvider = (webUser.providerData || []).find((p) => p.providerId === "google.com");
+        const mobileHasGoogle = (mobileUser.providerData || []).some((p) => p.providerId === "google.com");
+
+        const webDisableUpdate = {
+            disabled: true,
+            ...(webGoogleProvider ? { providersToUnlink: ["google.com"] } : {}),
+            ...(webUser.email
+                ? {
+                    email: `merged+${webUid}@archived.andes.local`,
+                    emailVerified: false,
+                }
+                : {}),
+        };
+        await adminAuth.updateUser(webUid, webDisableUpdate);
+
+        const mobileAuthUpdate = {};
+        if (webUser.email && (!mobileUser.email || isProtectedStaffOrSynthetic(mobileUser.email))) {
+            mobileAuthUpdate.email = webUser.email;
+            mobileAuthUpdate.emailVerified = Boolean(webUser.emailVerified);
+        }
+        if (mergedName && !mobileUser.displayName) {
+            mobileAuthUpdate.displayName = mergedName;
+        }
+        if (webGoogleProvider && !mobileHasGoogle) {
+            mobileAuthUpdate.providerToLink = {
+                uid: webGoogleProvider.uid,
+                email: webGoogleProvider.email || webUser.email,
+                displayName: webGoogleProvider.displayName || mergedName || undefined,
+                photoURL: webGoogleProvider.photoURL || undefined,
+                providerId: "google.com",
+            };
+        }
+        if (Object.keys(mobileAuthUpdate).length > 0) {
+            await adminAuth.updateUser(mobileUid, mobileAuthUpdate);
         }
 
         return {
