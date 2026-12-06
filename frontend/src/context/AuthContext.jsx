@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
@@ -6,10 +6,24 @@ import {
     onAuthStateChanged,
     sendPasswordResetEmail,
     GoogleAuthProvider,
-    signInWithPopup
+    signInWithPopup,
+    RecaptchaVerifier,
+    signInWithPhoneNumber,
+    linkWithPhoneNumber,
+    linkWithPopup
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import {
+    doc,
+    setDoc,
+    getDoc,
+    collection,
+    query,
+    where,
+    limit,
+    getDocs
+} from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { auth, db, functions } from '../firebase';
 import { Intercom } from '@intercom/messenger-js-sdk';
 
 const AuthContext = createContext();
@@ -18,133 +32,309 @@ export const useAuth = () => {
     return useContext(AuthContext);
 };
 
+export const isStaffEmail = (email) => {
+    const normalized = (email || '').trim().toLowerCase();
+    return (
+        normalized.endsWith('@andes.co.in') ||
+        normalized.endsWith('@riders.andes.co.in') ||
+        normalized === 'andesnow1604@gmail.com'
+    );
+};
+
+export const isSyntheticEmail = (email) => {
+    return (email || '').trim().toLowerCase().endsWith('@laundry.app');
+};
+
+export const normalizeIndianPhone = (raw) => {
+    const digits = String(raw || '').replace(/\D/g, '');
+    const tenDigits = digits.length >= 10 ? digits.slice(-10) : digits;
+    if (!/^[6-9]\d{9}$/.test(tenDigits)) {
+        return null;
+    }
+    return `+91${tenDigits}`;
+};
+
+const clearRecaptcha = () => {
+    if (window.__andesRecaptchaVerifier) {
+        try {
+            window.__andesRecaptchaVerifier.clear();
+        } catch {
+            // Ignore cleanup errors if DOM node already unmounted
+        }
+        window.__andesRecaptchaVerifier = null;
+    }
+};
+
+const getOrCreateRecaptcha = (containerId = 'recaptcha-container') => {
+    clearRecaptcha();
+    const verifier = new RecaptchaVerifier(auth, containerId, {
+        size: 'invisible',
+    });
+    window.__andesRecaptchaVerifier = verifier;
+    return verifier;
+};
+
 export const AuthProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // 1. Check if user is logged in (Firebase does this automatically)
+    const hydrateUser = useCallback(async (user) => {
+        if (!user || user.isAnonymous) {
+            setCurrentUser(null);
+            return null;
+        }
+
+        const docRef = doc(db, 'users', user.uid);
+        let docData = {};
+        try {
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                docData = docSnap.data() || {};
+            } else if (user.phoneNumber) {
+                // Match mobile LoginController fallback: check legacy users doc by mobile
+                const legacyQuery = query(
+                    collection(db, 'users'),
+                    where('mobile', '==', user.phoneNumber),
+                    limit(1)
+                );
+                const legacySnap = await getDocs(legacyQuery);
+                if (!legacySnap.empty) {
+                    docData = legacySnap.docs[0].data() || {};
+                }
+            }
+        } catch (err) {
+            console.error('Failed to load user profile:', err);
+        }
+
+        const providers = (user.providerData || []).map((p) => p.providerId);
+        const rawEmail = user.email || docData.email || '';
+        const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
+        const staff = isStaffEmail(cleanEmail);
+        const displayName = docData.name || docData.fullName || user.displayName || '';
+        const mobile = user.phoneNumber || docData.mobile || '';
+
+        const hydrated = {
+            ...docData,
+            uid: user.uid,
+            email: cleanEmail,
+            name: displayName,
+            fullName: displayName,
+            displayName,
+            mobile,
+            phoneNumber: user.phoneNumber || '',
+            providers,
+            hasPhoneProvider: Boolean(user.phoneNumber),
+            hasEmailProvider: Boolean(user.email && !isSyntheticEmail(user.email)),
+            isStaff: staff,
+            needsPhoneLink: !user.phoneNumber && !staff,
+            needsEmailLink: (!user.email || isSyntheticEmail(user.email)) && !staff,
+        };
+
+        setCurrentUser(hydrated);
+        return hydrated;
+    }, []);
+
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            if (user && !user.isAnonymous) {
-                // If a real (non-anonymous) user is logged in, fetch their name from Firestore
-                const docRef = doc(db, "users", user.uid);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    setCurrentUser({
-                        uid: user.uid,
-                        email: user.email,
-                        ...docSnap.data()
-                    });
-                } else {
-                    setCurrentUser({
-                        uid: user.uid,
-                        email: user.email
-                    });
-                }
-            } else {
-                setCurrentUser(null);
-            }
+            await hydrateUser(user);
             setLoading(false);
         });
 
-        return unsubscribe;
-    }, []);
+        return () => {
+            clearRecaptcha();
+            unsubscribe();
+        };
+    }, [hydrateUser]);
 
-    // 2. Sign Up 
+    const refreshCurrentUser = useCallback(async () => {
+        if (!auth.currentUser) return null;
+        await auth.currentUser.reload();
+        return hydrateUser(auth.currentUser);
+    }, [hydrateUser]);
+
+    // Save/update unified users/{uid} profile (compatible with both mobile & web)
+    const upsertUserProfile = useCallback(async (user, extra = {}) => {
+        const docRef = doc(db, 'users', user.uid);
+        const existingSnap = await getDoc(docRef);
+        const existing = existingSnap.exists() ? existingSnap.data() : {};
+
+        const resolvedName =
+            extra.name ||
+            extra.fullName ||
+            existing.name ||
+            existing.fullName ||
+            user.displayName ||
+            '';
+        const resolvedEmail =
+            extra.email ||
+            (user.email && !isSyntheticEmail(user.email) ? user.email : '') ||
+            (existing.email && !isSyntheticEmail(existing.email) ? existing.email : '');
+        const resolvedMobile =
+            extra.mobile || user.phoneNumber || existing.mobile || '';
+
+        const payload = {
+            uid: user.uid,
+            name: resolvedName,
+            fullName: resolvedName,
+            email: resolvedEmail,
+            mobile: resolvedMobile,
+            role: existing.role || 'user',
+            updatedAt: new Date(),
+            ...(!existingSnap.exists() ? { createdAt: new Date() } : {}),
+            ...(extra.authProvider ? { authProvider: extra.authProvider } : {}),
+        };
+
+        await setDoc(docRef, payload, { merge: true });
+        return hydrateUser(user);
+    }, [hydrateUser]);
+
+    // 1. Primary Phone OTP Sign-In (unified with mobile app)
+    const sendPhoneOtp = async (rawPhone, recaptchaContainerId = 'recaptcha-container') => {
+        const e164Phone = normalizeIndianPhone(rawPhone);
+        if (!e164Phone) {
+            throw new Error('Please enter a valid 10-digit Indian mobile number.');
+        }
+        const verifier = getOrCreateRecaptcha(recaptchaContainerId);
+        try {
+            const confirmationResult = await signInWithPhoneNumber(auth, e164Phone, verifier);
+            return { confirmationResult, phone: e164Phone };
+        } catch (error) {
+            clearRecaptcha();
+            throw error;
+        }
+    };
+
+    const verifyPhoneOtp = async (confirmationResult, otpCode, profileExtras = {}) => {
+        const result = await confirmationResult.confirm(String(otpCode || '').trim());
+        clearRecaptcha();
+        const user = result.user;
+        await upsertUserProfile(user, profileExtras);
+        return user;
+    };
+
+    // 2. Link +91 Phone to an existing signed-in Email/Google web account
+    const sendLinkPhoneOtp = async (rawPhone, recaptchaContainerId = 'recaptcha-link-container') => {
+        if (!auth.currentUser) {
+            throw new Error('You must be signed in to link a phone number.');
+        }
+        const e164Phone = normalizeIndianPhone(rawPhone);
+        if (!e164Phone) {
+            throw new Error('Please enter a valid 10-digit Indian mobile number.');
+        }
+        const verifier = getOrCreateRecaptcha(recaptchaContainerId);
+        try {
+            const confirmationResult = await linkWithPhoneNumber(auth.currentUser, e164Phone, verifier);
+            return { confirmationResult, phone: e164Phone };
+        } catch (error) {
+            clearRecaptcha();
+            throw error;
+        }
+    };
+
+    const confirmLinkPhoneOtp = async (confirmationResult, otpCode) => {
+        if (!auth.currentUser) {
+            throw new Error('You must be signed in to complete linking.');
+        }
+        try {
+            const result = await confirmationResult.confirm(String(otpCode || '').trim());
+            clearRecaptcha();
+            await upsertUserProfile(result.user);
+            return { status: 'linked', user: result.user };
+        } catch (error) {
+            clearRecaptcha();
+            if (error?.code === 'auth/credential-already-in-use') {
+                // Capture a fresh ID token from the current web account before switching to mobile
+                const webIdToken = await auth.currentUser.getIdToken(true);
+                return { status: 'collision', webIdToken };
+            }
+            throw error;
+        }
+    };
+
+    // 3. Complete collision merge: sign into uid_mobile with OTP, then call server-side merge
+    const completeMergeIntoMobile = async (confirmationResult, otpCode, webIdToken) => {
+        const result = await confirmationResult.confirm(String(otpCode || '').trim());
+        clearRecaptcha();
+        const mergeFn = httpsCallable(functions, 'mergeWebAccountIntoMobile');
+        const mergeRes = await mergeFn({ webIdToken });
+        await result.user.reload();
+        await hydrateUser(result.user);
+        return mergeRes.data;
+    };
+
+    // 4. Link Google Email to a signed-in Phone-only account
+    const linkGoogleAccount = async () => {
+        if (!auth.currentUser) {
+            throw new Error('You must be signed in to link Google.');
+        }
+        const provider = new GoogleAuthProvider();
+        const result = await linkWithPopup(auth.currentUser, provider);
+        await upsertUserProfile(result.user, {
+            name: result.user.displayName || undefined,
+            email: result.user.email || undefined,
+        });
+        return result.user;
+    };
+
+    // 5. Legacy Email/Password Sign Up
     const signup = async (name, email, password) => {
-        try {
-            console.log("Attempting to sign up user with email:", email);
-            const result = await createUserWithEmailAndPassword(auth, email, password);
-            const user = result.user;
-            console.log("User created successfully:", user.uid);
-
-            // Save the extra "Name" field to Firestore
-            await setDoc(doc(db, "users", user.uid), {
-                fullName: name,
-                email: email,
-                createdAt: new Date(),
-                uid: user.uid
-            });
-            console.log("User profile saved to Firestore");
-
-            return user;
-        } catch (error) {
-            console.error("Signup Error Details:", {
-                code: error.code,
-                message: error.message,
-                fullError: error
-            });
-            throw error;
-        }
+        const result = await createUserWithEmailAndPassword(auth, email, password);
+        const user = result.user;
+        await upsertUserProfile(user, { name, fullName: name, email });
+        return user;
     };
 
-    // 3. Login
+    // 6. Legacy Email/Password Login
     const login = async (email, password) => {
-        try {
-            console.log("Attempting to login user:", email);
-            const result = await signInWithEmailAndPassword(auth, email, password);
-            console.log("User logged in successfully:", result.user.uid);
-            return result;
-        } catch (error) {
-            console.error("Login Error Details:", {
-                code: error.code,
-                message: error.message,
-                fullError: error
-            });
-            throw error;
-        }
+        const result = await signInWithEmailAndPassword(auth, email, password);
+        return result;
     };
 
-    // 4. Logout
+    // 7. Logout
     const logout = () => {
+        clearRecaptcha();
         return signOut(auth).then(() => {
             try {
-                Intercom({ app_id: 'p0z99uur' }); // reboots anonymously
-            } catch(e) { console.error('Intercom reset error', e) }
+                Intercom({ app_id: 'p0z99uur' });
+            } catch (e) {
+                console.error('Intercom reset error', e);
+            }
         });
     };
 
-    // 5. Reset Password
+    // 8. Reset Password
     const resetPassword = (email) => {
         return sendPasswordResetEmail(auth, email);
     };
 
-    // 6. Google Sign In
+    // 9. Google Sign In
     const googleSignIn = async () => {
         const provider = new GoogleAuthProvider();
-        try {
-            const result = await signInWithPopup(auth, provider);
-            const user = result.user;
-
-            // Check if user exists in Firestore
-            const docRef = doc(db, "users", user.uid);
-            const docSnap = await getDoc(docRef);
-
-            if (!docSnap.exists()) {
-                await setDoc(docRef, {
-                    fullName: user.displayName,
-                    email: user.email,
-                    createdAt: new Date(),
-                    uid: user.uid,
-                    authProvider: "google"
-                });
-            }
-            return user;
-        } catch (error) {
-            console.error("Google Sign In Error:", error);
-            throw error;
-        }
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        await upsertUserProfile(user, {
+            name: user.displayName || '',
+            email: user.email || '',
+            authProvider: 'google',
+        });
+        return user;
     };
 
     const value = {
         currentUser,
+        loading,
+        refreshCurrentUser,
+        sendPhoneOtp,
+        verifyPhoneOtp,
+        sendLinkPhoneOtp,
+        confirmLinkPhoneOtp,
+        completeMergeIntoMobile,
+        linkGoogleAccount,
         signup,
         login,
         logout,
         resetPassword,
         googleSignIn,
-        loading
     };
 
     return (

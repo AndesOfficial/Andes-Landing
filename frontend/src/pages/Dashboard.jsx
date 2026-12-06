@@ -125,12 +125,12 @@ const Dashboard = () => {
                         <div>
                             <p className="text-slate-400 text-sm font-semibold mb-1">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                             <h1 className="text-2xl lg:text-3xl font-bold text-slate-800">
-                                {getGreeting()}, <span className="text-brand-blue">{currentUser?.fullName?.split(' ')[0] || 'User'}</span>
+                                {getGreeting()}, <span className="text-brand-blue">{(currentUser?.name || currentUser?.fullName)?.split(' ')[0] || 'User'}</span>
                             </h1>
                         </div>
                         <div className="hidden md:block">
                             <Link to="/dashboard/profile" className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-brand-blue hover:text-white transition-colors">
-                                <span className="font-bold text-sm">{currentUser?.fullName?.charAt(0) || 'U'}</span>
+                                <span className="font-bold text-sm">{(currentUser?.name || currentUser?.fullName)?.charAt(0)?.toUpperCase() || 'U'}</span>
                             </Link>
                         </div>
                     </div>

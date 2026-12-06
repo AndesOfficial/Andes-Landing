@@ -1,20 +1,43 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import AddressList from '../components/AddressList';
+import { FcGoogle } from 'react-icons/fc';
 
 const Profile = () => {
-    const { currentUser } = useAuth();
+    const { currentUser, linkGoogleAccount } = useAuth();
+    const [linkStatus, setLinkStatus] = useState('');
+    const [linkError, setLinkError] = useState('');
+    const [linking, setLinking] = useState(false);
 
-    // Fallback if Date object is not valid
+    const displayName = currentUser?.name || currentUser?.fullName || 'User';
+
     const formatDate = (date) => {
         if (!date) return 'N/A';
         try {
-            // Handle Firestore Timestamp or standard Date
             const d = date.toDate ? date.toDate() : new Date(date);
             return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-        } catch (e) {
+        } catch {
             return 'Invalid Date';
         }
+    };
+
+    const handleLinkGoogle = async () => {
+        setLinkError('');
+        setLinkStatus('');
+        setLinking(true);
+        try {
+            await linkGoogleAccount();
+            setLinkStatus('Google account linked successfully.');
+        } catch (err) {
+            if (err?.code === 'auth/credential-already-in-use') {
+                setLinkError(
+                    'This Google email already has a separate Andes web account. Sign in with that Google account once and enter your mobile number to merge them.'
+                );
+            } else {
+                setLinkError(err?.message || 'Could not link Google account.');
+            }
+        }
+        setLinking(false);
     };
 
     return (
@@ -25,11 +48,11 @@ const Profile = () => {
                 <div className="bg-gradient-to-r from-brand to-brand-dark p-8 text-white">
                     <div className="flex items-center space-x-6">
                         <div className="h-24 w-24 bg-white rounded-full flex items-center justify-center text-brand text-3xl font-bold shadow-lg">
-                            {currentUser?.fullName?.[0]?.toUpperCase() || 'U'}
+                            {displayName?.[0]?.toUpperCase() || 'U'}
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold">{currentUser?.fullName || 'User'}</h2>
-                            <p className="text-white/80">{currentUser?.email}</p>
+                            <h2 className="text-2xl font-bold">{displayName}</h2>
+                            <p className="text-white/80">{currentUser?.mobile || currentUser?.email || 'No contact set'}</p>
                             <span className="inline-block mt-2 px-3 py-1 bg-brand-dark bg-opacity-50 rounded-full text-xs font-medium tracking-wide">Standard Member</span>
                         </div>
                     </div>
@@ -39,37 +62,54 @@ const Profile = () => {
                     <div>
                         <label className="block text-sm font-medium text-gray-500 mb-1">Full Name</label>
                         <div className="p-3 bg-gray-50 rounded-lg text-gray-800 font-medium">
-                            {currentUser?.fullName || 'Not set'}
+                            {displayName !== 'User' ? displayName : 'Not set'}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-500 mb-1">Mobile Number</label>
+                        <div className="p-3 bg-gray-50 rounded-lg text-gray-800 font-medium flex items-center justify-between">
+                            <span>{currentUser?.mobile || 'Not linked'}</span>
+                            {currentUser?.hasPhoneProvider && (
+                                <span className="text-xs font-semibold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full">Verified</span>
+                            )}
                         </div>
                     </div>
 
                     <div>
                         <label className="block text-sm font-medium text-gray-500 mb-1">Email Address</label>
-                        <div className="p-3 bg-gray-50 rounded-lg text-gray-800 font-medium">
-                            {currentUser?.email}
+                        <div className="p-3 bg-gray-50 rounded-lg text-gray-800 font-medium flex items-center justify-between">
+                            <span>{currentUser?.email || 'Not linked'}</span>
+                            {currentUser?.hasEmailProvider && (
+                                <span className="text-xs font-semibold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full">Linked</span>
+                            )}
                         </div>
                     </div>
+
+                    {currentUser?.needsEmailLink && (
+                        <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl space-y-3">
+                            <p className="text-sm text-slate-700">
+                                Link your Google account so you can also sign in with email and receive order updates.
+                            </p>
+                            {linkStatus && <p className="text-xs font-medium text-green-700">{linkStatus}</p>}
+                            {linkError && <p className="text-xs font-medium text-red-600">{linkError}</p>}
+                            <button
+                                type="button"
+                                onClick={handleLinkGoogle}
+                                disabled={linking}
+                                className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 px-4 py-2.5 rounded-lg font-medium hover:bg-slate-50 transition-colors disabled:opacity-60"
+                            >
+                                <FcGoogle className="text-lg" />
+                                {linking ? 'Linking...' : 'Link Google Email'}
+                            </button>
+                        </div>
+                    )}
 
                     <div>
                         <label className="block text-sm font-medium text-gray-500 mb-1">Account Created</label>
                         <div className="p-3 bg-gray-50 rounded-lg text-gray-800 font-medium">
                             {formatDate(currentUser?.createdAt)}
                         </div>
-                    </div>
-
-                    <div className="pt-6 border-t border-gray-100 flex gap-4">
-                        <button
-                            onClick={() => alert("Edit Profile feature coming soon!")}
-                            className="flex-1 bg-brand text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-dark transition-colors"
-                        >
-                            Edit Profile
-                        </button>
-                        <button
-                            onClick={() => alert("Change Password feature coming soon!")}
-                            className="flex-1 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors"
-                        >
-                            Change Password
-                        </button>
                     </div>
                 </div>
             </div>
@@ -79,9 +119,9 @@ const Profile = () => {
                 <div className="p-8">
                     <h2 className="text-xl font-bold text-gray-900 mb-6">Saved Addresses</h2>
                     <AddressList
-                        onSelectAddress={() => { }} // No-op for profile view, just managing
+                        onSelectAddress={() => { }}
                         selectedAddressId={null}
-                        onClose={() => { }} // No close needed as it's embedded
+                        onClose={() => { }}
                     />
                 </div>
             </div>

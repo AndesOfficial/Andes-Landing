@@ -7,6 +7,13 @@ import { Helmet } from 'react-helmet-async';
 import { FcGoogle } from 'react-icons/fc';
 
 const Login = () => {
+    const [mode, setMode] = useState('phone'); // 'phone' | 'email'
+    const [phone, setPhone] = useState('');
+    const [otp, setOtp] = useState('');
+    const [otpSent, setOtpSent] = useState(false);
+    const [formattedPhone, setFormattedPhone] = useState('');
+    const [confirmationResult, setConfirmationResult] = useState(null);
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -14,20 +21,17 @@ const Login = () => {
     const [loading, setLoading] = useState(false);
     const [showReset, setShowReset] = useState(false);
 
-    const { login, resetPassword, googleSignIn, currentUser } = useAuth();
+    const {
+        sendPhoneOtp,
+        verifyPhoneOtp,
+        login,
+        resetPassword,
+        googleSignIn,
+        currentUser
+    } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || '/';
-
-    const handleGoogleSignIn = async () => {
-        try {
-            await googleSignIn();
-            navigate(from, { replace: true });
-        } catch (error) {
-            setError('Failed to sign in with Google');
-        }
-    };
-
+    const from = location.state?.from?.pathname || '/dashboard';
 
     useEffect(() => {
         if (currentUser) {
@@ -35,7 +39,52 @@ const Login = () => {
         }
     }, [currentUser, navigate, from]);
 
-    const handleSubmit = async (e) => {
+    const handleSendOtp = async (e) => {
+        e.preventDefault();
+        setError('');
+        setMessage('');
+        setLoading(true);
+        try {
+            const res = await sendPhoneOtp(phone, 'recaptcha-login-container');
+            setConfirmationResult(res.confirmationResult);
+            setFormattedPhone(res.phone);
+            setOtpSent(true);
+            setMessage(`OTP sent to ${res.phone}`);
+        } catch (err) {
+            setError(err?.message || 'Failed to send OTP. Please check your mobile number.');
+        }
+        setLoading(false);
+    };
+
+    const handleVerifyOtp = async (e) => {
+        e.preventDefault();
+        setError('');
+        setMessage('');
+        if (!otp || otp.trim().length < 6) {
+            return setError('Please enter the 6-digit OTP.');
+        }
+        setLoading(true);
+        try {
+            await verifyPhoneOtp(confirmationResult, otp);
+            navigate(from, { replace: true });
+        } catch (err) {
+            setError(err?.message || 'Invalid or expired OTP. Please try again.');
+        }
+        setLoading(false);
+    };
+
+    const handleGoogleSignIn = async () => {
+        setError('');
+        setMessage('');
+        try {
+            await googleSignIn();
+            navigate(from, { replace: true });
+        } catch (err) {
+            setError('Failed to sign in with Google.');
+        }
+    };
+
+    const handleEmailSubmit = async (e) => {
         e.preventDefault();
         setError('');
         setMessage('');
@@ -43,7 +92,6 @@ const Login = () => {
         if (!email) {
             return setError('Please enter your email address');
         }
-
         if (!showReset && !password) {
             return setError('Please enter your password');
         }
@@ -51,13 +99,10 @@ const Login = () => {
         setLoading(true);
         try {
             if (showReset) {
-
                 await resetPassword(email);
                 setMessage('Check your email for a password reset link');
             } else {
-                // Handle Login
                 await login(email, password);
-                // Navigation handled by useEffect when currentUser changes
             }
         } catch (err) {
             if (showReset) {
@@ -65,7 +110,6 @@ const Login = () => {
             } else {
                 setError('Failed to log in. Please check your credentials.');
             }
-            console.error(err);
         }
         setLoading(false);
     };
@@ -76,123 +120,191 @@ const Login = () => {
                 <title>{showReset ? 'Reset Password' : 'Log In'} - Andes Laundry</title>
                 <meta name="description" content="Log in to your Andes Laundry account to schedule pickups, track orders, and manage your profile." />
             </Helmet>
-            <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
+            <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
                 <div className="text-center">
                     <h2 className="text-3xl font-extrabold text-slate-900">
                         {showReset ? 'Reset Password' : 'Welcome Back'}
                     </h2>
                     <p className="mt-2 text-sm text-slate-600">
-                        {showReset ? 'Enter your email to receive instructions' : 'Sign in to manage your laundry orders'}
+                        {showReset
+                            ? 'Enter your email to receive instructions'
+                            : 'Sign in with your mobile number to stay synced with the Andes app'}
                     </p>
                 </div>
 
                 {!showReset && (
-                    <div className="mt-8">
-                        <Button
-                            variant="secondary"
-                            className="w-full flex items-center justify-center gap-3 py-3"
-                            onClick={handleGoogleSignIn}
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                        <button
                             type="button"
+                            onClick={() => {
+                                setMode('phone');
+                                setError('');
+                                setMessage('');
+                            }}
+                            className={`py-2 text-sm font-semibold rounded-lg transition-colors ${
+                                mode === 'phone' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                            }`}
                         >
-                            <FcGoogle className="text-xl" />
-                            Continue with Google
-                        </Button>
-
-                        <div className="relative flex items-center justify-center text-sm mt-6 mb-6">
-                            <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-slate-200"></div>
-                            </div>
-                            <span className="relative bg-white px-4 text-slate-500">Or continue with email</span>
-                        </div>
+                            Mobile OTP
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMode('email');
+                                setError('');
+                                setMessage('');
+                            }}
+                            className={`py-2 text-sm font-semibold rounded-lg transition-colors ${
+                                mode === 'email' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                        >
+                            Email / Google
+                        </button>
                     </div>
                 )}
 
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-                    {error && (
-                        <div className="bg-red-50 text-red-500 p-3 rounded-lg text-sm text-center">
-                            {error}
-                        </div>
-                    )}
-                    {message && (
-                        <div className="bg-green-50 text-green-500 p-3 rounded-lg text-sm text-center">
-                            {message}
-                        </div>
-                    )}
+                {error && (
+                    <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm text-center">
+                        {error}
+                    </div>
+                )}
+                {message && (
+                    <div className="bg-green-50 text-green-600 p-3 rounded-lg text-sm text-center">
+                        {message}
+                    </div>
+                )}
 
-                    <div className="space-y-4">
-                        <Input
-                            label="Email address"
-                            type="email"
-                            placeholder="you@example.com"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        {!showReset && (
+                {mode === 'phone' && !showReset ? (
+                    !otpSent ? (
+                        <form className="space-y-5" onSubmit={handleSendOtp}>
                             <Input
-                                label="Password"
-                                type="password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                label="Mobile Number (+91)"
+                                type="tel"
+                                placeholder="10-digit mobile number"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                             />
-                        )}
-                    </div>
-
-                    <div className="flex items-center justify-between">
+                            <Button type="submit" className="w-full" isLoading={loading} variant="primary">
+                                Send OTP
+                            </Button>
+                        </form>
+                    ) : (
+                        <form className="space-y-5" onSubmit={handleVerifyOtp}>
+                            <Input
+                                label={`Enter 6-digit OTP sent to ${formattedPhone}`}
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="123456"
+                                value={otp}
+                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            />
+                            <Button type="submit" className="w-full" isLoading={loading} variant="primary">
+                                Verify &amp; Sign In
+                            </Button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setOtpSent(false);
+                                    setOtp('');
+                                    setError('');
+                                    setMessage('');
+                                }}
+                                className="w-full text-sm text-slate-500 hover:text-slate-700"
+                            >
+                                Change mobile number
+                            </button>
+                        </form>
+                    )
+                ) : (
+                    <>
                         {!showReset && (
-                            <div className="text-sm">
-                                <button
+                            <div>
+                                <Button
+                                    variant="secondary"
+                                    className="w-full flex items-center justify-center gap-3 py-3"
+                                    onClick={handleGoogleSignIn}
                                     type="button"
-                                    onClick={() => {
-                                        setShowReset(true);
-                                        setError('');
-                                        setMessage('');
-                                    }}
-                                    className="font-medium text-brand hover:text-brand-dark"
                                 >
-                                    Forgot your password?
-                                </button>
+                                    <FcGoogle className="text-xl" />
+                                    Continue with Google
+                                </Button>
+
+                                <div className="relative flex items-center justify-center text-sm mt-5 mb-5">
+                                    <div className="absolute inset-0 flex items-center">
+                                        <div className="w-full border-t border-slate-200"></div>
+                                    </div>
+                                    <span className="relative bg-white px-4 text-slate-500">Or continue with email</span>
+                                </div>
                             </div>
                         )}
-                        {showReset && (
-                            <div className="text-sm">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowReset(false);
-                                        setError('');
-                                        setMessage('');
-                                    }}
-                                    className="font-medium text-slate-600 hover:text-slate-500"
-                                >
-                                    Back to Login
-                                </button>
+
+                        <form className="space-y-5" onSubmit={handleEmailSubmit}>
+                            <div className="space-y-4">
+                                <Input
+                                    label="Email address"
+                                    type="email"
+                                    placeholder="you@example.com"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
+                                {!showReset && (
+                                    <Input
+                                        label="Password"
+                                        type="password"
+                                        placeholder="••••••••"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                    />
+                                )}
                             </div>
-                        )}
-                    </div>
 
-                    <div>
-                        <Button
-                            type="submit"
-                            className="w-full"
-                            isLoading={loading}
-                            variant="primary"
-                        >
-                            {showReset ? 'Send Reset Link' : 'Sign In'}
-                        </Button>
-                    </div>
+                            <div className="flex items-center justify-between">
+                                {!showReset ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowReset(true);
+                                            setError('');
+                                            setMessage('');
+                                        }}
+                                        className="text-sm font-medium text-brand hover:text-brand-dark"
+                                    >
+                                        Forgot your password?
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowReset(false);
+                                            setError('');
+                                            setMessage('');
+                                        }}
+                                        className="text-sm font-medium text-slate-600 hover:text-slate-500"
+                                    >
+                                        Back to Login
+                                    </button>
+                                )}
+                            </div>
 
-                    {!showReset && (
-                        <div className="text-center">
-                            <p className="text-sm text-slate-600">
-                                Don't have an account?{' '}
-                                <Link to="/signup" className="font-medium text-brand hover:text-brand-dark transition-colors">
-                                    Sign up
-                                </Link>
-                            </p>
-                        </div>
-                    )}
-                </form>
+                            <Button type="submit" className="w-full" isLoading={loading} variant="primary">
+                                {showReset ? 'Send Reset Link' : 'Sign In'}
+                            </Button>
+                        </form>
+                    </>
+                )}
+
+                {!showReset && (
+                    <div className="text-center">
+                        <p className="text-sm text-slate-600">
+                            New to Andes?{' '}
+                            <Link to="/signup" className="font-medium text-brand hover:text-brand-dark transition-colors">
+                                Sign up
+                            </Link>
+                        </p>
+                    </div>
+                )}
+
+                <div id="recaptcha-login-container" />
             </div>
         </div>
     );

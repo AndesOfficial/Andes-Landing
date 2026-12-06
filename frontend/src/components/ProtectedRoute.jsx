@@ -1,9 +1,11 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import LinkPhoneGate from './LinkPhoneGate';
 
 const ProtectedRoute = ({ children }) => {
     const { currentUser, loading } = useAuth();
+    const location = useLocation();
 
     if (loading) {
         return (
@@ -14,7 +16,13 @@ const ProtectedRoute = ({ children }) => {
     }
 
     if (!currentUser) {
-        return <Navigate to="/login" replace />;
+        return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+
+    // Prompt legacy web Email/Google customers to link/merge +91 Phone on next login.
+    // Staff / B2B / Rider accounts (@andes.co.in, etc.) bypass this gate.
+    if (currentUser.needsPhoneLink && !location.pathname.startsWith('/team')) {
+        return <LinkPhoneGate />;
     }
 
     return children;
