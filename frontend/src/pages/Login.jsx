@@ -20,6 +20,7 @@ const Login = () => {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [showReset, setShowReset] = useState(false);
+    const [resetCooldown, setResetCooldown] = useState(0);
 
     const {
         sendPhoneOtp,
@@ -38,6 +39,14 @@ const Login = () => {
             navigate(from, { replace: true });
         }
     }, [currentUser, navigate, from]);
+
+    useEffect(() => {
+        if (resetCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setResetCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [resetCooldown]);
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -106,14 +115,24 @@ const Login = () => {
         setLoading(true);
         try {
             if (showReset) {
-                await resetPassword(email);
-                setMessage('If an account exists for this email, a password reset link is on the way. Signed in with Google or Mobile before? Use Continue with Google or Mobile OTP instead.');
+                if (resetCooldown > 0) {
+                    setError(`Please wait ${resetCooldown}s before sending another reset link.`);
+                    setLoading(false);
+                    return;
+                }
+                const resetInfo = await resetPassword(email);
+                setResetCooldown(60);
+                if (resetInfo?.hasGoogle && !resetInfo?.hasPassword) {
+                    setMessage('Password reset link sent. Note: this account uses Google sign-in, so you can also tap Continue with Google.');
+                } else {
+                    setMessage('Check your email for a password reset link.');
+                }
             } else {
                 await login(email, password);
             }
         } catch (err) {
             if (showReset) {
-                setError('Failed to reset password. Check if the email is correct.');
+                setError(err?.message || 'Failed to reset password. Check if the email is correct.');
             } else {
                 setError('Invalid email or password. If you linked Google or Mobile, use Continue with Google or Mobile OTP.');
             }
@@ -293,8 +312,12 @@ const Login = () => {
                                 )}
                             </div>
 
-                            <Button type="submit" className="w-full" isLoading={loading} variant="primary">
-                                {showReset ? 'Send Reset Link' : 'Sign In'}
+                            <Button type="submit" className="w-full" isLoading={loading} disabled={showReset && resetCooldown > 0} variant="primary">
+                                {showReset
+                                    ? resetCooldown > 0
+                                        ? `Wait ${resetCooldown}s`
+                                        : 'Send Reset Link'
+                                    : 'Sign In'}
                             </Button>
                         </form>
                     </>

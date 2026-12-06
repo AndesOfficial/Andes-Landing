@@ -845,4 +845,115 @@ exports.mergeWebAccountIntoMobile = onCall(
             mergedWalletAmount,
         };
     }
+);
+
+// ==========================================
+// 8. PASSWORD RESET EXISTENCE CHECK + RATE LIMIT
+// ==========================================
+exports.checkPasswordResetEligibility = onCall(
+    { region: "us-central1" },
+    async (request) => {
+        const rawEmail = request.data?.email;
+        const normalizedEmail = String(rawEmail || "").trim().toLowerCase();
+
+        if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            throw new HttpsError("invalid-argument", "Please enter a valid email address.");
+        }
+
+        if (normalizedEmail.endsWith("@laundry.app") || normalizedEmail.endsWith("@archived.andes.local")) {
+            return {
+                exists: false,
+                message: "No account exists for this email. Please try again with the email linked to your account.",
+            };
+        }
+
+        const db = getFirestore();
+        const adminAuth = getAuth();
+        const nowMs = Date.now();
+        const COOLDOWN_MS = 60 * 1000;
+        const WINDOW_MS = 60 * 60 * 1000;
+        const MAX_PER_EMAIL_HOUR = 3;
+        const MAX_PER_IP_HOUR = 10;
+
+        const emailKey = Buffer.from(normalizedEmail).toString("base64url").slice(0, 120);
+        const rawIp =
+            request.rawRequest?.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() ||
+            request.rawRequest?.ip ||
+            "unknown";
+        const ipKey = Buffer.from(String(rawIp)).toString("base64url").slice(0, 80);
+
+        const emailRateRef = db.collection("password_reset_rate_limits").doc(`email_${emailKey}`);
+        const ipRateRef = db.collection("password_reset_rate_limits").doc(`ip_${ipKey}`);
+
+        await db.runTransaction(async (tx) => {
+            const [emailSnap, ipSnap] = await Promise.all([tx.get(emailRateRef), tx.get(ipRateRef)]);
+
+            const emailData = emailSnap.exists ? emailSnap.data() : {};
+            const emailLastAt = Number(emailData.lastAttemptAt || 0);
+            if (emailLastAt && nowMs - emailLastAt < COOLDOWN_MS) {
+                const waitSec = Math.ceil((COOLDOWN_MS - (nowMs - emailLastAt)) / 1000);
+                throw new HttpsError(
+                    "resource-exhausted",
+                    `Please wait ${waitSec}s before requesting another password reset.`
+                );
+            }
+
+            const emailWindowStart = Number(emailData.windowStart || 0);
+            const emailCount = nowMs - emailWindowStart < WINDOW_MS ? Number(emailData.count || 0) : 0;
+            if (emailCount >= MAX_PER_EMAIL_HOUR) {
+                throw new HttpsError(
+                    "resource-exhausted",
+                    "Too many password reset requests for this email. Please try again in an hour."
+                );
+            }
+
+            const ipData = ipSnap.exists ? ipSnap.data() : {};
+            const ipWindowStart = Number(ipData.windowStart || 0);
+            const ipCount = nowMs - ipWindowStart < WINDOW_MS ? Number(ipData.count || 0) : 0;
+            if (ipCount >= MAX_PER_IP_HOUR) {
+                throw new HttpsError(
+                    "resource-exhausted",
+                    "Too many password reset requests from this network. Please try again later."
+                );
+            }
+
+            tx.set(emailRateRef, {
+                windowStart: emailCount === 0 ? nowMs : emailWindowStart,
+                count: emailCount + 1,
+                lastAttemptAt: nowMs,
+                updatedAt: FieldValue.serverTimestamp(),
+            });
+
+            tx.set(ipRateRef, {
+                windowStart: ipCount === 0 ? nowMs : ipWindowStart,
+                count: ipCount + 1,
+                lastAttemptAt: nowMs,
+                updatedAt: FieldValue.serverTimestamp(),
+            });
+        });
+
+        try {
+            const userRecord = await adminAuth.getUserByEmail(normalizedEmail);
+            if (userRecord.disabled) {
+                return {
+                    exists: false,
+                    message: "No account exists for this email. Please try again with the email linked to your account.",
+                };
+            }
+            const providers = (userRecord.providerData || []).map((p) => p.providerId);
+            return {
+                exists: true,
+                hasPassword: providers.includes("password"),
+                hasGoogle: providers.includes("google.com"),
+            };
+        } catch (err) {
+            if (err?.code === "auth/user-not-found") {
+                return {
+                    exists: false,
+                    message: "No account exists for this email. Please try again with the email linked to your account.",
+                };
+            }
+            throw new HttpsError("internal", "Could not verify email right now. Please try again.");
+        }
+    }
 );

@@ -437,9 +437,21 @@ export const AuthProvider = ({ children }) => {
         });
     };
 
-    // 8. Reset Password
-    const resetPassword = (email) => {
-        return sendPasswordResetEmail(auth, email);
+    // 8. Reset Password (verifies account exists + enforces rate limits)
+    const resetPassword = async (email) => {
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        const checkFn = httpsCallable(functions, 'checkPasswordResetEligibility');
+        const checkRes = await checkFn({ email: cleanEmail });
+        if (!checkRes?.data?.exists) {
+            const notFoundErr = new Error(
+                checkRes?.data?.message ||
+                    'No account exists for this email. Please try again with the email linked to your account.'
+            );
+            notFoundErr.code = 'auth/user-not-found';
+            throw notFoundErr;
+        }
+        await sendPasswordResetEmail(auth, cleanEmail);
+        return checkRes.data;
     };
 
     // 9. Google Sign In
