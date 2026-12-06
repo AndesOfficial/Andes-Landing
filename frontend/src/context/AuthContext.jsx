@@ -91,15 +91,22 @@ export const AuthProvider = ({ children }) => {
             if (docSnap.exists()) {
                 docData = docSnap.data() || {};
             } else if (user.phoneNumber) {
-                // Match mobile LoginController fallback: check legacy users doc by mobile
-                const legacyQuery = query(
-                    collection(db, 'users'),
-                    where('mobile', '==', user.phoneNumber),
-                    limit(1)
-                );
-                const legacySnap = await getDocs(legacyQuery);
-                if (!legacySnap.empty) {
-                    docData = legacySnap.docs[0].data() || {};
+                // Match mobile LoginController fallback across +91 / 10-digit / 91 formats
+                const digits = user.phoneNumber.replace(/\D/g, '');
+                const ten = digits.slice(-10);
+                const candidates = [...new Set([user.phoneNumber, ten, `91${ten}`, `+91${ten}`])];
+                try {
+                    const legacyQuery = query(
+                        collection(db, 'users'),
+                        where('mobile', 'in', candidates),
+                        limit(1)
+                    );
+                    const legacySnap = await getDocs(legacyQuery);
+                    if (!legacySnap.empty) {
+                        docData = legacySnap.docs[0].data() || {};
+                    }
+                } catch (legacyErr) {
+                    console.warn('Legacy mobile lookup skipped:', legacyErr?.code || legacyErr);
                 }
             }
         } catch (err) {
@@ -110,8 +117,15 @@ export const AuthProvider = ({ children }) => {
         const rawEmail = user.email || docData.email || '';
         const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
         const staff = isStaffEmail(cleanEmail);
-        const displayName = docData.name || docData.fullName || user.displayName || '';
-        const mobile = user.phoneNumber || docData.mobile || '';
+        const displayName =
+            docData.name ||
+            docData.fullName ||
+            docData.userName ||
+            docData.displayName ||
+            user.displayName ||
+            '';
+        const mobile = user.phoneNumber || docData.mobile || docData.phone || '';
+        const createdAt = docData.createdAt || docData.created_at || user.metadata?.creationTime || null;
 
         const hydrated = {
             ...docData,
@@ -122,6 +136,7 @@ export const AuthProvider = ({ children }) => {
             displayName,
             mobile,
             phoneNumber: user.phoneNumber || '',
+            createdAt,
             providers,
             hasPhoneProvider: Boolean(user.phoneNumber),
             hasEmailProvider: Boolean(user.email && !isSyntheticEmail(user.email)),
@@ -155,8 +170,15 @@ export const AuthProvider = ({ children }) => {
     // Save/update unified users/{uid} profile (compatible with both mobile & web)
     const upsertUserProfile = useCallback(async (user, extra = {}) => {
         const docRef = doc(db, 'users', user.uid);
-        const existingSnap = await getDoc(docRef);
-        const existing = existingSnap.exists() ? existingSnap.data() : {};
+        let existing = {};
+        let docExists = false;
+        try {
+            const existingSnap = await getDoc(docRef);
+            docExists = existingSnap.exists();
+            if (docExists) existing = existingSnap.data() || {};
+        } catch (err) {
+            console.warn('Could not read existing user doc before upsert:', err?.code || err);
+        }
 
         const resolvedName =
             extra.name ||
@@ -174,17 +196,22 @@ export const AuthProvider = ({ children }) => {
 
         const payload = {
             uid: user.uid,
-            name: resolvedName,
-            fullName: resolvedName,
-            email: resolvedEmail,
-            mobile: resolvedMobile,
-            role: existing.role || 'user',
             updatedAt: new Date(),
-            ...(!existingSnap.exists() ? { createdAt: new Date() } : {}),
+            ...(resolvedName ? { name: resolvedName, fullName: resolvedName } : {}),
+            ...(resolvedEmail ? { email: resolvedEmail } : {}),
+            ...(resolvedMobile ? { mobile: resolvedMobile } : {}),
+            ...(!docExists ? { createdAt: new Date() } : {}),
             ...(extra.authProvider ? { authProvider: extra.authProvider } : {}),
         };
 
-        await setDoc(docRef, payload, { merge: true });
+        // Only write if creating a new doc or explicitly adding fields
+        if (!docExists || Object.keys(extra).length > 0) {
+            try {
+                await setDoc(docRef, payload, { merge: true });
+            } catch (err) {
+                console.warn('Profile upsert skipped:', err?.code || err);
+            }
+        }
         return hydrateUser(user);
     }, [hydrateUser]);
 
