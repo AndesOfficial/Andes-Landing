@@ -85,47 +85,104 @@ export const AuthProvider = ({ children }) => {
         }
 
         const docRef = doc(db, 'users', user.uid);
-        let docData = {};
+        let directData = {};
+        let directExists = false;
         try {
             const docSnap = await getDoc(docRef);
             if (docSnap.exists()) {
-                docData = docSnap.data() || {};
-            } else if (user.phoneNumber) {
-                // Match mobile LoginController fallback across +91 / 10-digit / 91 formats
-                const digits = user.phoneNumber.replace(/\D/g, '');
-                const ten = digits.slice(-10);
-                const candidates = [...new Set([user.phoneNumber, ten, `91${ten}`, `+91${ten}`])];
-                try {
-                    const legacyQuery = query(
-                        collection(db, 'users'),
-                        where('mobile', 'in', candidates),
-                        limit(1)
-                    );
-                    const legacySnap = await getDocs(legacyQuery);
-                    if (!legacySnap.empty) {
-                        docData = legacySnap.docs[0].data() || {};
-                    }
-                } catch (legacyErr) {
-                    console.warn('Legacy mobile lookup skipped:', legacyErr?.code || legacyErr);
-                }
+                directExists = true;
+                directData = docSnap.data() || {};
             }
         } catch (err) {
-            console.error('Failed to load user profile:', err);
+            console.error('Failed to load direct user profile:', err);
         }
 
+        // Older mobile profiles use an auto-ID doc with `uid` and/or `mobile` == verified phone.
+        // Always check rule-compliant exact-match queries if direct doc is missing or lacks name/email.
+        const directName = directData.name || directData.fullName || directData.userName || '';
+        const directEmail =
+            directData.email && !isSyntheticEmail(directData.email) ? directData.email : '';
+        let legacyData = {};
+
+        if (!directExists || !directName || !directEmail) {
+            const legacyDocs = [];
+            try {
+                const byUidSnap = await getDocs(
+                    query(collection(db, 'users'), where('uid', '==', user.uid), limit(5))
+                );
+                byUidSnap.forEach((d) => {
+                    if (d.id !== user.uid) legacyDocs.push(d.data() || {});
+                });
+            } catch (err) {
+                console.warn('Legacy uid lookup skipped:', err?.code || err);
+            }
+
+            if (user.phoneNumber) {
+                try {
+                    const byMobileSnap = await getDocs(
+                        query(collection(db, 'users'), where('mobile', '==', user.phoneNumber), limit(5))
+                    );
+                    byMobileSnap.forEach((d) => {
+                        if (d.id !== user.uid) legacyDocs.push(d.data() || {});
+                    });
+                } catch (err) {
+                    console.warn('Legacy mobile lookup skipped:', err?.code || err);
+                }
+            }
+
+            // Pick the richest legacy doc fields (non-empty name/email/createdAt)
+            for (const candidate of legacyDocs) {
+                if (!legacyData.name && (candidate.name || candidate.fullName || candidate.userName)) {
+                    legacyData.name = candidate.name || candidate.fullName || candidate.userName;
+                }
+                if (!legacyData.email && candidate.email && !isSyntheticEmail(candidate.email)) {
+                    legacyData.email = candidate.email;
+                }
+                if (!legacyData.mobile && (candidate.mobile || candidate.phone)) {
+                    legacyData.mobile = candidate.mobile || candidate.phone;
+                }
+                if (!legacyData.createdAt && (candidate.createdAt || candidate.created_at)) {
+                    legacyData.createdAt = candidate.createdAt || candidate.created_at;
+                }
+                legacyData = { ...candidate, ...legacyData };
+            }
+
+            // Self-heal direct users/{uid} doc if legacy doc had missing name/email
+            const backfill = {};
+            if (!directName && legacyData.name) {
+                backfill.name = legacyData.name;
+                backfill.fullName = legacyData.name;
+            }
+            if (!directEmail && legacyData.email) {
+                backfill.email = legacyData.email;
+            }
+            if (Object.keys(backfill).length > 0) {
+                setDoc(docRef, { ...backfill, updatedAt: new Date() }, { merge: true }).catch(() => {});
+            }
+        }
+
+        const docData = { ...legacyData, ...directData };
         const providers = (user.providerData || []).map((p) => p.providerId);
-        const rawEmail = user.email || docData.email || '';
+        const rawEmail =
+            (user.email && !isSyntheticEmail(user.email) ? user.email : '') ||
+            directEmail ||
+            legacyData.email ||
+            '';
         const cleanEmail = isSyntheticEmail(rawEmail) ? '' : rawEmail;
         const staff = isStaffEmail(cleanEmail);
         const displayName =
-            docData.name ||
-            docData.fullName ||
-            docData.userName ||
+            directName ||
+            legacyData.name ||
             docData.displayName ||
             user.displayName ||
             '';
-        const mobile = user.phoneNumber || docData.mobile || docData.phone || '';
-        const createdAt = docData.createdAt || docData.created_at || user.metadata?.creationTime || null;
+        const mobile = user.phoneNumber || directData.mobile || legacyData.mobile || docData.phone || '';
+        const createdAt =
+            legacyData.createdAt ||
+            directData.createdAt ||
+            docData.created_at ||
+            user.metadata?.creationTime ||
+            null;
 
         const hydrated = {
             ...docData,
