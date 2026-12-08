@@ -1,553 +1,809 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
-import { db } from '../firebase';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, serverTimestamp, getDoc, setDoc, limit } from 'firebase/firestore';
-import { FaBoxOpen, FaClock, FaCheckCircle, FaTimesCircle, FaTruck, FaSpinner, FaTshirt, FaMotorcycle, FaHome, FaCheck, FaBox, FaArrowLeft } from 'react-icons/fa';
+import { useOrder } from '../context/OrderContext';
+import { useServiceCatalog } from '../utils/serviceCatalog';
+import {
+  subscribeToUserOrders,
+  subscribeToOrderOtp,
+  cancelOrderViaServer,
+  submitOrderRating,
+  CANCELLATION_REASONS,
+  RATING_LABELS,
+} from '../services/orderService';
+import { checkPhonePePaymentStatus } from '../services/paymentService';
+import ConfirmModal from '../components/common/ConfirmModal';
+import {
+  FaBoxOpen,
+  FaCheck,
+  FaCheckCircle,
+  FaMotorcycle,
+  FaBox,
+  FaTshirt,
+  FaTruck,
+  FaHome,
+  FaCopy,
+  FaLockOpen,
+  FaStar,
+  FaRedo,
+  FaTimes,
+  FaBolt,
+  FaMapMarkerAlt,
+  FaClock,
+  FaLifeRing,
+} from 'react-icons/fa';
 
 const TRACKING_STEPS = [
-    { id: 'placed', label: 'Order Placed', time: '48 Hrs', icon: FaCheck, match: ['pending', 'placed'] },
-    { id: 'confirmed', label: 'Order Confirmed', time: '48 Hrs', icon: FaCheckCircle, match: ['confirm'] },
-    { id: 'partner_on_way', label: 'Pickup partner on the way', time: '48 Hrs', icon: FaMotorcycle, match: ['on the way', 'partner'] },
-    { id: 'picked_up', label: 'Pickup Completed', time: '48 Hrs', icon: FaBox, match: ['picked up', 'pickup completed', 'reached laundry facility'] },
-    { id: 'processing', label: 'Laundry Processing', time: '48 Hrs', icon: FaTshirt, match: ['process', 'processing'] },
-    { id: 'out_for_delivery', label: 'Out for Delivery', time: '48 Hrs', icon: FaTruck, match: ['out for delivery'] },
-    { id: 'delivered', label: 'Delivered', time: '48 Hrs (24h delivery)', icon: FaHome, match: ['deliver', 'completed'] }
+  { id: 'placed', label: 'Order placed', icon: FaCheck, match: ['pending', 'placed'] },
+  { id: 'confirmed', label: 'Confirmed', icon: FaCheckCircle, match: ['confirm', 'accepted', 'assigned'] },
+  { id: 'partner_on_way', label: 'Rider on the way', icon: FaMotorcycle, match: ['on the way', 'partner', 'arriving'] },
+  { id: 'picked_up', label: 'Picked up', icon: FaBox, match: ['picked', 'pickup completed', 'reached'] },
+  { id: 'processing', label: 'In laundry care', icon: FaTshirt, match: ['process', 'wash', 'iron', 'ready'] },
+  { id: 'out_for_delivery', label: 'Out for delivery', icon: FaTruck, match: ['out for delivery'] },
+  { id: 'delivered', label: 'Delivered', icon: FaHome, match: ['deliver', 'completed'] },
 ];
 
-const MyOrders = () => {
-    const { currentUser } = useAuth();
-    const [orders, setOrders] = useState([]);
-    const [cartDetails, setCartDetails] = useState({});
-    const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('active'); // 'active' or 'past'
-    const [cancellingId, setCancellingId] = useState(null);
-    const [showCancelModal, setShowCancelModal] = useState(false);
-    const [orderToCancel, setOrderToCancel] = useState(null);
-    const [trackingOrder, setTrackingOrder] = useState(null); // The order currently being tracked
-    const [orderLimit, setOrderLimit] = useState(20);
-    const location = useLocation();
-    const navigate = useNavigate();
+const PAST_STATUS_LIST = ['completed', 'delivered', 'cancelled'];
 
-    useEffect(() => {
-        if (!currentUser) {
-            setLoading(false);
-            return;
-        }
-
-        // Query orders for current user
-        // Note: Requires composite index in Firestore for userId + createdAt
-        // If index is missing, it might fail or require creating one via link in console
-        const q = query(
-            collection(db, 'orders'),
-            where('userId', '==', currentUser.uid),
-            orderBy('createdAt', 'desc'),
-            limit(orderLimit)
-        );
-
-        const unsubscribeOrders = onSnapshot(q, (snapshot) => {
-            const ordersData = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setOrders(ordersData);
-            setLoading(false);
-        }, (error) => {
-            console.error("Error fetching orders:", error);
-            if (error.code === 'failed-precondition') {
-                console.log("Index missing, might fall back to client-side sort if needed, but alerting dev.");
-            }
-            setLoading(false);
-        });
-
-        // Query cartdetails for tracking status
-        const qCart = query(
-            collection(db, 'cartdetails'),
-            where('userId', '==', currentUser.uid)
-        );
-
-        const unsubscribeCart = onSnapshot(qCart, (snapshot) => {
-            const cartData = {};
-            snapshot.docs.forEach(doc => {
-                cartData[doc.id] = doc.data();
-            });
-            setCartDetails(cartData);
-        }, (error) => {
-            console.error("Error fetching cartdetails:", error);
-        });
-
-        return () => {
-            unsubscribeOrders();
-            unsubscribeCart();
-        };
-    }, [currentUser, orderLimit]);
-
-    const initiateCancel = (orderId) => {
-        setOrderToCancel(orderId);
-        setShowCancelModal(true);
-    };
-
-    const confirmCancel = async () => {
-        if (!orderToCancel) return;
-        setCancellingId(orderToCancel);
-        setShowCancelModal(false); // Close modal immediately to show loading state on button or global
-
-        try {
-            console.log(`Attempting to cancel order: ${orderToCancel}`);
-            
-            // 1. Update orders collection
-            const orderRef = doc(db, 'orders', orderToCancel);
-            await updateDoc(orderRef, {
-                status: 'Cancelled',
-                cancelledAt: serverTimestamp()
-            });
-
-            // 2. Update cartdetails collection for Rider App
-            try {
-                const cartRef = doc(db, 'cartdetails', orderToCancel);
-                await updateDoc(cartRef, {
-                    status: 'cancelled',
-                    updatedAt: serverTimestamp()
-                });
-            } catch (cartErr) {
-                console.warn("Cartdetails document might not exist or failed to update:", cartErr);
-                // We don't throw here so the user still sees the success message for their side
-            }
-
-            console.log("Order cancelled successfully");
-            alert("Order cancelled successfully.");
-        } catch (error) {
-            console.error("Error cancelling order:", error);
-            alert("Failed to cancel order: " + (error.message || "Unknown error"));
-        } finally {
-            setCancellingId(null);
-            setOrderToCancel(null);
-        }
-    };
-
-    const closeCancelModal = () => {
-        setShowCancelModal(false);
-        setOrderToCancel(null);
-    };
-
-    const runSync = async () => {
-        const ids = ["ftIj39EVylxXDPeCTSeK", "w3ar7Z28vWD5ZNEuWrmi", "w467k5Ja4ctparDJzi0k", "wDD6gzDCEnMEmzSZufIk", "wGUTPtIQChMz7tWqQMUi", "wXpmBz4KXWTVcG8cHIG9", "wlYQ5Nuaqp8ASFz6NPpm", "wpPgqAZzOw8CVANNBUNC", "wqHcEVKNn7EZM2vaPzuc", "wsKLizKRag03ANpGy1mp", "wsXhduqPww0u2GRvH7VW", "wyWYdgSh67vhsegm8qaV", "x6cNdE6JCtQSgFBvgAmm", "xI8AOJLwiSlLHWt1IyqE", "xKS0puSUnO76Rla1CoWF", "xMrH6QCK2hHR7RCC4kSQ", "xXmJjP6kN9oalY9cOqeJ", "xYCPYBoswN0CG2X8WbKw", "xhJtt7NwY7tLrbzprQCw", "xuY0KcTUaabSGmnK6wfb", "xwQlvZHFnssjhWeV5eIG", "xxoA0xqBQBiNpibuOBgJ", "xzVWICaHWSgxyJtNJ0uw", "xzdgx6hf5Re1evb8aIIv", "y2ntwWEpO0ObmG1wnBw3", "y5HJuBUkujbgBi6KfnJL", "yDCoGIgS0Vg29BxkopGL", "yGo3N0FScdLSGoxCXSxF", "yJNSKg9PLugEpbt1IwRY", "yMmO49gZLeiZSRGd0zUg", "yMsVa3JvoQFegbu9pHUI", "yW5rsAiyknp1OlesOUXf", "yWVFkamWDlZU7feySlYS", "yZOW8F5gWncsHoGdaRYw", "ycAFje6GUJefgnCDZuyl", "yprbnpP7VGfnog6o8ERu", "z9VJuJqWJ3yuImRBj4z9", "zIJTDObCfBCmFPNnQd69", "zRcGSs1bDE5vjCexIdgZ", "zSapKq7LmFhs1uBEMO3G", "zTO1DYfPbGgV98EUp40m", "zU0UjcqPORKtEzIxU1cF", "zXT9AnvRRUz3Bs9Qh5p6", "zsn01GUob766QCVZg5yf", "zvzWU1fB3P8nMBBGsVZL", "zwytHIuCvcKUHUxxEOSc"];
-        let count = 0;
-        alert("Starting sync for " + ids.length + " orders...");
-        for (let i = 0; i < ids.length; i++) {
-            const id = ids[i];
-            try {
-                const orderSnapshot = await getDoc(doc(db, "orders", id));
-                if (orderSnapshot.exists()) {
-                    const orderData = orderSnapshot.data();
-                    const deliveryAddress = orderData.deliveryAddress;
-                    const items = orderData.items || [];
-                    
-                    const serviceUnitsMap = {};
-                    const servicesMap = {};
-                    items.forEach(item => {
-                        const itemName = item.title || item.name || 'Item';
-                        const key = `${itemName}_regular`; 
-                        serviceUnitsMap[key] = "regular";
-                        servicesMap[key] = item.quantity || item.count || 1;
-                    });
-
-                    const cartDetailsData = {
-                        address: deliveryAddress ? `${deliveryAddress.scAddress || ''}, ${deliveryAddress.scCity || ''}` : "Not provided",
-                        convenienceFee: orderData.convenienceFee || 0,
-                        createdAt: orderData.createdAt || serverTimestamp(),
-                        deliveryCharge: orderData.deliveryFee || 0,
-                        dropTime: orderData.deliverySlot || 'Not specified',
-                        freeDeliveryApplied: ((orderData.deliveryFee || 0) === 0),
-                        hasFreeCadbury: false,
-                        location: {
-                            accuracyMeters: null,
-                            address: deliveryAddress ? `${deliveryAddress.scAddress || ''}, ${deliveryAddress.scCity || ''}` : "Not provided",
-                            isManual: true,
-                            latitude: 0.0,
-                            longitude: 0.0,
-                            pincode: deliveryAddress?.scZip || "",
-                            selectionSource: "website",
-                            timestamp: new Date().toISOString(),
-                            userEnteredAddress: deliveryAddress ? deliveryAddress.scAddress || '' : "Not provided"
-                        },
-                        orderNumber: orderData.orderId ? parseInt(orderData.orderId.replace('#ORD-', ''), 10) : 0,
-                        orderTimestamp: orderData.createdAt ? (orderData.createdAt.toMillis ? orderData.createdAt.toMillis() : Date.now()) : Date.now(),
-                        originalTotalCost: orderData.totalPrice || orderData.subtotal || 0,
-                        otherCharges: 0,
-                        paperBag: !!orderData.addPaperBag,
-                        paymentData: {
-                             convenienceFee: orderData.convenienceFee || 0,
-                             originalAmount: (orderData.totalPrice || orderData.subtotal || 0) - (orderData.convenienceFee || 0),
-                             totalWithFee: orderData.totalPrice || orderData.subtotal || 0
-                        },
-                        paymentId: null,
-                        paymentMethod: "cod",
-                        paymentStatus: "pending",
-                        pickupTime: orderData.deliverySlot || 'Not specified',
-                        serviceUnits: serviceUnitsMap,
-                        services: servicesMap,
-                        status: orderData.status ? orderData.status.toLowerCase() : 'pending',
-                        totalCost: orderData.totalPrice || orderData.subtotal || 0,
-                        totalItems: orderData.totalItems || items.length,
-                        ultraFastDelivery: false,
-                        updatedAt: serverTimestamp(),
-                        userId: orderData.userId || '',
-                        userMobile: orderData.userMobile || '',
-                        userName: orderData.userName || 'Unknown',
-                        walletAmountUsed: 0
-                    };
-                    
-                    Object.keys(cartDetailsData).forEach(key => cartDetailsData[key] === undefined && delete cartDetailsData[key]);
-                    await setDoc(doc(db, "cartdetails", id), cartDetailsData);
-                    count++;
-                }
-            } catch (err) {
-                console.error("Failed syncing " + id, err);
-            }
-        }
-        alert(`Finished syncing! Synced ${count} of ${ids.length} orders.`);
-    };
-
-    // Filter active vs past orders
-    // Active: Pending, Processing, Out for Delivery, etc.
-    // Past: Completed, Delivered, Cancelled
-    const pastStatusList = useMemo(() => ['completed', 'delivered', 'cancelled'], []);
-
-    // Combine order data with real-time cartdetails status
-    const mergedOrders = useMemo(() => {
-        return orders.map(order => {
-            const cart = cartDetails[order.id];
-            let mergedStatus = order.status || 'Pending';
-            let rawCartStatus = 'pending';
-            
-            if (cart && cart.status) {
-                rawCartStatus = cart.status.toLowerCase();
-                // Title case the status from cartdetails for UI display
-                mergedStatus = cart.status
-                    .split(' ')
-                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-                    .join(' ');
-            }
-            
-            return {
-                ...order,
-                status: mergedStatus,
-                cartStatus: rawCartStatus
-            };
-        });
-    }, [orders, cartDetails]);
-
-    const activeOrders = useMemo(() => {
-        return mergedOrders.filter(order =>
-            !pastStatusList.includes((order.status || '').toLowerCase())
-        );
-    }, [mergedOrders, pastStatusList]);
-
-    const pastOrders = useMemo(() => {
-        return mergedOrders.filter(order =>
-            pastStatusList.includes((order.status || '').toLowerCase())
-        );
-    }, [mergedOrders, pastStatusList]);
-
-    const displayedOrders = activeTab === 'active' ? activeOrders : pastOrders;
-
-    // Auto-open tracking modal if navigated from elsewhere with state
-    useEffect(() => {
-        if (location.state?.autoTrackOrderId && mergedOrders.length > 0) {
-            const orderToTrack = mergedOrders.find(o => o.id === location.state.autoTrackOrderId);
-            if (orderToTrack) {
-                setTrackingOrder(orderToTrack);
-                // Clean up state via react-router so it doesn't reopen it
-                navigate(location.pathname, { replace: true, state: {} });
-            }
-        }
-    }, [location.state, mergedOrders, navigate, location.pathname]);
-
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'Pending': return 'bg-yellow-100 text-yellow-800';
-            case 'Processing': return 'bg-blue-100 text-blue-800';
-            case 'Out for Delivery': return 'bg-purple-100 text-purple-800';
-            case 'Completed':
-            case 'Delivered': return 'bg-green-100 text-green-800';
-            case 'Cancelled': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
-
-    const formatDate = (timestamp) => {
-        if (!timestamp) return '';
-        // Handle Firestore Timestamp or JS Date
-        const d = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    };
-
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center h-64">
-                <FaSpinner className="animate-spin text-brand text-3xl" />
-            </div>
-        );
+function getStepIndex(rawStatus) {
+  const s = String(rawStatus || 'pending').toLowerCase();
+  if (s.includes('cancel')) return -1;
+  for (let i = TRACKING_STEPS.length - 1; i >= 0; i--) {
+    if (TRACKING_STEPS[i].match.some((m) => s.includes(m))) {
+      return i;
     }
+  }
+  return 0;
+}
 
-    return (
-        <div className="animate-fade-in-up max-w-4xl">
-            <div className="flex justify-between items-center mb-8">
-                <h1 className="text-3xl font-extrabold text-slate-900">My Orders</h1>
-                {currentUser?.email === 'andesnow1604@gmail.com' && (
-                    <button onClick={runSync} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold shadow-md hover:bg-blue-700">Sync Missing Orders</button>
-                )}
-            </div>
+function formatStatusLabel(rawStatus) {
+  const s = String(rawStatus || 'pending').trim();
+  return s
+    .split(/[\s_]+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
 
-            {/* Tabs */}
-            <div className="flex bg-gray-100 p-1 rounded-xl mb-8 w-fit">
-                <button
-                    onClick={() => setActiveTab('active')}
-                    className={`px-6 py-2.5 rounded-lg font-bold text-sm transition-all ${activeTab === 'active' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                    Active Orders
-                </button>
-                <button
-                    onClick={() => setActiveTab('past')}
-                    className={`px-6 py-2.5 rounded-lg font-bold text-sm transition-all ${activeTab === 'past' ? 'bg-white text-brand shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                    Past Orders
-                </button>
-            </div>
+function getStatusPillClass(rawStatus) {
+  const s = String(rawStatus || '').toLowerCase();
+  if (s.includes('deliver') || s.includes('complet')) {
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  }
+  if (s.includes('cancel')) {
+    return 'bg-red-50 text-red-700 border-red-200';
+  }
+  if (s.includes('out for delivery')) {
+    return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  }
+  return 'bg-brand-light text-brand border-brand/20';
+}
 
-            {/* Orders List */}
-            <div className="space-y-6">
-                {displayedOrders.length === 0 ? (
-                    <div className="text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
-                        <div className="bg-gray-50 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 text-gray-300">
-                            <FaBoxOpen className="text-5xl" />
-                        </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">No {activeTab} orders found</h3>
-                        <p className="text-slate-500">
-                            {activeTab === 'active' ? "You don't have any orders in progress." : "You haven't completed any orders yet."}
-                        </p>
-                    </div>
-                ) : (
-                    displayedOrders.map((order) => (
-                        <div key={order.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 transition-all hover:shadow-md">
-                            {/* Order Header */}
-                            <div className="flex flex-col md:flex-row justify-between md:items-start mb-6 pb-6 border-b border-gray-50 gap-4">
-                                <div>
-                                    <div className="flex flex-wrap items-center gap-3 mb-2">
-                                        <h3 className="font-bold text-slate-900 text-lg">Order #{order.id.slice(0, 8).toUpperCase()}</h3>
-                                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${getStatusColor(order.status || 'Pending')}`}>
-                                            {order.status || 'Pending'}
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-slate-500 flex items-center">
-                                        <FaClock className="mr-2 text-brand/60" />
-                                        Placed on {formatDate(order.createdAt)}
-                                    </p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-black text-slate-900 text-2xl">₹{(order.totalPrice || order.finalTotal || order.subtotal || 0).toFixed(2)}</p>
-                                    <p className="text-sm font-medium text-slate-400">{order.totalItems || order.cart?.length || order.items?.length || 0} Items</p>
-                                </div>
-                            </div>
+function formatOrderDate(order) {
+  const ts = order.createdAt || order.orderTimestamp;
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
-                            {/* Order Details Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                                <div className="bg-gray-50 p-4 rounded-xl">
-                                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Pickup & Delivery</h4>
-                                    <div className="space-y-2 text-sm text-slate-700">
-                                        <span className="font-medium text-slate-500">Slot:</span>
-                                        <span className="font-bold">Standard (6 PM - 9 PM)</span>
-                                    </div>
-                                    {/* You can add delivery estimate here if available */}
-                                </div>
+function canCancelOrder(order) {
+  const s = String(order?.status || 'pending').toLowerCase();
+  return s === 'pending' || s === 'placed' || s === 'confirmed' || s === 'assigned';
+}
 
-                                <div className="bg-gray-50 p-4 rounded-xl">
-                                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Shipping Address</h4>
-                                    {order.deliveryAddress ? (
-                                        <div className="text-sm text-slate-700">
-                                            <p className="font-bold">{order.deliveryAddress.scTitle}</p>
-                                            <p>{order.deliveryAddress.scAddress}</p>
-                                            <p>{order.deliveryAddress.scCity} - {order.deliveryAddress.scZip}</p>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-slate-400 italic">No address details</p>
-                                    )}
-                                </div>
-                            </div>
+function isDeliveredOrder(order) {
+  const s = String(order?.status || '').toLowerCase();
+  return s.includes('deliver') || s.includes('complet');
+}
 
-                            {/* Actions */}
-                            <div className="flex justify-end pt-2 space-x-3">
-                                {activeTab === 'active' && (
-                                    <button
-                                        onClick={() => setTrackingOrder(order)}
-                                        className="px-5 py-2.5 bg-blue-50 text-brand rounded-xl font-bold text-sm hover:bg-blue-100 transition-all flex items-center"
-                                    >
-                                        Track Order
-                                    </button>
-                                )}
+/**
+ * Live OTP card that listens to `cartdetails/{orderId}/private/otp`
+ * (matching andes_now_user/lib/widgets/otp_note.dart).
+ */
+const OrderOtpCard = ({ order }) => {
+  const [privateOtp, setPrivateOtp] = useState(null);
+  const deliveryPending = order.deliveryOtpVerified !== true;
+  const pickupPending = order.pickupOtpVerified !== true;
 
-                                {activeTab === 'active' && (order.status.toLowerCase() === 'pending' || order.status.toLowerCase() === 'order placed') && (
-                                    <button
-                                        onClick={() => initiateCancel(order.id)}
-                                        disabled={cancellingId === order.id}
-                                        className="px-5 py-2.5 border-2 border-red-100 text-red-600 rounded-xl font-bold text-sm hover:bg-red-50 hover:border-red-200 transition-all flex items-center disabled:opacity-50"
-                                    >
-                                        {cancellingId === order.id ? (
-                                            <>
-                                                <FaSpinner className="animate-spin mr-2" /> Processing...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <FaTimesCircle className="mr-2" /> Cancel Order
-                                            </>
-                                        )}
-                                    </button>
-                                )}
+  useEffect(() => {
+    if (!order?.id || (!deliveryPending && !pickupPending)) return;
+    return subscribeToOrderOtp(order.id, setPrivateOtp);
+  }, [order?.id, deliveryPending, pickupPending]);
 
-                                {activeTab === 'past' && (
-                                    <button
-                                        onClick={() => alert("Reorder feature coming soon!")}
-                                        className="px-5 py-2.5 bg-brand/10 text-brand rounded-xl font-bold text-sm hover:bg-brand/20 transition-all"
-                                    >
-                                        View Details
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    ))
-                )}
-                
-                {/* Load More Button */}
-                {displayedOrders.length >= orderLimit && (
-                    <div className="flex justify-center mt-8">
-                        <button
-                            onClick={() => setOrderLimit(prev => prev + 20)}
-                            className="px-6 py-2 bg-white border border-gray-200 text-gray-600 rounded-lg text-sm font-bold shadow-sm hover:bg-gray-50 transition-colors"
-                        >
-                            Load More Orders
-                        </button>
-                    </div>
-                )}
-                {/* Cancel Confirmation Modal */}
-                {
-                    showCancelModal && (
-                        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 animate-fade-in">
-                            <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl transform transition-all scale-100">
-                                <div className="text-center">
-                                    <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
-                                        <FaTimesCircle className="h-6 w-6 text-red-600" />
-                                    </div>
-                                    <h3 className="text-lg leading-6 font-bold text-gray-900 mb-2">Cancel Order?</h3>
-                                    <p className="text-sm text-gray-500 mb-6">
-                                        Are you sure you want to cancel this order? This action cannot be undone.
-                                    </p>
-                                    <div className="flex space-x-3">
-                                        <button
-                                            onClick={closeCancelModal}
-                                            className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors"
-                                        >
-                                            No, Keep It
-                                        </button>
-                                        <button
-                                            onClick={confirmCancel}
-                                            className="flex-1 px-4 py-2 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-colors shadow-lg shadow-red-200"
-                                        >
-                                            Yes, Cancel
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )
-                }
+  if (!deliveryPending && !pickupPending) return null;
 
-                {/* Track Order Modal */}
-                {trackingOrder && (
-                    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in sm:p-0">
-                        <div className="bg-white w-full h-full sm:h-auto sm:max-w-md sm:rounded-2xl flex flex-col shadow-2xl relative">
-                            {/* Header */}
-                            <div className="flex items-center p-4 border-b border-gray-100 sticky top-0 bg-white sm:rounded-t-2xl z-10">
-                                <button 
-                                    onClick={() => setTrackingOrder(null)}
-                                    className="p-2 hover:bg-gray-100 rounded-full transition-colors mr-2"
-                                >
-                                    <FaArrowLeft className="text-gray-800" />
-                                </button>
-                                <h2 className="text-lg font-bold text-gray-900 mx-auto absolute left-1/2 -translate-x-1/2">Track Order</h2>
-                            </div>
+  const deliveryCode = String(privateOtp?.deliveryOtp ?? order.deliveryOtp ?? '').trim();
+  const pickupCode = String(privateOtp?.pickupOtp ?? order.pickupOtp ?? '').trim();
 
-                            {/* Timeline Content */}
-                            <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
-                                <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-                                    <div className="flex items-center gap-2 mb-8 text-brand font-bold text-lg">
-                                        <FaCheckCircle /> Order Status
-                                    </div>
+  let label = '';
+  let code = '';
+  if (deliveryCode && deliveryPending) {
+    label = 'Delivery OTP';
+    code = deliveryCode;
+  } else if (pickupCode && pickupPending) {
+    label = 'Pickup OTP';
+    code = pickupCode;
+  }
 
-                                    {(() => {
-                                        const currentStatus = (trackingOrder.cartStatus || trackingOrder.status || 'pending').toLowerCase();
+  if (!code) return null;
 
-                                        if (currentStatus.includes('cancel')) {
-                                            return (
-                                                <div className="flex flex-col items-center justify-center py-10">
-                                                    <FaTimesCircle className="text-red-500 text-6xl mb-4" />
-                                                    <h3 className="text-xl font-bold text-gray-900">Order Cancelled</h3>
-                                                    <p className="text-gray-500 text-center mt-2">This order has been cancelled and will not be processed further.</p>
-                                                </div>
-                                            );
-                                        }
+  const copyCode = () => {
+    navigator.clipboard?.writeText(code);
+    toast.success(`${label} copied`);
+  };
 
-                                        let currentIndex = 0;
-                                        // Determine highest matching index
-                                        TRACKING_STEPS.forEach((step, index) => {
-                                            if (step.match.some(keyword => currentStatus.includes(keyword))) {
-                                                currentIndex = Math.max(currentIndex, index);
-                                            }
-                                        });
-
-                                        return (
-                                            <div className="relative pl-6 space-y-8 before:content-[''] before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">
-                                                {TRACKING_STEPS.map((step, index) => {
-                                                    const isCompleted = index <= currentIndex;
-                                                    const isCurrent = index === currentIndex;
-                                                    const Icon = step.icon;
-
-                                                    return (
-                                                        <div key={step.id} className={`relative flex items-start group ${isCompleted ? 'opacity-100' : 'opacity-40'}`}>
-                                                            {/* Line override for completed steps */}
-                                                            {isCompleted && index !== TRACKING_STEPS.length - 1 && (
-                                                                <div className="absolute left-[-11px] top-8 bottom-[-40px] w-0.5 bg-blue-500 z-0"></div>
-                                                            )}
-                                                            
-                                                            {/* Icon node */}
-                                                            <div className={`absolute left-[-30px] flex items-center justify-center w-7 h-7 rounded-full border-2 bg-white z-10 transition-colors ${
-                                                                isCurrent ? 'border-blue-500 bg-blue-500 text-white' : 
-                                                                isCompleted ? 'border-blue-500 text-blue-500' : 'border-gray-300 text-gray-400'
-                                                            }`}>
-                                                                <Icon className="w-3 h-3" />
-                                                            </div>
-
-                                                            {/* Content */}
-                                                            <div className="ml-4 flex-1">
-                                                                <h4 className={`text-base font-bold ${isCurrent ? 'text-gray-900' : isCompleted ? 'text-gray-700' : 'text-gray-400'}`}>
-                                                                    {step.label}
-                                                                </h4>
-                                                                <p className="text-xs text-gray-400 mt-1">{step.time}</p>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        );
-                                    })()}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+  return (
+    <div className="p-4 rounded-xl bg-brand-light border border-brand/25 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-white text-brand flex items-center justify-center shrink-0 shadow-sm">
+          <FaLockOpen size={15} />
         </div>
+        <div>
+          <p className="text-xs font-semibold text-brand-dark">{label}</p>
+          <p className="font-mono text-2xl font-bold tracking-[0.25em] text-[#0F172A] leading-tight">
+            {code}
+          </p>
+          <p className="text-[11px] text-[#475569] mt-0.5">
+            Share this code with your Andes rider at handover
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={copyCode}
+        className="p-2.5 rounded-xl bg-white text-brand border border-brand/20 hover:bg-brand hover:text-white transition-colors"
+        title="Copy OTP"
+      >
+        <FaCopy size={13} />
+      </button>
+    </div>
+  );
+};
+
+const MyOrders = () => {
+  const { currentUser } = useAuth();
+  const { reorderFromOrder, clearCart } = useOrder();
+  const { services: catalogServices } = useServiceCatalog();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('active');
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+  // Cancel modal state
+  const [cancelOrder, setCancelOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState('customer_unavailable');
+  const [cancelNote, setCancelNote] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
+  // Rating modal state
+  const [ratingOrder, setRatingOrder] = useState(null);
+  const [starValue, setStarValue] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [submittingRating, setSubmittingRating] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setLoading(false);
+      return;
+    }
+    return subscribeToUserOrders(
+      currentUser.uid,
+      (list) => {
+        setOrders(list);
+        setLoading(false);
+      },
+      () => setLoading(false)
     );
+  }, [currentUser?.uid]);
+
+  const activeOrders = useMemo(
+    () => orders.filter((o) => !PAST_STATUS_LIST.includes(String(o.status || 'pending').toLowerCase())),
+    [orders]
+  );
+
+  const pastOrders = useMemo(
+    () => orders.filter((o) => PAST_STATUS_LIST.includes(String(o.status || 'pending').toLowerCase())),
+    [orders]
+  );
+
+  const displayedOrders = activeTab === 'active' ? activeOrders : pastOrders;
+
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId) || null,
+    [orders, selectedOrderId]
+  );
+
+  // Verify returning PhonePe order payment if `paymentOrderId` is in URL
+  useEffect(() => {
+    const paymentOrderId = searchParams.get('paymentOrderId');
+    if (!paymentOrderId || !currentUser?.uid) return;
+
+    let active = true;
+    checkPhonePePaymentStatus(paymentOrderId)
+      .then((res) => {
+        if (!active) return;
+        const status = String(res?.status || res?.state || '').toUpperCase();
+        if (status === 'SUCCESS' || status === 'COMPLETED') {
+          clearCart?.();
+          toast.success('PhonePe payment confirmed! Your pickup order is live.');
+        } else if (status === 'FAILED' || status === 'DECLINED') {
+          toast.error(res?.message || 'PhonePe payment failed. Your cart items are still saved.');
+        } else {
+          toast.info('PhonePe payment is confirming. Your order will appear here once verified.');
+        }
+      })
+      .catch(() => {
+        if (active) {
+          toast.info('Checking PhonePe payment status. Your order will appear here once confirmed.');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          const next = new URLSearchParams(searchParams);
+          next.delete('paymentOrderId');
+          setSearchParams(next, { replace: true });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [searchParams, setSearchParams, currentUser?.uid, clearCart]);
+
+  // Auto-open tracking drawer if navigated with autoTrackOrderId
+  useEffect(() => {
+    const targetId = location.state?.autoTrackOrderId;
+    if (targetId && orders.length > 0) {
+      const found = orders.find((o) => o.id === targetId);
+      if (found) {
+        if (PAST_STATUS_LIST.includes(String(found.status || '').toLowerCase())) {
+          setActiveTab('past');
+        }
+        setSelectedOrderId(found.id);
+        navigate(location.pathname, { replace: true, state: {} });
+      }
+    }
+  }, [location.state, orders, navigate, location.pathname]);
+
+  const handleConfirmCancel = async () => {
+    if (!cancelOrder) return;
+    setCancelling(true);
+    try {
+      await cancelOrderViaServer(cancelOrder.id, cancelReason, cancelNote);
+      toast.success('Order cancelled. Any wallet balance used has been refunded.');
+      setCancelOrder(null);
+      setCancelNote('');
+    } catch (err) {
+      toast.error(err?.message || 'Could not cancel this order. Please contact support.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleSubmitRating = async (e) => {
+    e.preventDefault();
+    if (!ratingOrder || !currentUser?.uid) return;
+    setSubmittingRating(true);
+    try {
+      await submitOrderRating({
+        orderId: ratingOrder.id,
+        userId: currentUser.uid,
+        rating: starValue,
+        review: reviewText,
+      });
+      toast.success('Thanks for rating your Andes experience!');
+      setRatingOrder(null);
+      setReviewText('');
+    } catch (err) {
+      toast.error(err?.message || 'Could not submit rating. Please try again.');
+    } finally {
+      setSubmittingRating(false);
+    }
+  };
+
+  const handleReorder = (order) => {
+    const ok = reorderFromOrder(order, catalogServices);
+    if (!ok) {
+      toast.info('Items from this order could not be added automatically. Browse live services instead.');
+      navigate('/services');
+      return;
+    }
+    toast.success('Items added to your cart!');
+    navigate('/order');
+  };
+
+  return (
+    <div className="space-y-6">
+      <Helmet>
+        <title>My Orders | Andes Laundry</title>
+      </Helmet>
+
+      {/* Header & Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">My orders</h1>
+          <p className="text-sm text-[#475569] mt-0.5">
+            Live tracking, handover OTPs, and order history synced with the Andes mobile app.
+          </p>
+        </div>
+
+        <div className="inline-flex bg-white p-1 rounded-xl border border-[#E2E8F0] self-start">
+          <button
+            type="button"
+            onClick={() => setActiveTab('active')}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              activeTab === 'active'
+                ? 'bg-brand text-white'
+                : 'text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            Active ({activeOrders.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('past')}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              activeTab === 'past'
+                ? 'bg-brand text-white'
+                : 'text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            Past ({pastOrders.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Loading Skeletons */}
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="bg-white rounded-2xl border border-[#E2E8F0] p-5 space-y-3 animate-pulse"
+            >
+              <div className="flex justify-between">
+                <div className="h-4 w-36 bg-slate-100 rounded" />
+                <div className="h-6 w-24 bg-slate-100 rounded-full" />
+              </div>
+              <div className="h-4 w-64 bg-slate-100 rounded" />
+              <div className="h-3 w-44 bg-slate-100 rounded" />
+            </div>
+          ))}
+        </div>
+      ) : displayedOrders.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-10 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-brand-light text-brand flex items-center justify-center mx-auto mb-4">
+            <FaBoxOpen size={22} />
+          </div>
+          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+            {activeTab === 'active' ? 'No active orders right now' : 'No past orders yet'}
+          </h2>
+          <p className="text-sm text-[#475569] mt-1 mb-6">
+            {activeTab === 'active'
+              ? 'Ready for fresh laundry? Schedule a doorstep pickup in under a minute.'
+              : 'Your completed and cancelled orders will appear here.'}
+          </p>
+          <Link to="/services" className="btn-primary">
+            Schedule a pickup
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {displayedOrders.map((order) => {
+            const entries = Object.entries(order.services || {});
+            const delivered = isDeliveredOrder(order);
+            const cancellable = canCancelOrder(order);
+            const isPast = PAST_STATUS_LIST.includes(String(order.status || '').toLowerCase());
+
+            return (
+              <article
+                key={order.id}
+                className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-4"
+              >
+                {/* Top row */}
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#0F172A] bg-slate-100 px-2.5 py-0.5 rounded-md">
+                        #{String(order.id).slice(-8).toUpperCase()}
+                      </span>
+                      {order.ultraFastDelivery && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                          <FaBolt size={9} /> 4h Instant
+                        </span>
+                      )}
+                      <span className="text-xs text-[#475569]">{formatOrderDate(order)}</span>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {entries.length > 0 ? (
+                        entries.map(([k, qty]) => (
+                          <span
+                            key={k}
+                            className="text-xs font-medium text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-lg"
+                          >
+                            {k.replace(/_(regular|instant|premium)$/i, '')} × {qty}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-sm font-semibold text-[#0F172A]">Laundry order</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right space-y-1">
+                    <span
+                      className={`inline-block text-xs font-semibold px-3 py-1 rounded-full border ${getStatusPillClass(
+                        order.status
+                      )}`}
+                    >
+                      {formatStatusLabel(order.status)}
+                    </span>
+                    <p className="font-display text-lg font-bold text-[#0F172A]">
+                      ₹{Number(order.totalCost ?? order.originalTotalCost ?? 0).toFixed(0)}
+                    </p>
+                    <p className="text-[11px] text-[#475569]">
+                      {order.paymentStatus === 'completed' ? 'Paid' : `Pay on delivery (${order.paymentMethod || 'COD'})`}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Live OTP right on active order cards */}
+                {!isPast && <OrderOtpCard order={order} />}
+
+                {/* Meta row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569] pt-2 border-t border-slate-100">
+                  <div className="flex items-center gap-2 truncate">
+                    <FaClock className="text-slate-400 shrink-0" />
+                    <span className="truncate">Pickup: {order.pickupTime || 'Scheduled'}</span>
+                  </div>
+                  <div className="flex items-center gap-2 truncate">
+                    <FaMapMarkerAlt className="text-slate-400 shrink-0" />
+                    <span className="truncate">{order.address || order.area || 'Pune'}</span>
+                  </div>
+                </div>
+
+                {/* Rating display if already rated */}
+                {order.rating && (
+                  <div className="flex items-center gap-2 text-xs bg-amber-50/70 border border-amber-200/70 px-3 py-2 rounded-xl text-amber-950">
+                    <div className="flex items-center gap-0.5 text-amber-500">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <FaStar
+                          key={s}
+                          size={12}
+                          className={s <= order.rating ? 'text-amber-500' : 'text-slate-300'}
+                        />
+                      ))}
+                    </div>
+                    <span className="font-semibold">{order.ratingLabel || `${order.rating}/5`}</span>
+                    {order.review && <span className="text-[#475569] truncate">• {order.review}</span>}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrderId(order.id)}
+                      className="btn-secondary py-2 px-3.5 text-xs"
+                    >
+                      View timeline & bill
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleReorder(order)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-brand bg-brand-light hover:bg-brand hover:text-white transition-colors"
+                    >
+                      <FaRedo size={10} />
+                      <span>Reorder</span>
+                    </button>
+
+                    {delivered && !order.rating && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRatingOrder(order);
+                          setStarValue(5);
+                          setReviewText('');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors"
+                      >
+                        <FaStar size={11} />
+                        <span>Rate order</span>
+                      </button>
+                    )}
+
+                    <Link
+                      to="/dashboard/complaints"
+                      state={{ orderId: order.id }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 transition-colors"
+                    >
+                      <FaLifeRing size={11} />
+                      <span>Need help?</span>
+                    </Link>
+                  </div>
+
+                  {cancellable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCancelOrder(order);
+                        setCancelReason('customer_unavailable');
+                        setCancelNote('');
+                      }}
+                      className="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition-colors"
+                    >
+                      Cancel order
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Order Detail & Live Timeline Modal */}
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-[110] bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSelectedOrderId(null)}
+        >
+          <div
+            className="w-full sm:max-w-xl max-h-[90vh] bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+              <div>
+                <p className="font-mono text-xs font-bold text-brand">
+                  ORDER #{String(selectedOrder.id).slice(-8).toUpperCase()}
+                </p>
+                <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                  Live order timeline
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrderId(null)}
+                aria-label="Close details"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60"
+              >
+                <FaTimes size={14} />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-6">
+              <OrderOtpCard order={selectedOrder} />
+
+              {/* Timeline */}
+              {String(selectedOrder.status || '').toLowerCase().includes('cancel') ? (
+                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
+                  This order was cancelled.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {TRACKING_STEPS.map((step, idx) => {
+                    const currentIdx = getStepIndex(selectedOrder.status);
+                    const done = idx <= currentIdx;
+                    const active = idx === currentIdx;
+                    const Icon = step.icon;
+                    return (
+                      <div key={step.id} className="flex items-start gap-3.5 relative">
+                        {idx < TRACKING_STEPS.length - 1 && (
+                          <div
+                            className={`absolute left-[15px] top-8 w-0.5 h-6 ${
+                              idx < currentIdx ? 'bg-brand' : 'bg-slate-200'
+                            }`}
+                          />
+                        )}
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 ${
+                            done
+                              ? 'bg-brand text-white'
+                              : 'bg-slate-100 text-slate-400 border border-[#E2E8F0]'
+                          } ${active ? 'ring-4 ring-brand/15' : ''}`}
+                        >
+                          <Icon size={12} />
+                        </div>
+                        <div className="pt-1">
+                          <p
+                            className={`text-sm font-semibold ${
+                              done ? 'text-[#0F172A]' : 'text-slate-400'
+                            }`}
+                          >
+                            {step.label}
+                          </p>
+                          {active && (
+                            <p className="text-xs text-brand font-medium">Current stage</p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Bill & Schedule Details */}
+              <div className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
+                <p className="font-semibold text-[#0F172A] mb-1">Order details</p>
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#475569]">Pickup slot</span>
+                  <span className="font-medium text-[#0F172A]">{selectedOrder.pickupTime || 'Scheduled'}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#475569]">Drop slot</span>
+                  <span className="font-medium text-[#0F172A]">{selectedOrder.dropTime || '24–48h after pickup'}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#475569]">Address</span>
+                  <span className="font-medium text-[#0F172A] text-right max-w-[65%]">
+                    {selectedOrder.address || selectedOrder.area || 'Pune'}
+                  </span>
+                </div>
+                {Number(selectedOrder.couponDiscount || 0) > 0 && (
+                  <div className="flex justify-between text-xs text-emerald-700">
+                    <span>Coupon ({selectedOrder.couponCode})</span>
+                    <span>-₹{Number(selectedOrder.couponDiscount).toFixed(0)}</span>
+                  </div>
+                )}
+                {Number(selectedOrder.walletAmountUsed || 0) > 0 && (
+                  <div className="flex justify-between text-xs text-brand">
+                    <span>Wallet used</span>
+                    <span>-₹{Number(selectedOrder.walletAmountUsed).toFixed(0)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-2 border-t border-[#E2E8F0] font-bold text-[#0F172A]">
+                  <span>Total payable</span>
+                  <span className="text-brand">
+                    ₹{Number(selectedOrder.totalCost ?? selectedOrder.originalTotalCost ?? 0).toFixed(0)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancel Order Modal (calls cancelMyOrder Cloud Function) */}
+      <ConfirmModal
+        open={Boolean(cancelOrder)}
+        title="Cancel this order?"
+        description="Please tell us why you're cancelling. Any Andes Wallet balance spent on this order will be refunded automatically."
+        confirmLabel="Cancel order"
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => !cancelling && setCancelOrder(null)}
+      >
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            {CANCELLATION_REASONS.map((r) => (
+              <label
+                key={r.code}
+                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                  cancelReason === r.code
+                    ? 'border-brand bg-brand-light/40 text-[#0F172A]'
+                    : 'border-[#E2E8F0] text-[#475569] hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="cancelReason"
+                  value={r.code}
+                  checked={cancelReason === r.code}
+                  onChange={() => setCancelReason(r.code)}
+                  className="text-brand focus:ring-brand"
+                />
+                <span>{r.label}</span>
+              </label>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            value={cancelNote}
+            onChange={(e) => setCancelNote(e.target.value)}
+            placeholder="Optional note..."
+            className="input-field"
+          />
+        </div>
+      </ConfirmModal>
+
+      {/* Post-Delivery Star Rating Modal */}
+      {ratingOrder && (
+        <div
+          className="fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => !submittingRating && setRatingOrder(null)}
+        >
+          <form
+            onSubmit={handleSubmitRating}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 space-y-5"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                  Rate your laundry order
+                </h3>
+                <p className="text-xs text-[#475569] mt-0.5">
+                  Order #{String(ratingOrder.id).slice(-8).toUpperCase()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRatingOrder(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <FaTimes size={14} />
+              </button>
+            </div>
+
+            <div className="text-center space-y-2 py-2">
+              <div className="flex items-center justify-center gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setStarValue(star)}
+                    className="p-1 transition-transform hover:scale-110"
+                    aria-label={`${star} stars`}
+                  >
+                    <FaStar
+                      size={30}
+                      className={star <= starValue ? 'text-amber-400' : 'text-slate-200'}
+                    />
+                  </button>
+                ))}
+              </div>
+              <p className="text-sm font-semibold text-[#0F172A]">
+                {RATING_LABELS[starValue]}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#475569] mb-1.5">
+                Feedback (optional)
+              </label>
+              <textarea
+                rows={3}
+                maxLength={300}
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                placeholder="How was the wash quality, packaging, and rider experience?"
+                className="input-field"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setRatingOrder(null)}
+                disabled={submittingRating}
+                className="btn-secondary flex-1"
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={submittingRating} className="btn-primary flex-1">
+                {submittingRating ? 'Submitting...' : 'Submit rating'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default MyOrders;

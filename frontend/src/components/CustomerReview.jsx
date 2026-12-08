@@ -1,115 +1,95 @@
-import { useRef } from 'react';
-import { FaStar, FaQuoteLeft, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Navigation, Autoplay } from 'swiper/modules';
+import React from 'react';
+import { FaStar, FaCheckCircle } from 'react-icons/fa';
 import { reviewsData } from '../data/reviewsData';
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/effect-coverflow';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
+const CUSTOMER_META = [
+  { area: 'Kothrud, Pune', service: 'Wash & Fold' },
+  { area: 'Karve Nagar, Pune', service: 'Wash & Iron' },
+  { area: 'Baner, Pune', service: 'Dry Cleaning' },
+];
 
-
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
 
 const CustomerReviews = () => {
-  const swiperRef = useRef(null);
-  // Force re-render for reviews data update
-
   return (
-    <section className="bg-slate-50 py-10 overflow-hidden relative">
-      <div className="max-w-7xl mx-auto px-4">
-
-        {/* Header */}
-        <div className="text-center mb-6 relative z-10">
-          <FaQuoteLeft className="text-4xl text-brand/30 mx-auto mb-2 opacity-50" />
-          <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4">
-            Loved by Customers
+    <section className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-[0_10px_30px_rgba(11,37,69,0.05)]">
+      {/* Header + Aggregate Rating Box */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 mb-8 border-b border-slate-100">
+        <div className="max-w-xl">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B2545] tracking-tight">
+            Rated 4.8★ across Pune
           </h2>
-          <p className="text-slate-500 text-lg max-w-2xl mx-auto">
-            See what our happy customers in Pune have to say about their fresh laundry experience.
+          <p className="text-sm sm:text-base text-slate-600 mt-1.5">
+            Real feedback from Pune students, families, and working professionals who use Andes every week.
           </p>
         </div>
 
-        {/* Swiper Container */}
-        <div className="relative">
-
-          {/* Custom Navigation Buttons */}
-          <button
-            className="absolute left-4 md:left-20 top-1/2 -translate-y-1/2 z-30 bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg text-slate-400 hover:text-brand hover:scale-110 transition-all hidden md:flex items-center justify-center w-12 h-12 border border-slate-100"
-            onClick={() => swiperRef.current?.slidePrev()}
-            aria-label="Previous Review"
-          >
-            <FaChevronLeft size={20} />
-          </button>
-
-          <button
-            className="absolute right-4 md:right-20 top-1/2 -translate-y-1/2 z-30 bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg text-slate-400 hover:text-brand hover:scale-110 transition-all hidden md:flex items-center justify-center w-12 h-12 border border-slate-100"
-            onClick={() => swiperRef.current?.slideNext()}
-            aria-label="Next Review"
-          >
-            <FaChevronRight size={20} />
-          </button>
-
-          <Swiper
-            effect={'coverflow'}
-            grabCursor={true}
-            centeredSlides={true}
-            slidesPerView={'auto'}
-            loop={true}
-            autoplay={{
-              delay: 4000,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true
-            }}
-            coverflowEffect={{
-              rotate: 0,
-              stretch: 0,
-              depth: 100,
-              modifier: 2.5,
-              slideShadows: false,
-            }}
-            pagination={{ clickable: true, dynamicBullets: true }}
-            modules={[EffectCoverflow, Pagination, Navigation, Autoplay]}
-            onBeforeInit={(swiper) => {
-              swiperRef.current = swiper;
-            }}
-            className="mySwiper py-4"
-          >
-            {reviewsData.map((review, index) => (
-              <SwiperSlide key={index} className="w-[85%] md:w-[600px] h-auto">
-                {({ isActive }) => (
-                  <div className={`
-                                transition-all duration-500 ease-out
-                                flex flex-col items-center text-center
-                                bg-white rounded-[2rem] p-8 md:p-10
-                                border border-slate-100
-                                ${isActive ? 'shadow-2xl scale-100 opacity-100 ring-1 ring-brand/10' : 'shadow-sm scale-90 opacity-40 blur-[2px]'}
-                            `}>
-                    {/* Stars */}
-                    <div className="flex gap-1.5 text-yellow-400 text-xl md:text-2xl mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <FaStar key={i} className={i < review.rating ? "opacity-100" : "opacity-30"} />
-                      ))}
-                    </div>
-
-                    {/* Review Text */}
-                    <p className={`text-slate-700 leading-relaxed mb-6 font-medium italic font-serif ${isActive ? "text-lg md:text-2xl" : "text-base"}`}>
-                      "{review.text}"
-                    </p>
-
-                    {/* User Profile */}
-                    <div className="mt-auto flex flex-col items-center">
-                      <h4 className={`font-bold text-slate-900 transition-all ${isActive ? "text-lg md:text-xl" : "text-base"}`}>
-                        {review.name}
-                      </h4>
-                    </div>
-                  </div>
-                )}
-              </SwiperSlide>
-            ))}
-          </Swiper>
+        <div className="flex items-center gap-5 px-5 py-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 self-start lg:self-auto">
+          <div>
+            <p className="font-display text-3xl font-extrabold text-[#0B2545] leading-none">
+              4.8<span className="text-base font-semibold text-slate-400">/5</span>
+            </p>
+            <div className="flex items-center gap-0.5 text-amber-500 mt-1.5">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <FaStar key={s} size={12} />
+              ))}
+            </div>
+          </div>
+          <div className="h-10 w-px bg-slate-200" />
+          <div className="text-xs text-slate-600 space-y-0.5">
+            <p className="font-bold text-[#0B2545]">10,000+ Pune orders</p>
+            <p>App Store &amp; Google Play</p>
+          </div>
         </div>
+      </div>
+
+      {/* Review Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {reviewsData.map((review, index) => {
+          const meta = CUSTOMER_META[index % CUSTOMER_META.length];
+          return (
+            <blockquote
+              key={review.name}
+              className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-6 flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5 text-amber-500">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <FaStar key={s} size={12} />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">
+                    {meta.service}
+                  </span>
+                </div>
+
+                <p className="text-sm sm:text-[15px] text-[#0B2545] leading-relaxed">
+                  &ldquo;{review.text}&rdquo;
+                </p>
+              </div>
+
+              <footer className="flex items-center gap-3 pt-4 border-t border-slate-200/70">
+                <div className="w-9 h-9 rounded-full bg-[#EEF7FF] border border-[#D4E6F9] text-brand font-display font-extrabold text-xs flex items-center justify-center shrink-0">
+                  {getInitials(review.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[#0B2545] truncate flex items-center gap-1.5">
+                    <span>{review.name}</span>
+                    <FaCheckCircle className="text-emerald-600 shrink-0" size={11} />
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">{meta.area}</p>
+                </div>
+              </footer>
+            </blockquote>
+          );
+        })}
       </div>
     </section>
   );

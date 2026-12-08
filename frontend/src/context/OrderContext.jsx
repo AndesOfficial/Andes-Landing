@@ -1,206 +1,226 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { db } from '../firebase';
-import { collection, addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useAuth } from './AuthContext';
+import { placeCartDetailsOrder } from '../services/orderService';
 
 const OrderContext = createContext();
 
-export const useOrder = () => {
-    return useContext(OrderContext);
+const CART_STORAGE_KEY = 'andes_web_cart_v2';
+const CART_MODE_STORAGE_KEY = 'andes_web_cart_mode_v2';
+
+export const useOrder = () => useContext(OrderContext);
+
+const readStoredCart = () => {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const readStoredMode = () => {
+  try {
+    const mode = localStorage.getItem(CART_MODE_STORAGE_KEY);
+    return mode === 'regular' || mode === 'instant' ? mode : null;
+  } catch {
+    return null;
+  }
 };
 
 export const OrderProvider = ({ children }) => {
-    const { currentUser } = useAuth();
-    const [cart, setCart] = useState([]);
-    const [preferences, setPreferences] = useState({});
-    const [schedule, setSchedule] = useState({ pickup: null, delivery: null });
-    // 'regular' or 'instant' — whichever was added first locks the cart
-    const [cartMode, setCartMode] = useState(null);
+  const { currentUser } = useAuth();
+  const [cart, setCart] = useState(readStoredCart);
+  const [preferences, setPreferences] = useState({});
+  const [schedule, setSchedule] = useState({ pickup: null, delivery: null });
+  const [cartMode, setCartMode] = useState(readStoredMode);
 
-    // Keep cartMode consistent: once cart is empty, unlock mode switching
-    useEffect(() => {
-        if (cart.length === 0 && cartMode !== null) {
-            setCartMode(null);
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    if (cart.length === 0 && cartMode !== null) {
+      setCartMode(null);
+    }
+    try {
+      if (cartMode) {
+        localStorage.setItem(CART_MODE_STORAGE_KEY, cartMode);
+      } else {
+        localStorage.removeItem(CART_MODE_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [cart.length, cartMode]);
+
+  const addToCart = useCallback(
+    (item, quantity = 1, serviceMode = 'regular') => {
+      if (cart.length > 0 && cartMode && cartMode !== serviceMode) {
+        return { conflict: true, currentMode: cartMode };
+      }
+      if (cart.length === 0 || !cartMode) {
+        setCartMode(serviceMode);
+      }
+      setCart((prev) => {
+        const existing = prev.find((i) => i.id === item.id);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
+          );
         }
-    }, [cart.length, cartMode]);
+        return [...prev, { ...item, quantity, serviceMode }];
+      });
+      return { conflict: false };
+    },
+    [cart.length, cartMode]
+  );
 
-    const addToCart = (item, quantity = 1, serviceMode = 'regular') => {
-        // Enforce single service type per cart
-        if (cart.length > 0 && cartMode && cartMode !== serviceMode) {
-            return { conflict: true, currentMode: cartMode };
-        }
-        if (cart.length === 0 || !cartMode) {
-            setCartMode(serviceMode);
-        }
-        setCart((prev) => {
-            const existing = prev.find((i) => i.id === item.id);
-            if (existing) {
-                return prev.map((i) =>
-                    i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
-                );
-            }
-            return [...prev, { ...item, quantity, serviceMode }];
-        });
-        return { conflict: false };
-    };
+  const removeFromCart = useCallback((itemId) => {
+    setCart((prev) => prev.filter((i) => i.id !== itemId));
+  }, []);
 
-    const removeFromCart = (itemId) => {
-        setCart((prev) => prev.filter((i) => i.id !== itemId));
-    };
-
-    const updateQuantity = (itemId, newQuantity) => {
-        if (newQuantity < 1) {
-            removeFromCart(itemId);
-            return;
-        }
-        setCart((prev) =>
-            prev.map((i) => (i.id === itemId ? { ...i, quantity: newQuantity } : i))
-        );
-    };
-
-    const clearCart = () => {
-        setCart([]);
-        setCartMode(null);
-    };
-
-    const placeOrder = async (orderDetails) => {
-        if (!currentUser) {
-            console.error("Attempted to place order without user logged in");
-            throw new Error("User must be logged in");
-        }
-
-        const { deliverySlot, addPaperBag, finalTotal, deliveryAddress, convenienceFee, deliveryFee, couponDiscount, userPhone } = orderDetails;
-
-        const finalPhone = currentUser.phone || currentUser.mobile || userPhone || '';
-
-        if (!finalPhone) {
-            console.error("Attempted to place order without user phone number");
-            throw new Error("A valid phone number is required to place an order.");
-        }
-
-        const orderData = {
-            userId: currentUser.uid,
-            userEmail: currentUser.email,
-            userName: currentUser.fullName || 'Unknown',
-            userPhone: finalPhone,
-            items: cart.map(({ icon, ...rest }) => rest),
-            totalItems: cart.reduce((acc, item) => acc + item.quantity, 0),
-            totalPrice: finalTotal || cart.reduce((acc, item) => acc + (item.price * item.quantity), 0), // Use passed total or calc
-            subtotal: cart.reduce((acc, item) => acc + (item.price * item.quantity), 0),
-            addPaperBag: !!addPaperBag,
-            convenienceFee: convenienceFee || 0,
-            deliveryFee: deliveryFee || 0,
-            couponDiscount: couponDiscount || 0,
-            status: 'Pending',
-            deliverySlot: deliverySlot || 'Not specified',
-            deliveryAddress: deliveryAddress || null,
-            createdAt: serverTimestamp(),
-            orderId: '#ORD-' + Math.floor(100000 + Math.random() * 900000)
-        };
-
-        console.log("Placing order with data:", orderData); // Debug log
-
-        try {
-            const docRef = await addDoc(collection(db, "orders"), orderData);
-
-            // Format services maps based on rider app expectations
-            const serviceUnitsMap = {};
-            const servicesMap = {};
-            const isInstant = cartMode === 'instant';
-            cart.forEach(item => {
-                const itemName = item.title || item.name || 'Item';
-                // e.g., "Wash & Fold_instant" or "Wash & Fold_regular"
-                const suffix = isInstant ? 'instant' : 'regular';
-                const key = `${itemName}_${suffix}`;
-                serviceUnitsMap[key] = suffix;
-                servicesMap[key] = item.quantity || 1;
-            });
-
-            // Forward to cartdetails for Rider app
-            const cartDetailsData = {
-                address: deliveryAddress ? `${deliveryAddress.scAddress || ''}, ${deliveryAddress.scCity || ''}` : "Not provided",
-                convenienceFee: convenienceFee || 0,
-                createdAt: orderData.createdAt,
-                deliveryCharge: deliveryFee || 0,
-                dropTime: deliverySlot || 'Not specified',
-                freeDeliveryApplied: (deliveryFee === 0),
-                hasFreeCadbury: false,
-                location: {
-                    accuracyMeters: null,
-                    address: deliveryAddress ? `${deliveryAddress.scAddress || ''}, ${deliveryAddress.scCity || ''}` : "Not provided",
-                    isManual: true,
-                    latitude: 0.0,
-                    longitude: 0.0,
-                    pincode: deliveryAddress?.scZip || "",
-                    selectionSource: "website",
-                    timestamp: new Date().toISOString(),
-                    userEnteredAddress: deliveryAddress ? deliveryAddress.scAddress || '' : "Not provided"
-                },
-                orderNumber: parseInt(orderData.orderId.replace('#ORD-', ''), 10) || 0,
-                orderTimestamp: Date.now(),
-                originalTotalCost: orderData.totalPrice,
-                otherCharges: 0,
-                paperBag: !!addPaperBag,
-                paymentData: {
-                    convenienceFee: convenienceFee || 0,
-                    originalAmount: orderData.totalPrice - (convenienceFee || 0),
-                    totalWithFee: orderData.totalPrice
-                },
-                paymentId: null,
-                paymentMethod: "cod",
-                paymentStatus: "pending",
-                pickupTime: deliverySlot || 'Not specified',
-                serviceUnits: serviceUnitsMap,
-                services: servicesMap,
-                status: 'pending', // Rider app seems to prefer lowercase 'pending' in paymentStatus, let's use 'Pending' or 'placed' depending on what's standard. We'll use orderData.status or 'pending'
-                totalCost: orderData.totalPrice,
-                totalItems: orderData.totalItems,
-                ultraFastDelivery: cartMode === 'instant',
-                updatedAt: serverTimestamp(),
-                userId: currentUser.uid || '',
-                userMobile: finalPhone,
-                userName: currentUser.fullName || 'Unknown',
-                walletAmountUsed: 0
-            };
-
-            // Clean up undefined values which Firestore hates just to be safe
-            Object.keys(cartDetailsData).forEach(key => cartDetailsData[key] === undefined && delete cartDetailsData[key]);
-
-            console.log("Saving to cartdetails with ID:", docRef.id, " Payload:", cartDetailsData);
-            await setDoc(doc(db, "cartdetails", docRef.id), cartDetailsData);
-            console.log("Successfully saved to cartdetails!");
-
-            clearCart();
-            return { id: docRef.id, ...orderData };
-        } catch (error) {
-            console.error("Error creating order: ", error);
-            // Log specifically if it's a permission error
-            if (error.code === 'permission-denied') {
-                console.error("Permission denied. Check Firestore rules. User ID:", currentUser.uid);
-            }
-            throw error;
-        }
-    };
-
-    const value = {
-        cart,
-        cartMode,
-        preferences,
-        schedule,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        setPreferences,
-        setSchedule,
-        placeOrder,
-        clearCart,
-        totalItems: cart.reduce((acc, item) => acc + item.quantity, 0),
-        totalPrice: cart.reduce((acc, item) => acc + (item.price * item.quantity), 0)
-    };
-
-    return (
-        <OrderContext.Provider value={value}>
-            {children}
-        </OrderContext.Provider>
+  const updateQuantity = useCallback((itemId, newQuantity) => {
+    if (newQuantity < 1) {
+      setCart((prev) => prev.filter((i) => i.id !== itemId));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((i) => (i.id === itemId ? { ...i, quantity: newQuantity } : i))
     );
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+    setCartMode(null);
+  }, []);
+
+  /**
+   * Populate the cart from a previous `cartdetails` order so one-click Reorder works.
+   */
+  const reorderFromOrder = useCallback((order, catalogServices = []) => {
+    const servicesMap = order?.services || {};
+    const ratesMap = order?.serviceRates || {};
+    const unitsMap = order?.serviceUnits || {};
+    const isInstant = Boolean(order?.ultraFastDelivery);
+    const mode = isInstant ? 'instant' : 'regular';
+
+    const items = [];
+    Object.entries(servicesMap).forEach(([rawKey, rawQty]) => {
+      const qty = Number(rawQty || 0);
+      if (qty <= 0) return;
+      const cleanName = rawKey.replace(/_(regular|instant|premium)$/i, '').trim();
+      const match = catalogServices.find(
+        (s) =>
+          Boolean(s.instantOnly) === isInstant &&
+          (s.name?.toLowerCase() === cleanName.toLowerCase() ||
+            s.displayName?.toLowerCase() === cleanName.toLowerCase())
+      );
+
+      if (match) {
+        items.push({
+          id: match.id,
+          serviceId: match.serviceId || match.id,
+          name: match.name,
+          displayName: match.displayName || match.name,
+          price: match.price,
+          unit: match.unit,
+          mainCategory: match.mainCategory || 'general',
+          isSpecialKgService: Boolean(match.isSpecialKgService),
+          image: match.image || null,
+          quantity: qty,
+          serviceMode: mode,
+        });
+      } else {
+        const rate = Number(ratesMap[rawKey] || 0);
+        const unit = unitsMap[rawKey] || 'piece';
+        items.push({
+          id: `reorder_${rawKey}`,
+          serviceId: rawKey,
+          name: cleanName,
+          displayName: cleanName,
+          price: rate > 0 ? rate : 0,
+          unit: unit === 'regular' || unit === 'instant' ? 'piece' : unit,
+          mainCategory: 'general',
+          isSpecialKgService: unit === 'kg',
+          image: null,
+          quantity: qty,
+          serviceMode: mode,
+        });
+      }
+    });
+
+    if (items.length === 0) return false;
+    setCart(items);
+    setCartMode(mode);
+    return true;
+  }, []);
+
+  const placeOrder = useCallback(
+    async (orderDetails) => {
+      if (!currentUser) {
+        throw new Error('Please sign in to place your order.');
+      }
+
+      const finalPhone = orderDetails.userPhone || currentUser.mobile || currentUser.phoneNumber || '';
+      if (!finalPhone || String(finalPhone).replace(/\D/g, '').length < 10) {
+        throw new Error('A valid 10-digit mobile number is required to place an order.');
+      }
+
+      const created = await placeCartDetailsOrder({
+        user: currentUser,
+        cart,
+        cartMode: orderDetails.ultraFastDelivery ? 'instant' : cartMode || 'regular',
+        addressObj: orderDetails.deliveryAddress,
+        contactPhone: finalPhone,
+        pickupDate: orderDetails.pickupDate,
+        pickupTime: orderDetails.pickupTime || orderDetails.deliverySlot || 'Today · 6:00 PM - 9:00 PM',
+        dropDate: orderDetails.dropDate,
+        dropTime: orderDetails.dropTime || 'Tomorrow · 6:00 PM - 9:00 PM',
+        addPaperBag: Boolean(orderDetails.addPaperBag),
+        convenienceFee: Number(orderDetails.convenienceFee || 0),
+        deliveryFee: Number(orderDetails.deliveryFee || 0),
+        otherCharges: Number(orderDetails.otherCharges || 0),
+        couponCode: orderDetails.couponCode || null,
+        couponDiscount: Number(orderDetails.couponDiscount || 0),
+        walletAmountUsed: Number(orderDetails.walletAmountUsed || 0),
+        paymentMethod: orderDetails.paymentMethod || 'cod',
+        subscriptionOrderFields: orderDetails.subscriptionOrderFields || null,
+      });
+
+      clearCart();
+      return created;
+    },
+    [currentUser, cart, cartMode, clearCart]
+  );
+
+  const totalItems = cart.reduce((acc, item) => acc + Number(item.quantity || 0), 0);
+  const totalPrice = cart.reduce(
+    (acc, item) => acc + Number(item.price || 0) * Number(item.quantity || 0),
+    0
+  );
+
+  const value = {
+    cart,
+    cartMode,
+    preferences,
+    schedule,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    setPreferences,
+    setSchedule,
+    placeOrder,
+    clearCart,
+    reorderFromOrder,
+    totalItems,
+    totalPrice,
+  };
+
+  return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;
 };

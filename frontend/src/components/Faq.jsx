@@ -1,57 +1,79 @@
 import React, { useState } from 'react';
-import { FaChevronDown } from 'react-icons/fa';
+import { FaPlus, FaMinus } from 'react-icons/fa';
+
+const FAQS = [
+  {
+    question: "Are my clothes washed separately from other orders?",
+    answer:
+      "Yes. Every order is tagged at pickup and washed in its own dedicated load using RO water and gentle detergents so garments are never mixed.",
+  },
+  {
+    question: "What is the difference between Regular and Andes Instant?",
+    answer:
+      "Regular pickups are returned within 24–48 hours with free delivery above ₹99. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.",
+  },
+  {
+    question: "How do pickup and delivery OTP handovers work?",
+    answer:
+      "Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both andes.co.in and the Andes mobile app, as well as on WhatsApp. Share it with your rider at the door.",
+  },
+  {
+    question: "Do my Andes Wallet balance and monthly plans work on the website?",
+    answer:
+      "Yes. Sign in with the same mobile number you use on the Andes app—your wallet balance, saved Pune addresses, live orders, coupons, and active subscriptions stay synced.",
+  },
+  {
+    question: "What if I am not home for pickup?",
+    answer:
+      "You can cancel an unpicked order directly from My Orders (any wallet amount used is refunded automatically), or call our Pune support team to reschedule.",
+  },
+];
 
 const Faq = () => {
-  const [openIndex, setOpenIndex] = useState(null);
-
-  const toggleFaq = (index) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
-
-  const faqs = [
-    {
-      question: "Do you wash my clothes together with other people's clothes?",
-      answer: "No, we wash each customer's clothes separately to ensure hygiene and prevent any mix-ups."
-    },
-    {
-      question: "Where do you clean my clothes?",
-      answer: "We clean your clothes at our state-of-the-art facility equipped with the latest technology and eco-friendly detergents."
-    },
-    {
-      question: "What is the turnaround time?",
-      answer: "Our standard turnaround time is 24 hours. However, it may vary depending on the service and your location."
-    },
-    {
-      question: "What if I'm not at home during collection or delivery?",
-      answer: "If you're not at home during collection or delivery, you can reschedule or provide instructions for a safe place to leave your laundry."
-    }
-  ];
+  const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <div id="faq" className="w-full space-y-3">
-      {faqs.map((faq, index) => (
-        <div
-          key={index}
-          className="bg-white rounded-xl border border-slate-100 overflow-hidden transition-all duration-300 hover:shadow-sm"
-        >
-          <button
-            className="flex justify-between items-center w-full p-5 text-left bg-slate-50 hover:bg-slate-100 transition-all duration-300 cursor-pointer"
-            onClick={() => toggleFaq(index)}
-          >
-            <h2 className="text-lg font-semibold text-slate-800 pr-4">{faq.question}</h2>
-            <FaChevronDown
-              className={`text-slate-400 flex-shrink-0 transition-transform duration-300 ${openIndex === index ? 'rotate-180' : ''}`}
-            />
-          </button>
-          <div
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${openIndex === index ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}
-          >
-            <div className="p-5 pt-0 text-left">
-              <p className="text-slate-600 leading-relaxed">{faq.answer}</p>
+    <div id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+      <div className="lg:col-span-4 space-y-3">
+        <h2 className="font-display text-3xl font-bold text-[#0F172A] tracking-tight">
+          Common questions
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          Still unsure about a fabric or slot? Call us on{' '}
+          <a href="tel:+918626076578" className="text-brand font-semibold hover:underline">
+            +91 86260 76578
+          </a>{' '}
+          or message us on WhatsApp.
+        </p>
+      </div>
+
+      <div className="lg:col-span-8 divide-y divide-slate-200 border-t border-b border-slate-200">
+        {FAQS.map((faq, index) => {
+          const isOpen = openIndex === index;
+          return (
+            <div key={faq.question}>
+              <button
+                type="button"
+                className="flex justify-between items-center w-full py-5 text-left cursor-pointer gap-6"
+                onClick={() => setOpenIndex(isOpen ? null : index)}
+                aria-expanded={isOpen}
+              >
+                <span className="font-display text-base font-semibold text-[#0F172A]">
+                  {faq.question}
+                </span>
+                <span className="text-slate-400 shrink-0">
+                  {isOpen ? <FaMinus size={11} /> : <FaPlus size={11} />}
+                </span>
+              </button>
+              {isOpen && (
+                <p className="pb-5 text-sm text-[#475569] leading-relaxed pr-8">
+                  {faq.answer}
+                </p>
+              )}
             </div>
-          </div>
-        </div>
-      ))}
+          );
+        })}
+      </div>
     </div>
   );
 };

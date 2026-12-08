@@ -1,51 +1,50 @@
-
-import { FaMobileAlt } from "react-icons/fa";
+import React from "react";
+import { FaApple, FaGooglePlay, FaMobileAlt } from "react-icons/fa";
 
 const AppPromo = () => {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between px-4 md:px-8 py-8 bg-white container mx-auto gap-12 rounded-2xl shadow-soft border border-slate-100 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-      {/* Left Section */}
-      <div className="lg:w-1/2">
-        <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-6">
-          Committed to making things easy for you
+    <div className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <div className="lg:w-7/12 space-y-3">
+        <p className="text-xs font-semibold text-brand">Mobile & Web Sync</p>
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+          Manage pickups anywhere with the Andes app
         </h2>
-        <div className="text-lg text-slate-600 space-y-4">
-          <p>
-            Managing your laundry and dry cleaning in the 21st century should be
-            simple and accessible from anywhere.
-          </p>
-          <p>
-            We created the app that allows you to schedule an order in less than 2
-            minutes, whether at home, at the office or on the go. No need to speak
-            to any representative, you can now manage all your orders with our
-            easy-to-use website or mobile app.
-          </p>
-        </div>
+        <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+          Schedule an order in under two minutes, track your rider in real time, and access your wallet, subscriptions, and saved addresses across web and mobile.
+        </p>
       </div>
 
-      {/* Highlighted Download Section */}
       <div className="lg:w-5/12 w-full">
-        <div className="bg-brand/5 p-6 md:p-8 rounded-xl flex flex-col sm:flex-row items-center sm:items-start border border-brand/20 shadow-sm">
-          <FaMobileAlt className="text-5xl text-brand mb-4 sm:mb-0 sm:mr-6" />
-          <div className="text-center sm:text-left">
-            <h3 className="text-2xl font-extrabold text-slate-900 mb-2">Download our App</h3>
-            <p className="text-slate-500 font-medium mb-4">Get exclusive offers and track your orders on the go!</p>
-            <div className="flex flex-wrap justify-center sm:justify-start gap-3">
-              <a href="https://apps.apple.com/in/app/andes/id6747010488" target="_blank" rel="noopener noreferrer">
-                <button className="bg-brand text-white font-bold px-6 py-3 rounded-xl shadow-sm hover:bg-brand-dark hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
-                  App Store
-                </button>
+        <div className="bg-white p-6 rounded-2xl border border-[#E2E8F0] shadow-soft flex flex-col sm:flex-row items-center gap-5">
+          <div className="w-12 h-12 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+            <FaMobileAlt className="text-2xl" />
+          </div>
+          <div className="text-center sm:text-left flex-1">
+            <h3 className="font-display text-lg font-bold text-[#0F172A]">Download Andes</h3>
+            <p className="text-xs text-[#475569] mt-0.5 mb-4">Available on iOS and Android</p>
+            <div className="flex flex-wrap justify-center sm:justify-start gap-2.5">
+              <a
+                href="https://apps.apple.com/in/app/andes/id6747010488"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-[#0F172A] text-white text-xs font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-800 transition-colors"
+              >
+                <FaApple size={14} />
+                <span>App Store</span>
               </a>
-              <a href="https://play.google.com/store/apps/details?id=com.andes.laundry" target="_blank" rel="noopener noreferrer">
-                <button className="bg-brand text-white font-bold px-6 py-3 rounded-xl shadow-sm hover:bg-brand-dark hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
-                  Play Store
-                </button>
+              <a
+                href="https://play.google.com/store/apps/details?id=com.andes.laundry"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-brand text-white text-xs font-semibold px-4 py-2.5 rounded-xl hover:bg-brand-dark transition-colors"
+              >
+                <FaGooglePlay size={12} />
+                <span>Google Play</span>
               </a>
             </div>
           </div>
         </div>
       </div>
-
     </div>
   );
 };

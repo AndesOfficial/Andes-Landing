@@ -1,89 +1,65 @@
 import React from 'react';
-import { FaApple, FaGooglePlay, FaShieldAlt, FaBolt, FaHeadset, FaCheckCircle, FaTruck } from 'react-icons/fa';
-import mockup1 from "../assets/DownloadPage1.jpg"; // Add these mockup images to your assets
-import mockup2 from "../assets/DownloadPage2.jpg";
+import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { FaApple, FaGooglePlay, FaArrowRight } from 'react-icons/fa';
+import mockup1 from '../assets/DownloadPage1.jpg';
+import mockup2 from '../assets/DownloadPage2.jpg';
 
-import { Helmet } from "react-helmet-async";
+const HIGHLIGHTS = [
+  {
+    num: '01',
+    title: 'Book in under a minute',
+    body: 'Schedule Regular 24-hour or 4-hour Instant pickups with your saved Pune addresses.',
+  },
+  {
+    num: '02',
+    title: 'Synced web & mobile account',
+    body: 'Sign in with the same mobile number. Your Andes Wallet balance, monthly plans, coupons, and live OTP codes stay in sync.',
+  },
+  {
+    num: '03',
+    title: 'Direct Pune support',
+    body: 'Follow every order stage live and reach our support team directly from your active order screen.',
+  },
+];
 
 const DownloadPage = () => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="min-h-screen bg-white font-sans text-[#0F172A]">
       <Helmet>
-        <title>Andes Laundry - Download</title>
-        <meta name="description" content="Download the Andes Laundry app to start your laundry journey." />
+        <title>Download the Andes App | Andes Laundry</title>
+        <meta
+          name="description"
+          content="Download the Andes Laundry app on iOS and Android for fast doorstep laundry pickups across Pune."
+        />
       </Helmet>
-      {/* Main Content */}
-      <div className="flex-grow bg-gradient-to-b from-brand to-brand-dark">
-        <div className="container mx-auto px-4 pt-24 pb-16">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
-            {/* App Screenshots - Left Side */}
-            <div className="lg:w-1/2 relative">
-              <div className="flex justify-center items-center relative">
-                <div className="relative w-[250px] md:w-[300px] z-10 transform -rotate-6">
-                  <img
-                    src={mockup1}
-                    alt="App Screenshot 1"
-                    className="w-full rounded-3xl shadow-2xl"
-                  />
-                </div>
-                <div className="relative w-[250px] md:w-[300px] -ml-20 mt-10 z-20 transform rotate-6">
-                  <img
-                    src={mockup2}
-                    alt="App Screenshot 2"
-                    className="w-full rounded-3xl shadow-2xl"
-                  />
-                </div>
-              </div>
-            </div>
 
-            {/* Content - Right Side */}
-            <div className="lg:w-1/2 text-white text-center lg:text-left">
-              <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                DAILY LAUNDRY!
-                <br />
-                STILL DOING IT
-                <br />
-                YOURSELF?
+      {/* Hero */}
+      <section className="pt-28 pb-16 md:pt-36 md:pb-20 bg-[#FAFAF9] border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-sm font-medium text-[#475569]">Andes for iOS &amp; Android</p>
+
+              <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#0F172A] tracking-[-0.03em] leading-[1.06]">
+                Laundry day handled from your phone.
               </h1>
 
-              <p className="text-xl md:text-2xl mb-8 opacity-90">
-                Let us take off the load from your hands and
-                <br className="hidden md:block" />
-                deliver them back spotless to your door
+              <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-xl">
+                Get instant pickup notifications, live rider tracking, wallet rewards, and monthly laundry plans in the app, or place orders anytime right here on andes.co.in.
               </p>
 
-              <div className="bg-brand/30 backdrop-blur-sm rounded-xl p-6 mb-8">
-                <p className="text-lg mb-4">
-                  Join thousands of happy customers who have already made the smart choice.
-                </p>
-                <ul className="text-left space-y-3 mb-6">
-                  <li className="flex items-center">
-                    <FaCheckCircle className="mr-3 text-yellow-300" />
-                    Professional Cleaning Services
-                  </li>
-                  <li className="flex items-center">
-                    <FaTruck className="mr-3 text-yellow-300" />
-                    Free Pickup & Delivery
-                  </li>
-                  <li className="flex items-center">
-                    <FaBolt className="mr-3 text-yellow-300" />
-                    24-Hour Turnaround Time
-                  </li>
-                </ul>
-              </div>
-
-              {/* Download Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start space-y-4 sm:space-y-0 sm:space-x-4">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <a
                   href="https://apps.apple.com/in/app/andes/id6747010488"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-white rounded-xl flex items-center px-6 py-3 hover:shadow-lg transition duration-300 transform hover:-translate-y-1"
+                  className="inline-flex items-center gap-3 bg-[#0F172A] text-white px-5 py-3 rounded-xl hover:bg-slate-800 transition-colors"
                 >
-                  <FaApple className="text-4xl text-black" />
-                  <div className="ml-3 text-left">
-                    <p className="text-gray-600 text-xs">Download on the</p>
-                    <p className="text-black font-semibold text-lg">App Store</p>
+                  <FaApple className="text-2xl" />
+                  <div className="text-left leading-tight">
+                    <span className="block text-[10px] text-slate-300">Download on the</span>
+                    <span className="text-sm font-semibold">App Store</span>
                   </div>
                 </a>
 
@@ -91,40 +67,65 @@ const DownloadPage = () => {
                   href="https://play.google.com/store/apps/details?id=com.andes.laundry"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-white rounded-xl flex items-center px-6 py-3 hover:shadow-lg transition duration-300 transform hover:-translate-y-1"
+                  className="inline-flex items-center gap-3 bg-brand text-white px-5 py-3 rounded-xl hover:bg-brand-dark transition-colors"
                 >
-                  <FaGooglePlay className="text-4xl text-black" />
-                  <div className="ml-3 text-left">
-                    <p className="text-gray-600 text-xs">GET IT ON</p>
-                    <p className="text-black font-semibold text-lg">Google Play</p>
+                  <FaGooglePlay className="text-xl" />
+                  <div className="text-left leading-tight">
+                    <span className="block text-[10px] text-blue-100">Get it on</span>
+                    <span className="text-sm font-semibold">Google Play</span>
                   </div>
                 </a>
               </div>
-            </div>
-          </div>
 
-          {/* Features Section */}
-          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 text-white">
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6">
-              <FaShieldAlt className="text-4xl mb-4 text-yellow-300" />
-              <h3 className="text-xl font-semibold mb-2">Secure Payments</h3>
-              <p className="opacity-90">Multiple secure payment options for your convenience</p>
+              <div className="pt-1">
+                <Link
+                  to="/services"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+                >
+                  <span>Or schedule a pickup right here on the web</span>
+                  <FaArrowRight size={11} />
+                </Link>
+              </div>
             </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6">
-              <FaBolt className="text-4xl mb-4 text-yellow-300" />
-              <h3 className="text-xl font-semibold mb-2">Fast Service</h3>
-              <p className="opacity-90">Quick turnaround time with quality assurance</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6">
-              <FaHeadset className="text-4xl mb-4 text-yellow-300" />
-              <h3 className="text-xl font-semibold mb-2">24/7 Support</h3>
-              <p className="opacity-90">Always here to help with your laundry needs</p>
+
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <div className="grid grid-cols-2 gap-4 max-w-md w-full">
+                <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-soft">
+                  <img
+                    src={mockup1}
+                    alt="Andes mobile app home screen"
+                    className="w-full h-auto rounded-xl object-cover"
+                  />
+                </div>
+                <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-soft mt-8">
+                  <img
+                    src={mockup2}
+                    alt="Andes mobile app order tracking"
+                    className="w-full h-auto rounded-xl object-cover"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Hairline Highlights */}
+      <section className="py-16 md:py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x md:divide-slate-200 border-t border-b border-slate-200 py-8">
+            {HIGHLIGHTS.map((item, idx) => (
+              <div key={item.num} className={idx === 0 ? 'md:pr-8' : 'md:px-8'}>
+                <span className="font-mono text-xs text-slate-400 block mb-3">{item.num}</span>
+                <h2 className="font-display text-lg font-bold text-[#0F172A] mb-2">{item.title}</h2>
+                <p className="text-sm text-[#475569] leading-relaxed">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
 
-export default DownloadPage; 
+export default DownloadPage;
