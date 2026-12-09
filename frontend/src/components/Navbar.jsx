@@ -79,7 +79,7 @@ const Navbar = () => {
             : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] md:h-[72px] flex items-center justify-between gap-4">
           {/* Logo */}
           <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 shrink-0 group">
             <img
@@ -261,7 +261,7 @@ const Navbar = () => {
 
       {/* Mobile Drawer */}
       <aside
-        className={`fixed top-[72px] right-0 bottom-0 w-full max-w-xs z-[95] bg-[#FDFCFA] border-l border-[#E5E1D8] shadow-2xl transform transition-transform duration-200 md:hidden flex flex-col ${
+        className={`fixed top-[60px] md:top-[72px] right-0 bottom-0 w-full max-w-xs z-[95] bg-[#FDFCFA] border-l border-[#E5E1D8] shadow-2xl transform transition-transform duration-200 md:hidden flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >

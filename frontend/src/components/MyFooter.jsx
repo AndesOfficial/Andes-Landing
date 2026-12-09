@@ -25,8 +25,8 @@ const MyFooter = () => {
 
   return (
     <footer className="bg-[#081A31] text-slate-300 font-sans border-t border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Column 1: Brand & Pune Contact */}
           <div className="lg:col-span-4 space-y-5">
             <Link to="/" className="inline-flex items-center gap-2.5">
@@ -94,6 +94,8 @@ const MyFooter = () => {
             </div>
           </div>
 
+          {/* Mobile 2-Col Side-by-Side Links Wrapper (preserves lg:col-span-2 on desktop) */}
+          <div className="grid grid-cols-2 gap-6 sm:contents">
           {/* Column 2: Company */}
           <div className="lg:col-span-2">
             <h4 className="font-display text-white font-bold text-sm mb-4">Company</h4>
@@ -157,6 +159,7 @@ const MyFooter = () => {
               </li>
             </ul>
           </div>
+          </div>
 
           {/* Column 4: Newsletter & Official App Store Badges */}
           <div className="lg:col-span-4 space-y-6">
@@ -169,7 +172,7 @@ const MyFooter = () => {
                 <input
                   type="email"
                   placeholder="Enter your email"
-                  className="bg-white/[0.06] text-white px-4 py-2.5 rounded-l-xl w-full text-sm focus:outline-none focus:ring-2 focus:ring-[#0A6FD8] border border-white/10 placeholder:text-slate-500"
+                  className="bg-white/[0.06] text-white px-4 py-2.5 rounded-l-xl w-full text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0A6FD8] border border-white/10 placeholder:text-slate-500"
                   required
                 />
                 <button

@@ -103,7 +103,7 @@ const AndesAssured = () => {
       </Helmet>
 
       {/* Deep Ink Editorial Hero */}
-      <section className="relative pt-32 pb-16 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 bg-[#07172C] text-white overflow-hidden">
+      <section className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 bg-[#07172C] text-white overflow-hidden">
         <div
           className="pointer-events-none absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full opacity-25 blur-3xl"
           style={{ background: "radial-gradient(circle, #0A6FD8 0%, transparent 70%)" }}

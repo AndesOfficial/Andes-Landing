@@ -18,7 +18,7 @@ const BottomNav = () => {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2E8F0] px-4 pt-1.5 safe-area-pb z-50 lg:hidden flex justify-around items-center"
+      className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#E5E1D8] px-3 pt-1.5 safe-area-pb z-50 lg:hidden flex justify-around items-center shadow-[0_-4px_20px_rgba(8,27,51,0.06)]"
     >
       {navItems.map((item) => {
         const Icon = item.icon;

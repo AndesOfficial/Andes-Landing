@@ -18,7 +18,7 @@ const AboutPage = () => {
       </Helmet>
 
       {/* Full-Bleed Dark Ink Editorial Hero */}
-      <section className="relative pt-32 pb-16 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 bg-[#07172C] text-white overflow-hidden">
+      <section className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24 bg-[#07172C] text-white overflow-hidden">
         <div className="absolute inset-0 overflow-hidden">
           <img
             src={washFoldPhoto}

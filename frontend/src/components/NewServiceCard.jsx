@@ -57,14 +57,14 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
 
   return (
     <div
-      className={`group bg-white rounded-2xl border transition-all duration-200 p-3.5 sm:p-4 flex items-center gap-4 ${
+      className={`group bg-[#F7F8FA] sm:bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
         quantity > 0
-          ? 'border-brand/50 ring-1 ring-brand/15 shadow-[0_6px_20px_rgba(10,111,216,0.08)]'
-          : 'border-slate-200/90 hover:border-slate-300 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)]'
+          ? 'border-[#0A6FD8]/50 bg-[#F4F9FF] ring-1 ring-[#0A6FD8]/15'
+          : 'border-slate-200/80 hover:border-[#0A6FD8]/35 hover:shadow-[0_8px_24px_rgba(8,27,51,0.06)]'
       }`}
     >
       {/* Crisp Square Thumbnail */}
-      <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl relative bg-[#F4F8FD] border border-slate-100 flex items-center justify-center overflow-hidden">
+      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 shrink-0 rounded-xl relative bg-white border border-slate-100 flex items-center justify-center overflow-hidden">
         {service.image ? (
           <img
             src={service.image}
@@ -73,21 +73,21 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <FaTshirt className="text-2xl text-slate-300" />
+          <FaTshirt className="text-xl text-slate-300" />
         )}
 
         {discount > 0 && (
-          <span className="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">
+          <span className="absolute top-1 left-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">
             -{discount}%
           </span>
         )}
       </div>
 
       {/* Content + Price + Action */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+      <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5 sm:gap-2">
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-display font-bold text-sm sm:text-[15px] text-[#0B2545] leading-snug line-clamp-2">
+            <h3 className="font-display font-bold text-[14px] sm:text-[15px] text-[#081B33] leading-snug line-clamp-2">
               {service.displayName}
             </h3>
             {isInstant && (
@@ -96,28 +96,28 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-[#64748B] mt-0.5 truncate">
             {service.isSpecialKgService
               ? 'Weighed at doorstep · min 1 kg'
-              : `Priced per ${service.unit}`}
+              : `Per ${service.unit}`}
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-display font-extrabold text-base sm:text-lg text-[#0B2545] tabular-nums">
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-baseline gap-1 flex-wrap">
+            <span className="font-display font-extrabold text-[15px] sm:text-base text-[#081B33] tabular-nums">
               ₹{currentPrice}
             </span>
-            <span className="text-xs font-medium text-slate-500">/{service.unit}</span>
+            <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
             {originalPrice > currentPrice && (
-              <span className="text-xs text-slate-400 line-through tabular-nums">
+              <span className="text-[11px] text-slate-400 line-through tabular-nums">
                 ₹{originalPrice}
               </span>
             )}
           </div>
 
           {quantity > 0 ? (
-            <div className="inline-flex items-center rounded-xl bg-brand text-white h-9 px-1 shadow-xs">
+            <div className="inline-flex items-center rounded-full bg-[#081B33] text-white h-8 sm:h-9 px-1 shadow-xs">
               <button
                 type="button"
                 aria-label="Decrease quantity"
@@ -126,18 +126,18 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
                     ? updateQuantity(service.id, quantity - 1)
                     : removeFromCart(service.id)
                 }
-                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-brand-dark transition-colors"
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center hover:bg-white/15 transition-colors"
               >
                 <FaMinus size={9} />
               </button>
-              <span className="w-7 text-center font-bold text-xs tabular-nums">
+              <span className="w-6 text-center font-bold text-xs tabular-nums">
                 {quantity}
               </span>
               <button
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => updateQuantity(service.id, quantity + 1)}
-                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-brand-dark transition-colors"
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center hover:bg-white/15 transition-colors"
               >
                 <FaPlus size={9} />
               </button>
@@ -146,7 +146,7 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#EEF7FF] text-brand hover:bg-brand hover:text-white font-bold text-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 h-8 sm:h-9 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white font-semibold text-xs transition-colors active:scale-[0.97]"
             >
               <FaPlus size={9} />
               <span>Add</span>

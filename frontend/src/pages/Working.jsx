@@ -57,10 +57,10 @@ const Working = () => {
 
       <QuickCleanFresh />
 
-      {/* 4-Step Process Cards */}
-      <section className="py-16 sm:py-22 bg-white">
+      {/* 4-Step Process Cards — Swipeable Snap Carousel on Mobile */}
+      <section className="py-12 sm:py-22 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 sm:mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-12">
             <div className="max-w-xl space-y-2">
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08]">
                 Four steps, tracked from pickup to return.
@@ -78,11 +78,11 @@ const Working = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-5 no-scrollbar">
             {PROCESS_STEPS.map((step) => (
               <div
                 key={step.num}
-                className="rounded-3xl bg-[#F7F8FA] border border-slate-200/80 p-6 flex flex-col justify-between gap-6"
+                className="w-[82vw] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none rounded-3xl bg-[#F7F8FA] border border-slate-200/80 p-5 sm:p-6 flex flex-col justify-between gap-5 sm:gap-6"
               >
                 <div className="space-y-3">
                   <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#081B33] text-white font-mono text-xs font-bold">

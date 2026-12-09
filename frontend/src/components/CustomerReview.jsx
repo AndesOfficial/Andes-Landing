@@ -45,8 +45,50 @@ const CustomerReviews = () => {
         </div>
       </div>
 
-      {/* Asymmetric Pull-Quote + Interactive Selector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      {/* Mobile (<lg): Native Horizontal Snap Carousel */}
+      <div className="lg:hidden flex overflow-x-auto snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 no-scrollbar">
+        {reviewsData.map((review, index) => {
+          const meta = CUSTOMER_META[index % CUSTOMER_META.length];
+          return (
+            <blockquote
+              key={review.name}
+              className="w-[84vw] max-w-[330px] shrink-0 snap-start rounded-3xl bg-white border border-[#E5E1D8] p-5 flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5 text-amber-500">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <FaStar key={s} size={11} />
+                    ))}
+                  </div>
+                  <span className="font-mono text-[10px] text-[#526071] bg-[#F6F4EF] px-2.5 py-0.5 rounded-full">
+                    {meta.service}
+                  </span>
+                </div>
+                <p className="font-display text-[15px] font-medium text-[#081B33] leading-[1.5]">
+                  &ldquo;{review.text}&rdquo;
+                </p>
+              </div>
+
+              <footer className="flex items-center gap-3 pt-3 border-t border-[#EFECE6]">
+                <div className="w-9 h-9 rounded-full bg-[#081B33] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
+                  {getInitials(review.name)}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#081B33] flex items-center gap-1.5 truncate">
+                    <span>{review.name}</span>
+                    <FaCheckCircle className="text-emerald-600 shrink-0" size={11} />
+                  </p>
+                  <p className="text-xs text-[#526071] truncate">{meta.area}</p>
+                </div>
+              </footer>
+            </blockquote>
+          );
+        })}
+      </div>
+
+      {/* Desktop (lg+): Asymmetric Pull-Quote + Interactive Selector */}
+      <div className="hidden lg:grid grid-cols-12 gap-12 items-start">
         {/* Featured Pull-Quote (7 cols) */}
         <blockquote className="lg:col-span-7 rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-8 space-y-6">
           <p className="font-display text-lg sm:text-[1.4rem] font-medium text-[#081B33] leading-[1.45] tracking-[-0.015em]">

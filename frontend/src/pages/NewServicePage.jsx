@@ -13,10 +13,100 @@ import {
   FaTimes,
   FaTruck,
   FaShieldAlt,
+  FaChevronDown,
+  FaChevronUp,
 } from 'react-icons/fa';
 import { useOrder } from '../context/OrderContext';
 import NewServiceCard from '../components/NewServiceCard';
 import BottomNav from '../components/BottomNav';
+
+const MOBILE_INITIAL_LIMIT = 8;
+
+const SUB_GROUP_RULES = [
+  {
+    id: 'everyday',
+    label: 'Everyday wear',
+    keywords: [
+      'shirt',
+      't-shirt',
+      'tshirt',
+      'tee',
+      'pant',
+      'trouser',
+      'jeans',
+      'top',
+      'short',
+      'skirt',
+      'kurta',
+      'kurti',
+      'salwar',
+      'uniform',
+      'hanky',
+      'pyjama',
+      'pajama',
+      'jogger',
+      'legging',
+      'dress',
+      'frock',
+    ],
+  },
+  {
+    id: 'ethnic',
+    label: 'Ethnic & silk',
+    keywords: [
+      'saree',
+      'sari',
+      'lehenga',
+      'lahenga',
+      'sherwani',
+      'dupatta',
+      'blouse',
+      'sharara',
+      'dhoti',
+      'pagdi',
+      'silk',
+      'designer',
+      'embroider',
+      'anarkali',
+      'gown',
+      'bridal',
+      'choli',
+    ],
+  },
+  {
+    id: 'suits',
+    label: 'Suits & winter',
+    keywords: [
+      'blazer',
+      'suit',
+      'coat',
+      'jacket',
+      'sweater',
+      'hoodie',
+      'shawl',
+      'muffler',
+      'glove',
+      'wool',
+      'leather',
+      'cardigan',
+      'tuxedo',
+      'waistcoat',
+      'overcoat',
+      'pullover',
+      'scarf',
+    ],
+  },
+];
+
+const classifySubGroup = (service) => {
+  const text = `${service.displayName || ''} ${service.name || ''}`.toLowerCase();
+  for (const rule of SUB_GROUP_RULES) {
+    if (rule.keywords.some((kw) => text.includes(kw))) {
+      return rule.id;
+    }
+  }
+  return 'other';
+};
 
 const NewServicePage = () => {
   const [searchParams] = useSearchParams();
@@ -27,6 +117,9 @@ const NewServicePage = () => {
   const [serviceMode, setServiceMode] = useState(() =>
     searchParams.get('mode') === 'instant' ? 'instant' : 'regular'
   );
+  const [selectedSubGroup, setSelectedSubGroup] = useState('all');
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [desktopExpanded, setDesktopExpanded] = useState(false);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
@@ -54,6 +147,13 @@ const NewServicePage = () => {
     }
   }, [mainCategories, selectedMain]);
 
+  // Reset sub-filter & expand state when switching category, mode, or search
+  useEffect(() => {
+    setSelectedSubGroup('all');
+    setMobileExpanded(false);
+    setDesktopExpanded(false);
+  }, [selectedMain, serviceMode, searchQuery]);
+
   const activeMode = cartMode || serviceMode;
   const isInstant = activeMode === 'instant';
 
@@ -66,7 +166,7 @@ const NewServicePage = () => {
     return counts;
   }, [services, isInstant]);
 
-  const filteredServices = useMemo(() => {
+  const baseFilteredServices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return services.filter((service) => {
       const isInstantItem = Boolean(service.instantOnly);
@@ -83,22 +183,44 @@ const NewServicePage = () => {
     });
   }, [services, selectedMain, searchQuery, activeMode]);
 
-  const groupedServices = useMemo(() => {
-    const labels = Object.fromEntries(mainCategories.map((c) => [c.key, c.name]));
-    return filteredServices.reduce((acc, service) => {
-      const group = isInstant
-        ? 'Andes Instant (4h Express)'
-        : searchQuery.trim()
-        ? labels[service.mainCategory] || 'Matching services'
-        : labels[service.mainCategory] || 'Services';
-      if (!acc[group]) acc[group] = [];
-      acc[group].push(service);
-      return acc;
-    }, {});
-  }, [filteredServices, mainCategories, isInstant, searchQuery]);
+  // Offer intuitive sub-filter pills whenever a category has > 8 items (e.g. Dry Cleaning's 43 items)
+  const subGroupTabs = useMemo(() => {
+    if (searchQuery.trim() || baseFilteredServices.length <= 8) return [];
+    const counts = { everyday: 0, ethnic: 0, suits: 0, other: 0 };
+    baseFilteredServices.forEach((s) => {
+      counts[classifySubGroup(s)] += 1;
+    });
+
+    const tabs = [{ id: 'all', label: 'All', count: baseFilteredServices.length }];
+    SUB_GROUP_RULES.forEach((r) => {
+      if (counts[r.id] > 0) tabs.push({ id: r.id, label: r.label, count: counts[r.id] });
+    });
+    if (counts.other > 0) {
+      tabs.push({ id: 'other', label: 'More items', count: counts.other });
+    }
+    return tabs.length > 2 ? tabs : [];
+  }, [baseFilteredServices, searchQuery]);
+
+  const filteredServices = useMemo(() => {
+    if (selectedSubGroup === 'all' || subGroupTabs.length === 0) return baseFilteredServices;
+    return baseFilteredServices.filter((s) => classifySubGroup(s) === selectedSubGroup);
+  }, [baseFilteredServices, selectedSubGroup, subGroupTabs.length]);
+
+  const activeCategoryTitle = useMemo(() => {
+    if (isInstant) return 'Andes Instant (4h Express)';
+    if (searchQuery.trim()) return `Results for "${searchQuery.trim()}"`;
+    const match = mainCategories.find((c) => c.key === selectedMain);
+    return match?.name || 'Services';
+  }, [isInstant, searchQuery, mainCategories, selectedMain]);
+
+  const isLongList = filteredServices.length > MOBILE_INITIAL_LIMIT;
+  const mobileServices =
+    !mobileExpanded && isLongList
+      ? filteredServices.slice(0, MOBILE_INITIAL_LIMIT)
+      : filteredServices;
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8F7F4] font-sans text-[#0B2545] pt-[68px] pb-28 lg:pb-20">
+    <div className="min-h-[100dvh] bg-[#F6F4EF] font-sans text-[#081B33] pt-[60px] md:pt-[72px] pb-36 lg:pb-20">
       <Helmet>
         <title>Services &amp; Pricing | Andes Laundry Pune</title>
         <meta
@@ -107,20 +229,20 @@ const NewServicePage = () => {
         />
       </Helmet>
 
-      {/* Editorial Header Strip */}
-      <section className="bg-white border-b border-[#E8E5DF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-            <div className="space-y-2">
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0B2545] tracking-[-0.03em]">
+      {/* Editorial Header */}
+      <section className="bg-white border-b border-[#E5E1D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4 sm:pt-8 sm:pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em] leading-tight">
                 Services &amp; live Pune rates
               </h1>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600 font-medium">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#526071] font-medium">
                 <span className="inline-flex items-center gap-1.5">
-                  <FaTruck className="text-brand" size={12} /> Free pickup &amp; delivery on ₹99+
+                  <FaTruck className="text-[#0A6FD8]" size={11} /> Free pickup &amp; drop on ₹99+
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <FaShieldAlt className="text-emerald-600" size={12} /> Synced live with Andes stores
+                  <FaShieldAlt className="text-emerald-600" size={11} /> Live Pune store pricing
                 </span>
               </div>
             </div>
@@ -131,56 +253,58 @@ const NewServicePage = () => {
               onSwitch={setServiceMode}
             />
           </div>
-
-          {/* Search + Category Pill Bar */}
-          <div className="flex flex-col md:flex-row md:items-center gap-3">
-            <div className="relative md:w-80 lg:w-96 shrink-0">
-              <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-              <input
-                type="text"
-                placeholder="Search shirts, wash & fold, blazers, shoes..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-brand focus:ring-4 focus:ring-brand/10 outline-none text-sm text-[#0B2545] placeholder:text-slate-400 transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  <FaTimes size={12} />
-                </button>
-              )}
-            </div>
-
-            {!isInstant && mainCategories.length > 0 && (
-              <div className="flex-1 min-w-0">
-                <ServiceFilters
-                  mainCategories={mainCategories}
-                  selectedMain={selectedMain}
-                  counts={categoryCounts}
-                  onMainChange={(key) => {
-                    setSelectedMain(key);
-                    setSearchQuery('');
-                  }}
-                />
-              </div>
-            )}
-          </div>
         </div>
       </section>
 
-      {/* Main 2-Column Catalog + Sticky Bag */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        {isInstant && (
-          <div className="mb-7 bg-amber-50 border border-amber-200/90 rounded-2xl p-4 sm:p-5 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <FaBolt className="text-base" />
+      {/* Native Sticky Search + Category Strip (sticks neatly below Navbar on mobile & desktop) */}
+      <div className="sticky top-[60px] md:top-[72px] z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E1D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
+          <div className="relative md:w-80 lg:w-96 shrink-0">
+            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+            <input
+              type="text"
+              placeholder="Search shirts, wash & fold, blazers, shoes..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-9 py-2.5 rounded-full bg-[#F6F4EF] border border-[#E5E1D8] focus:bg-white focus:border-[#0A6FD8] focus:ring-4 focus:ring-[#0A6FD8]/10 outline-none text-[16px] sm:text-sm text-[#081B33] placeholder:text-slate-400 transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#081B33]"
+              >
+                <FaTimes size={12} />
+              </button>
+            )}
+          </div>
+
+          {!isInstant && mainCategories.length > 0 && (
+            <div className="flex-1 min-w-0 -mx-4 px-4 md:mx-0 md:px-0">
+              <ServiceFilters
+                mainCategories={mainCategories}
+                selectedMain={selectedMain}
+                counts={categoryCounts}
+                onMainChange={(key) => {
+                  setSelectedMain(key);
+                  setSearchQuery('');
+                }}
+              />
             </div>
-            <div className="flex-1">
-              <h2 className="font-display font-bold text-base text-amber-950">
+          )}
+        </div>
+      </div>
+
+      {/* Main 2-Column Catalog + Sticky Bag */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
+        {isInstant && (
+          <div className="mb-5 sm:mb-7 bg-amber-50 border border-amber-200/90 rounded-2xl p-3.5 sm:p-5 flex items-center gap-3.5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <FaBolt className="text-sm sm:text-base" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-display font-bold text-sm sm:text-base text-amber-950">
                 Andes Instant — same-day 4-hour delivery
               </h2>
               <p className="text-xs sm:text-sm text-amber-800 mt-0.5">
@@ -193,50 +317,135 @@ const NewServicePage = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Catalog List (8 cols) */}
-          <div className="lg:col-span-8 space-y-9">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* Catalog Frame (8 cols) — Symmetrical Contained Scroll Pane on Desktop + Clean Expandable List on Mobile */}
+          <div className="lg:col-span-8">
             {loading && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {[...Array(8)].map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-4 animate-pulse"
-                  >
-                    <div className="w-20 h-20 bg-slate-100 rounded-xl shrink-0" />
-                    <div className="flex-1 space-y-2.5">
-                      <div className="h-4 w-2/3 bg-slate-100 rounded" />
-                      <div className="h-3 w-1/2 bg-slate-100 rounded" />
-                      <div className="h-6 w-24 bg-slate-100 rounded-lg" />
+              <div className="bg-white rounded-3xl border border-[#E5E1D8] p-4 sm:p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {[...Array(8)].map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#F7F8FA] rounded-2xl border border-slate-200/70 p-3.5 flex items-center gap-3.5 animate-pulse"
+                    >
+                      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 bg-slate-200/70 rounded-xl shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 w-2/3 bg-slate-200/70 rounded" />
+                        <div className="h-3 w-1/2 bg-slate-200/70 rounded" />
+                        <div className="h-6 w-20 bg-slate-200/70 rounded-full" />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
             {!loading && error && (
-              <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-6">
-                <h3 className="font-display text-lg font-bold text-[#0B2545] mb-2">
+              <div className="text-center py-16 bg-white rounded-3xl border border-[#E5E1D8] p-6">
+                <h3 className="font-display text-lg font-bold text-[#081B33] mb-2">
                   Could not load live prices
                 </h3>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-[#526071]">
                   Please check your internet connection and refresh the page.
                 </p>
               </div>
             )}
 
-            {!loading &&
-              !error &&
-              Object.entries(groupedServices).map(([group, groupList]) => (
-                <section key={group}>
-                  <div className="flex items-baseline justify-between mb-4">
-                    <h2 className="font-display text-xl font-extrabold text-[#0B2545]">{group}</h2>
-                    <span className="text-xs font-semibold text-slate-500">
-                      {groupList.length} {groupList.length === 1 ? 'service' : 'services'}
-                    </span>
+            {!loading && !error && filteredServices.length > 0 && (
+              <section className="bg-white rounded-2xl sm:rounded-3xl border border-[#E5E1D8] shadow-[0_8px_30px_rgba(8,27,51,0.04)] overflow-hidden">
+                {/* Pane Header + Smart Sub-Filter Pills */}
+                <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-[#EDE9E0] space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#081B33] tracking-[-0.02em] truncate">
+                        {activeCategoryTitle}
+                      </h2>
+                      <p className="text-xs text-[#526071] mt-0.5">
+                        {filteredServices.length}{' '}
+                        {filteredServices.length === 1 ? 'service' : 'services'}
+                        {isLongList && !desktopExpanded && (
+                          <span className="hidden lg:inline"> · Scroll inside to browse all</span>
+                        )}
+                      </p>
+                    </div>
+
+                    {/* Desktop toggle between symmetric scroll pane & full expanded list */}
+                    {isLongList && (
+                      <button
+                        type="button"
+                        onClick={() => setDesktopExpanded((v) => !v)}
+                        className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F6F4EF] hover:bg-[#EAE5DB] text-[#081B33] text-xs font-semibold transition-colors shrink-0"
+                      >
+                        <span>{desktopExpanded ? 'Compact scroll view' : 'Expand full list'}</span>
+                        {desktopExpanded ? <FaChevronUp size={10} /> : <FaChevronDown size={10} />}
+                      </button>
+                    )}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {groupList.map((service) => (
+
+                  {/* Quick Sub-Filter Pills for large categories (e.g. Dry Cleaning 43 items) */}
+                  {subGroupTabs.length > 0 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pt-0.5">
+                      {subGroupTabs.map((tab) => {
+                        const active = selectedSubGroup === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSubGroup(tab.id);
+                              setMobileExpanded(false);
+                            }}
+                            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                              active
+                                ? 'bg-[#0A6FD8] text-white shadow-xs'
+                                : 'bg-[#F6F4EF] text-[#526071] hover:bg-[#EAE5DB] hover:text-[#081B33]'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span
+                              className={`text-[10px] font-bold tabular-nums ${
+                                active ? 'text-blue-100' : 'text-slate-400'
+                              }`}
+                            >
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop Contained Scrollable Grid (symmetrical with CartSidebar) */}
+                <div className="hidden lg:block relative">
+                  <div
+                    className={`p-5 ${
+                      isLongList && !desktopExpanded
+                        ? 'max-h-[580px] overflow-y-auto catalog-scroll pb-10'
+                        : ''
+                    }`}
+                  >
+                    <div className="grid grid-cols-2 gap-3.5">
+                      {filteredServices.map((service) => (
+                        <NewServiceCard
+                          key={service.id}
+                          service={service}
+                          serviceMode={activeMode}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Subtle bottom scroll cue gradient when contained */}
+                  {isLongList && !desktopExpanded && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                  )}
+                </div>
+
+                {/* Mobile Native List (shows first 8 cleanly + Show all button; no nested scroll trap) */}
+                <div className="lg:hidden p-3 sm:p-4 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {mobileServices.map((service) => (
                       <NewServiceCard
                         key={service.id}
                         service={service}
@@ -244,24 +453,50 @@ const NewServicePage = () => {
                       />
                     ))}
                   </div>
-                </section>
-              ))}
+
+                  {isLongList && (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setMobileExpanded((v) => !v)}
+                        className="w-full py-3 px-4 rounded-2xl bg-[#F6F4EF] hover:bg-[#EAE5DB] border border-[#E5E1D8] text-[#081B33] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
+                      >
+                        {mobileExpanded ? (
+                          <>
+                            <span>Show fewer items</span>
+                            <FaChevronUp size={10} />
+                          </>
+                        ) : (
+                          <>
+                            <span>
+                              Show all {filteredServices.length} items (+
+                              {filteredServices.length - MOBILE_INITIAL_LIMIT} more)
+                            </span>
+                            <FaChevronDown size={10} />
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
 
             {!loading && !error && filteredServices.length === 0 && (
-              <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 p-6">
-                <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
-                  <FaShoppingBag size={22} />
+              <div className="text-center py-14 bg-white rounded-3xl border border-[#E5E1D8] p-6">
+                <div className="w-12 h-12 rounded-2xl bg-[#F6F4EF] text-slate-400 flex items-center justify-center mx-auto mb-3.5">
+                  <FaShoppingBag size={20} />
                 </div>
-                <h3 className="font-display text-lg font-bold text-[#0B2545] mb-1">
+                <h3 className="font-display text-lg font-bold text-[#081B33] mb-1">
                   No matching services
                 </h3>
-                <p className="text-sm text-slate-600 mb-5">
+                <p className="text-sm text-[#526071] mb-5">
                   We couldn&apos;t find any service matching &ldquo;{searchQuery}&rdquo;.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="btn-primary"
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#081B33] text-white text-sm font-semibold hover:bg-[#0A6FD8] transition-colors"
                 >
                   Clear search
                 </button>
@@ -276,21 +511,23 @@ const NewServicePage = () => {
         </div>
       </main>
 
-      {/* Mobile Floating Cart Bar */}
+      {/* Mobile Floating Cart Bar (sits cleanly above BottomNav) */}
       {totalItems > 0 && (
-        <div className="lg:hidden fixed bottom-[68px] inset-x-4 z-40">
+        <div className="lg:hidden fixed bottom-[68px] inset-x-3 z-40">
           <Link
             to="/order"
-            className="flex items-center justify-between bg-brand text-white px-4 py-3 rounded-xl shadow-brand-soft"
+            className="flex items-center justify-between bg-[#081B33] text-white px-4 py-3 rounded-2xl shadow-[0_12px_32px_rgba(8,27,51,0.3)] active:scale-[0.99] transition-transform"
           >
             <div>
-              <p className="text-xs text-blue-100 font-medium">
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} • {isInstant ? '4h Instant' : 'Regular'}
+              <p className="text-[11px] text-slate-300 font-medium">
+                {totalItems} {totalItems === 1 ? 'item' : 'items'} · {isInstant ? '4h Instant' : 'Standard'}
               </p>
-              <p className="text-base font-bold leading-tight">₹{totalPrice.toFixed(0)}</p>
+              <p className="font-display text-base font-extrabold leading-tight tabular-nums">
+                ₹{totalPrice.toFixed(0)}
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold bg-white/15 px-3 py-1.5 rounded-lg">
-              View bag <FaArrowRight size={11} />
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#0A6FD8] px-3.5 py-2 rounded-full">
+              View bag <FaArrowRight size={10} />
             </span>
           </Link>
         </div>
@@ -306,20 +543,20 @@ const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
 
   return (
     <div className="inline-flex flex-col items-start lg:items-end gap-1.5">
-      <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+      <div className="inline-flex bg-[#F6F4EF] p-1 rounded-full border border-[#E5E1D8]">
         <button
           id="toggle-regular-service"
           type="button"
           onClick={() => onSwitch('regular')}
           disabled={isLocked && cartMode !== 'regular'}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
             activeMode === 'regular'
-              ? 'bg-white text-[#0B2545] shadow-sm'
-              : 'text-slate-600 hover:text-[#0B2545]'
+              ? 'bg-[#081B33] text-white shadow-xs'
+              : 'text-[#526071] hover:text-[#081B33]'
           } ${isLocked && cartMode !== 'regular' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
-          <FaClock className={activeMode === 'regular' ? 'text-brand' : 'text-slate-400'} size={12} />
-          <span>Regular (24–48h)</span>
+          <FaClock className={activeMode === 'regular' ? 'text-[#7CC4FF]' : 'text-slate-400'} size={11} />
+          <span>Standard · 24h</span>
         </button>
 
         <button
@@ -327,19 +564,19 @@ const ServiceModeToggle = ({ activeMode, cartMode, onSwitch }) => {
           type="button"
           onClick={() => onSwitch('instant')}
           disabled={isLocked && cartMode !== 'instant'}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
             activeMode === 'instant'
-              ? 'bg-amber-500 text-white shadow-sm'
-              : 'text-slate-600 hover:text-[#0B2545]'
+              ? 'bg-[#0A6FD8] text-white shadow-xs'
+              : 'text-[#526071] hover:text-[#081B33]'
           } ${isLocked && cartMode !== 'instant' ? 'opacity-45 cursor-not-allowed' : ''}`}
         >
-          <FaBolt size={12} />
-          <span>Instant (4h)</span>
+          <FaBolt size={11} className={activeMode === 'instant' ? 'text-amber-300' : ''} />
+          <span>Instant · 4h</span>
         </button>
       </div>
       {isLocked && (
-        <p className="text-[11px] text-slate-500">
-          Bag locked to {cartMode === 'instant' ? 'Instant' : 'Regular'} mode. Clear bag to switch.
+        <p className="text-[11px] text-[#526071]">
+          Bag locked to {cartMode === 'instant' ? 'Instant' : 'Standard'} mode. Clear bag to switch.
         </p>
       )}
     </div>

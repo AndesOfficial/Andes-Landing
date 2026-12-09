@@ -555,7 +555,7 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           1. FULL-BLEED CINEMATIC HERO — Ambient Motion Canvas + Floating Pill
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="relative min-h-[620px] lg:min-h-[86vh] flex flex-col justify-between bg-[#07172C] text-white overflow-hidden">
+      <section className="relative min-h-[100svh] sm:min-h-[640px] lg:min-h-[86vh] flex flex-col justify-between bg-[#07172C] text-white overflow-hidden">
         {/* Full-Bleed Ambient Video Layer */}
         <div className="absolute inset-0 overflow-hidden">
           <video
@@ -592,10 +592,10 @@ const LandingPage = () => {
         </div>
 
         {/* Hero Main Content */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-28 pb-10 sm:pt-36 sm:pb-12 lg:pt-40 lg:pb-14 flex-1 flex flex-col justify-center">
-          <div className="max-w-2xl space-y-6">
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-6 sm:pt-36 sm:pb-12 lg:pt-40 lg:pb-14 flex-1 flex flex-col justify-center">
+          <div className="max-w-2xl space-y-4 sm:space-y-6">
             {/* Clean Trust Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-medium text-white/90">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span>Pune Doorstep Laundry</span>
               <span className="text-white/35">·</span>
@@ -606,15 +606,15 @@ const LandingPage = () => {
             </div>
 
             {/* Bold Confident Display Headline */}
-            <div className="space-y-4">
-              <h1 className="font-display text-[2.5rem] sm:text-[3.75rem] lg:text-[4.45rem] font-extrabold text-white leading-[1.02] tracking-[-0.04em]">
+            <div className="space-y-2.5 sm:space-y-4">
+              <h1 className="font-display text-[2.1rem] sm:text-[3.75rem] lg:text-[4.45rem] font-extrabold text-white leading-[1.06] sm:leading-[1.02] tracking-[-0.035em] sm:tracking-[-0.04em]">
                 The smartest way to do laundry{" "}
                 <span className="text-[#7CC4FF]">
                   {isInstant ? "in 4 hours." : "in Pune."}
                 </span>
               </h1>
 
-              <p className="text-[15px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
+              <p className="text-[14px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
                 Collected at your door, washed in your own RO drum, and returned folded or steam-pressed{" "}
                 {isInstant ? "within 4 hours." : "within 24 hours."}
               </p>
@@ -677,7 +677,7 @@ const LandingPage = () => {
                         ? "Detecting your Pune location..."
                         : "Enter Pune area or pincode (e.g. 411038)"
                     }
-                    className="w-full pl-10 pr-20 py-3.5 rounded-full bg-transparent text-sm font-medium text-[#081B33] placeholder:text-slate-400 outline-none"
+                    className="w-full pl-10 pr-20 py-3 sm:py-3.5 rounded-full bg-transparent text-[16px] sm:text-sm font-medium text-[#081B33] placeholder:text-slate-400 outline-none"
                   />
 
                   <button
@@ -754,7 +754,7 @@ const LandingPage = () => {
               )}
 
               {/* Quick Pune Area Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pt-1">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pt-1 -mx-4 px-4 sm:mx-0 sm:px-0">
                 <span className="text-[11px] font-medium text-white/60 shrink-0">
                   Popular:
                 </span>
@@ -836,21 +836,21 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           2. SERVICES — Editorial Split Cards (Desktop) + Compact List (Mobile)
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-white">
+      <section className="py-10 sm:py-20 lg:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-9">
-            <div className="space-y-2 max-w-xl">
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-9">
+            <div className="space-y-1.5 sm:space-y-2 max-w-xl">
+              <h2 className="font-display text-[1.65rem] sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.08]">
                 Care for everything in your closet.
               </h2>
-              <p className="text-sm sm:text-base text-[#526071]">
+              <p className="text-xs sm:text-base text-[#526071]">
                 Live Pune store pricing, synced across web and the Andes app.
               </p>
             </div>
 
             <Link
               to="/services"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A6FD8] hover:text-[#0859B0] transition-colors shrink-0 group"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#0A6FD8] hover:text-[#0859B0] transition-colors shrink-0 group"
             >
               <span>Full rate card</span>
               <FaArrowRight
@@ -861,7 +861,7 @@ const LandingPage = () => {
           </div>
 
           {/* Tactile Pill Filter Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-7 sm:mb-9">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-5 sm:mb-9 -mx-4 px-4 sm:mx-0 sm:px-0">
             {SERVICE_TABS.map((t) => {
               const active = activeServiceTab === t.id;
               return (
@@ -997,7 +997,7 @@ const LandingPage = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           3. HOW ANDES WORKS — Deep Ink Interactive Film Stage
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-22 lg:py-28 bg-[#07172C] text-white">
+      <section className="py-12 sm:py-22 lg:py-28 bg-[#07172C] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9 lg:mb-14">
             <div className="space-y-2 max-w-xl">
@@ -1204,14 +1204,14 @@ const LandingPage = () => {
             </div>
           </div>
 
-          {/* 4-Column Tactile Guarantee Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 4-Column Tactile Guarantee Cards — Native Horizontal Snap Carousel on Mobile */}
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 no-scrollbar">
             {GUARANTEES.map((g) => {
               const Icon = g.icon;
               return (
                 <div
                   key={g.title}
-                  className="rounded-2xl bg-white border border-[#E5E1D8] p-5 sm:p-6 space-y-3"
+                  className="w-[78vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none rounded-2xl bg-white border border-[#E5E1D8] p-5 sm:p-6 space-y-2.5 sm:space-y-3"
                 >
                   <div className="w-10 h-10 rounded-xl bg-[#EDF5FD] text-[#0A6FD8] flex items-center justify-center">
                     <Icon size={16} />
@@ -1232,7 +1232,7 @@ const LandingPage = () => {
               <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
                 Active doorstep pickup across Pune
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0 sm:flex-wrap gap-2">
                 {ALL_PUNE_AREAS.slice(0, 14).map((area) => (
                   <button
                     key={area.name}
@@ -1241,7 +1241,7 @@ const LandingPage = () => {
                       selectPuneArea(area);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="px-3 py-1.5 rounded-full bg-[#F6F4EF] hover:bg-[#081B33] text-xs font-medium text-[#081B33] hover:text-white transition-colors"
+                    className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#F6F4EF] hover:bg-[#081B33] text-xs font-medium text-[#081B33] hover:text-white transition-colors"
                   >
                     {area.name}{" "}
                     <span className="font-mono text-[10px] opacity-60">{area.pincode}</span>
@@ -1307,8 +1307,8 @@ const LandingPage = () => {
               </Link>
             </div>
 
-            {/* Perforated Voucher Ticket Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Perforated Voucher Ticket Strip — Swipeable Snap Carousel on Mobile */}
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-4 no-scrollbar">
               {coupons.slice(0, 3).map((c) => {
                 const code = String(c.code || c.id || "").toUpperCase();
                 const isCopied = copiedCode === code;
@@ -1317,7 +1317,7 @@ const LandingPage = () => {
                     key={code}
                     type="button"
                     onClick={() => handleCopyCoupon(code, c.description)}
-                    className="relative flex items-center justify-between gap-4 px-5 py-4 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 hover:border-[#0A6FD8]/50 text-left transition-all group"
+                    className="w-[82vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none relative flex items-center justify-between gap-3.5 px-4 sm:px-5 py-3.5 sm:py-4 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 hover:border-[#0A6FD8]/50 text-left transition-all group"
                   >
                     <div className="min-w-0">
                       <p className="font-display text-base sm:text-lg font-extrabold text-[#081B33]">
@@ -1368,7 +1368,7 @@ const LandingPage = () => {
          ═══════════════════════════════════════════════════════════════════════ */}
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-7 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center overflow-hidden">
+          <div className="rounded-[1.75rem] sm:rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-5 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden">
             <div className="lg:col-span-7 space-y-5">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0A6FD8] text-xs font-semibold border border-[#D4E6FA]">
                 iOS · Android · Web

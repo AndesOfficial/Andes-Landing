@@ -22,7 +22,7 @@ const CartSidebar = () => {
 
   if (totalItems === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-soft p-6 sticky top-24">
+      <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_8px_30px_rgba(8,27,51,0.04)] p-6 sticky top-[148px]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-display text-base font-extrabold text-[#0B2545]">Your bag</h3>
           <span className="text-xs font-semibold text-slate-400">0 items</span>
@@ -41,7 +41,7 @@ const CartSidebar = () => {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_12px_32px_rgba(11,37,69,0.07)] p-5 sticky top-24">
+    <div className="bg-white rounded-3xl border border-[#E5E1D8] shadow-[0_12px_32px_rgba(8,27,51,0.07)] p-5 sticky top-[148px]">
       <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div className="flex items-center gap-2">
           <h3 className="font-display text-base font-extrabold text-[#0B2545]">Your bag</h3>
@@ -152,7 +152,7 @@ const CartSidebar = () => {
 
         <Link
           to="/order"
-          className="btn-primary w-full py-3.5 text-sm shadow-[0_6px_18px_rgba(10,111,216,0.22)]"
+          className="inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm transition-colors shadow-[0_6px_18px_rgba(10,111,216,0.22)]"
         >
           <span>Schedule pickup</span>
           <FaArrowRight size={11} />

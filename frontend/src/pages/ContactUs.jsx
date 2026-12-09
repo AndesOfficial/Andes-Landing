@@ -104,7 +104,7 @@ const ContactUs = () => {
       </Helmet>
 
       {/* Deep Ink Editorial Hero + Shreya AI Voice Care Spotlight */}
-      <section className="relative pt-32 pb-16 sm:pt-36 sm:pb-20 bg-[#07172C] text-white overflow-hidden">
+      <section className="relative pt-24 pb-12 sm:pt-36 sm:pb-20 bg-[#07172C] text-white overflow-hidden">
         <div
           className="pointer-events-none absolute -top-20 right-0 w-[520px] h-[520px] rounded-full opacity-25 blur-3xl"
           style={{ background: "radial-gradient(circle, #0A6FD8 0%, transparent 70%)" }}
