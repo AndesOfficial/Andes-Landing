@@ -7,8 +7,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"DM Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', '"DM Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
         brand: {
@@ -17,14 +19,15 @@ export default {
           dark: '#0859B0',
           light: '#E6F2FF',
           sky: '#EEF8FF',
-          navy: '#0B2545',
+          navy: '#081B33',
           blue: '#0A6FD8',
         },
         editorial: {
-          surface: '#F8F7F4',
-          border: '#E8E5DF',
-          ink: '#0B2545',
-          muted: '#475569',
+          surface: '#F7F5F0',
+          paper: '#FDFCFA',
+          border: '#E5E1D8',
+          ink: '#081B33',
+          muted: '#526071',
         },
       },
       boxShadow: {

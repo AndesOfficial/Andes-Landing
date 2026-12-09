@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import logoIcon from "../assets/logo.jpg";
 import { useAuth } from "../context/AuthContext";
@@ -16,7 +16,7 @@ import {
 import ConfirmModal from "./common/ConfirmModal";
 
 const NAV_LINKS = [
-  { label: "Services & pricing", to: "/services" },
+  { label: "Services", to: "/services" },
   { label: "How it works", to: "/working" },
   { label: "Andes Assured", to: "/andes-assured" },
   { label: "About", to: "/about" },
@@ -25,6 +25,7 @@ const NAV_LINKS = [
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [walletBalance, setWalletBalance] = useState(null);
 
@@ -33,7 +34,14 @@ const Navbar = () => {
   const { currentUser, logout } = useAuth();
   const { totalItems, totalPrice } = useOrder();
 
-  React.useEffect(() => {
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     if (!currentUser?.uid) {
       setWalletBalance(null);
       return;
@@ -47,6 +55,7 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
+  const isHeroOverlay = location.pathname === "/" && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
 
   const handleConfirmLogout = async () => {
@@ -62,52 +71,81 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-[100] bg-white/92 backdrop-blur-md border-b border-[#E8E5DF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
+      <header
+        className={`fixed top-0 inset-x-0 z-[100] transition-all duration-300 ${
+          isHeroOverlay
+            ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent border-b border-transparent"
+            : "bg-white/92 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_4px_24px_rgba(8,27,51,0.05)]"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
           {/* Logo */}
           <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 shrink-0 group">
             <img
               src={logoIcon}
               alt="Andes Laundry"
-              className="h-9 w-9 rounded-xl object-contain border border-[#E8E5DF] bg-white p-0.5 shadow-2xs"
+              className={`h-8 w-8 rounded-lg object-contain bg-white p-0.5 transition-all ${
+                isHeroOverlay ? "ring-1 ring-white/30" : "border border-slate-200"
+              }`}
             />
-            <span className="font-display font-extrabold text-[1.25rem] text-[#0B2545] tracking-[-0.03em]">
+            <span
+              className={`font-display font-extrabold text-[1.28rem] tracking-[-0.04em] transition-colors ${
+                isHeroOverlay ? "text-white" : "text-[#081B33]"
+              }`}
+            >
               Andes
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors ${
-                  isActive(item.to)
-                    ? "text-[#0B2545] font-semibold bg-[#F8F7F4]"
-                    : "text-[#475569] hover:text-[#0B2545] hover:bg-[#F8F7F4]"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav className="hidden lg:flex items-center gap-8" aria-label="Main navigation">
+            {NAV_LINKS.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`relative py-1 text-[14px] font-medium transition-colors ${
+                    isHeroOverlay
+                      ? active
+                        ? "text-white font-semibold"
+                        : "text-white/85 hover:text-white"
+                      : active
+                      ? "text-[#081B33] font-semibold"
+                      : "text-[#526071] hover:text-[#081B33]"
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span
+                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
+                        isHeroOverlay ? "bg-white" : "bg-[#0A6FD8]"
+                      }`}
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Desktop Right Actions */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
-            {/* Live Cart Button */}
             <Link
               to="/order"
               aria-label="View cart"
-              className={`relative inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-sm font-semibold transition-colors ${
+              className={`relative inline-flex items-center gap-2 h-10 px-3.5 rounded-full text-sm font-semibold transition-all ${
                 totalItems > 0
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-                  : "text-[#475569] hover:text-[#0B2545] hover:bg-[#F8F7F4]"
+                  ? isHeroOverlay
+                    ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
+                    : "bg-[#081B33] text-white hover:bg-[#0A6FD8]"
+                  : isHeroOverlay
+                  ? "text-white/90 hover:text-white hover:bg-white/10"
+                  : "text-[#526071] hover:text-[#081B33] hover:bg-slate-100"
               }`}
             >
-              <FaShoppingBag className="text-[15px]" />
+              <FaShoppingBag className="text-[14px]" />
               {totalItems > 0 && (
-                <span className="tabular-nums">
+                <span className="tabular-nums text-xs">
                   {totalItems} · ₹{Math.round(totalPrice)}
                 </span>
               )}
@@ -118,14 +156,24 @@ const Navbar = () => {
                 <Link
                   to="/dashboard/wallet"
                   title="Andes Wallet"
-                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#F8F7F4] border border-[#E8E5DF] text-[#0B2545] text-xs font-bold hover:border-brand/40 transition-colors"
+                  className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-xs font-bold transition-colors ${
+                    isHeroOverlay
+                      ? "bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white/25"
+                      : "bg-white border border-slate-200 text-[#081B33] hover:border-[#0A6FD8]/40"
+                  }`}
                 >
-                  <FaWallet size={12} className="text-brand" />
-                  <span className="tabular-nums">₹{walletBalance !== null ? Math.round(walletBalance) : "0"}</span>
+                  <FaWallet size={12} className={isHeroOverlay ? "text-[#7CC4FF]" : "text-[#0A6FD8]"} />
+                  <span className="tabular-nums">
+                    ₹{walletBalance !== null ? Math.round(walletBalance) : "0"}
+                  </span>
                 </Link>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#0A6FD8] text-white text-sm font-semibold hover:bg-[#0859B0] transition-colors shadow-sm"
+                  className={`inline-flex items-center gap-2 h-10 px-5 rounded-full text-sm font-semibold transition-colors ${
+                    isHeroOverlay
+                      ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
+                      : "bg-[#081B33] text-white hover:bg-[#0A6FD8]"
+                  }`}
                 >
                   <FaUserCircle className="text-base" />
                   <span>My account</span>
@@ -135,7 +183,11 @@ const Navbar = () => {
                   onClick={() => setShowLogoutConfirm(true)}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E8E5DF] text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                  className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors ${
+                    isHeroOverlay
+                      ? "border-white/25 text-white/80 hover:text-white hover:bg-white/15"
+                      : "border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                  }`}
                 >
                   <FaSignOutAlt className="text-sm" />
                 </button>
@@ -144,13 +196,21 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-[#0B2545] hover:bg-[#F8F7F4] transition-colors"
+                  className={`px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    isHeroOverlay
+                      ? "text-white/90 hover:text-white"
+                      : "text-[#081B33] hover:text-[#0A6FD8]"
+                  }`}
                 >
                   Log in
                 </Link>
                 <Link
                   to="/services"
-                  className="px-5 py-2.5 rounded-xl bg-[#0A6FD8] text-white text-sm font-semibold hover:bg-[#0859B0] transition-colors shadow-sm"
+                  className={`inline-flex items-center h-10 px-5 rounded-full text-sm font-semibold transition-all ${
+                    isHeroOverlay
+                      ? "bg-white text-[#081B33] hover:bg-[#EAF4FF] shadow-md"
+                      : "bg-[#0A6FD8] text-white hover:bg-[#0859B0] shadow-sm"
+                  }`}
                 >
                   Book pickup
                 </Link>
@@ -159,15 +219,17 @@ const Navbar = () => {
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex md:hidden items-center gap-1.5">
             <Link
               to="/order"
               aria-label="View cart"
-              className="relative inline-flex items-center justify-center w-10 h-10 rounded-xl text-[#0B2545]"
+              className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                isHeroOverlay ? "text-white" : "text-[#081B33]"
+              }`}
             >
-              <FaShoppingBag className="text-lg" />
+              <FaShoppingBag className="text-[17px]" />
               {totalItems > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center text-[10px] font-bold text-white bg-brand rounded-full">
+                <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 inline-flex items-center justify-center text-[10px] font-bold text-white bg-[#0A6FD8] rounded-full">
                   {totalItems}
                 </span>
               )}
@@ -176,7 +238,11 @@ const Navbar = () => {
               type="button"
               onClick={() => setIsOpen((v) => !v)}
               aria-label={isOpen ? "Close menu" : "Open menu"}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-xl text-[#0B2545] hover:bg-slate-100 transition-colors"
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                isHeroOverlay
+                  ? "text-white hover:bg-white/10"
+                  : "text-[#081B33] hover:bg-black/[0.04]"
+              }`}
             >
               {isOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
             </button>
@@ -187,27 +253,25 @@ const Navbar = () => {
       {/* Mobile Drawer Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/40 z-[90] md:hidden"
+          className="fixed inset-0 bg-[#081B33]/35 backdrop-blur-xs z-[90] md:hidden"
           onClick={closeMenu}
         />
       )}
 
       {/* Mobile Drawer */}
       <aside
-        className={`fixed top-[68px] right-0 bottom-0 w-full max-w-xs z-[95] bg-white border-l border-slate-200 shadow-xl transform transition-transform duration-200 md:hidden flex flex-col ${
+        className={`fixed top-[72px] right-0 bottom-0 w-full max-w-xs z-[95] bg-[#FDFCFA] border-l border-[#E5E1D8] shadow-2xl transform transition-transform duration-200 md:hidden flex flex-col ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex-1 overflow-y-auto p-5 space-y-1">
+        <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#EDE9E0]">
           {NAV_LINKS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               onClick={closeMenu}
-              className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
-                isActive(item.to)
-                  ? "bg-[#EEF8FF] text-brand"
-                  : "text-[#0B2545] hover:bg-slate-50"
+              className={`flex items-center justify-between py-4 text-[15px] font-semibold transition-colors ${
+                isActive(item.to) ? "text-[#0A6FD8]" : "text-[#081B33]"
               }`}
             >
               <span>{item.label}</span>
@@ -216,30 +280,38 @@ const Navbar = () => {
           ))}
         </div>
 
-        <div className="p-5 border-t border-slate-200 space-y-2.5 bg-slate-50/70">
+        <div className="p-5 border-t border-[#E5E1D8] space-y-2.5 bg-[#F7F5F0]">
           {currentUser ? (
             <>
               <Link
                 to="/dashboard"
                 onClick={closeMenu}
-                className="btn-primary w-full py-3"
+                className="flex items-center justify-center w-full py-3 rounded-full bg-[#081B33] text-white text-sm font-semibold"
               >
                 Open my dashboard
               </Link>
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
-                className="btn-secondary w-full py-2.5 text-red-600 border-red-200 hover:bg-red-50"
+                className="flex items-center justify-center w-full py-2.5 rounded-full border border-red-200 text-red-600 text-sm font-semibold bg-white"
               >
                 Sign out
               </button>
             </>
           ) : (
             <>
-              <Link to="/services" onClick={closeMenu} className="btn-primary w-full py-3">
+              <Link
+                to="/services"
+                onClick={closeMenu}
+                className="flex items-center justify-center w-full py-3 rounded-full bg-[#081B33] text-white text-sm font-semibold"
+              >
                 Book a pickup
               </Link>
-              <Link to="/login" onClick={closeMenu} className="btn-secondary w-full py-2.5">
+              <Link
+                to="/login"
+                onClick={closeMenu}
+                className="flex items-center justify-center w-full py-2.5 rounded-full border border-[#E5E1D8] text-[#081B33] text-sm font-semibold bg-white"
+              >
                 Log in
               </Link>
             </>

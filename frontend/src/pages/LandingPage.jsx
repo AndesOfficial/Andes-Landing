@@ -14,9 +14,8 @@ import {
   FaLock,
   FaSyncAlt,
   FaTint,
-  FaTag,
   FaCopy,
-  FaTruck,
+  FaCheck,
   FaPlus,
   FaMinus,
 } from "react-icons/fa";
@@ -44,7 +43,7 @@ import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
 import FAQ from "../components/Faq";
 
-// Optimized editorial WebP photography (from frontend/new_assets)
+// Editorial WebP photography
 import PrimaryElement from "../assets/editorial/PrimaryElement.webp";
 import washFoldPhoto from "../assets/editorial/wash_fold.webp";
 import washIronPhoto from "../assets/editorial/wash_iron.webp";
@@ -93,42 +92,45 @@ const SERVICE_TABS = [
 const HOW_IT_WORKS = [
   {
     step: "01",
-    title: "Schedule a collection slot",
-    shortDesc: "Pick your Pune address and a 3-hour window—today or tomorrow. No weighing required.",
+    tabLabel: "Book slot",
+    title: "Schedule a doorstep window",
     description:
-      "Confirm your Pune address, pick Wash & Fold, Steam Press, or Dry Cleaning, and choose a 3-hour window—today or tomorrow.",
+      "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock a 3-hour slot. No weighing or pre-counting needed.",
     points: [
-      "Regular 24-hour or 4-hour Andes Instant",
-      "No weighing or pre-counting required",
+      "Regular 24h or 4-hour Andes Instant",
+      "Free doorstep pickup & drop on ₹99+",
     ],
+    caption: "Tagged at your doorstep, zero sorting required",
     image: washFoldPhoto,
     video: null,
     alt: "Folded cotton laundry placed into an Andes navy canvas bag",
   },
   {
     step: "02",
-    title: "We collect & clean separately",
-    shortDesc: "Doorstep handover with a 6-digit OTP. Every load is tagged and washed in its own RO drum.",
+    tabLabel: "RO wash",
+    title: "Cleaned in your own dedicated drum",
     description:
-      "Hand your bag over at the door with your private 6-digit pickup OTP. Every order is tagged individually and washed in its own drum.",
+      "Hand your bag over with your private 6-digit OTP. Every load is tagged individually, washed in RO-filtered water, and steam pressed to finish.",
     points: [
-      "RO-filtered water & fabric-safe detergents",
-      "Live status updates on web and mobile app",
+      "100% separate drum, never mixed",
+      "Live status updates on web & mobile",
     ],
+    caption: "Industrial steam finish & fabric-safe RO wash",
     image: washIronPhoto,
     video: "/media/steam-press.mp4",
     alt: "Garments carefully steam pressed at our Pune store",
   },
   {
     step: "03",
-    title: "Delivered fresh to your door",
-    shortDesc: "Neatly folded or hanger-pressed clothes return on time with 10× Andes Assured cover.",
+    tabLabel: "Return",
+    title: "Back at your door, ready to wear",
     description:
-      "Neatly folded or hanger-pressed garments return on time with your delivery OTP. Pay via PhonePe, Andes Wallet, or on delivery.",
+      "Crisply folded or hanger-pressed garments return on time with your delivery OTP. Pay effortlessly via PhonePe, Andes Wallet, or at the door.",
     points: [
-      "10× Andes Assured damage protection",
+      "Up to 10× Andes Assured garment cover",
       "Free 24-hour re-wash if anything is missed",
     ],
+    caption: "OTP-verified doorstep return in 24 hours",
     image: ironPhoto,
     video: "/media/delivery.mp4",
     alt: "Freshly pressed garments ready for doorstep delivery",
@@ -138,33 +140,33 @@ const HOW_IT_WORKS = [
 const GUARANTEES = [
   {
     icon: FaTint,
-    title: "Separate drum for every order",
-    body: "Your clothes never mix with another household's wash. Every bag is tagged at your doorstep.",
+    title: "Separate drum, always",
+    body: "Your clothes never share a wash with another household. Every bag is tagged at your doorstep before leaving.",
   },
   {
     icon: FaLock,
-    title: "Private 6-digit pickup & drop OTP",
-    body: "Handover codes appear live in your account and on WhatsApp before the rider arrives.",
+    title: "6-digit OTP handover",
+    body: "Private pickup and drop codes appear live in your account and on WhatsApp before the rider arrives.",
   },
   {
     icon: FaShieldAlt,
-    title: "Andes Assured protection",
-    body: "5-point store inspection, free 24-hour re-wash on missed stains, and up to 10× garment cover.",
+    title: "Andes Assured cover",
+    body: "5-point store inspection, complimentary 24-hour re-wash on missed stains, and up to 10× garment protection.",
   },
   {
     icon: FaSyncAlt,
-    title: "Synced web & mobile account",
-    body: "Sign in once with your mobile number—your wallet, addresses, coupons, and monthly plans follow you.",
+    title: "One synced account",
+    body: "Sign in once with your mobile number. Your wallet, Pune addresses, coupons, and monthly plans stay synced.",
   },
 ];
 
 const PARTNERS = [
-  { name: "ibis Hotel", logo: ibisLogo },
-  { name: "Treebo Hotels", logo: treeboLogo },
-  { name: "FabHotels", logo: fabLogo },
-  { name: "Zolo Stays", logo: zoloLogo },
-  { name: "Hostel99", logo: hostel99Logo },
-  { name: "Aaalay", logo: aaalayLogo },
+  { name: "ibis Hotel", logo: ibisLogo, darkTile: false },
+  { name: "Treebo", logo: treeboLogo, darkTile: false },
+  { name: "FabHotels", logo: fabLogo, darkTile: false },
+  { name: "Zolo Stays", logo: zoloLogo, darkTile: true },
+  { name: "Hostel99", logo: hostel99Logo, darkTile: false },
+  { name: "Aaalay", logo: aaalayLogo, darkTile: false },
 ];
 
 const LandingPage = () => {
@@ -179,7 +181,9 @@ const LandingPage = () => {
   const [detectingLoc, setDetectingLoc] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeServiceTab, setActiveServiceTab] = useState("all");
+  const [activeStepIndex, setActiveStepIndex] = useState(1);
   const [coupons, setCoupons] = useState(DEFAULT_HOME_COUPONS);
+  const [copiedCode, setCopiedCode] = useState(null);
 
   const inputWrapRef = useRef(null);
   const isInstant = mode === "instant";
@@ -192,7 +196,7 @@ const LandingPage = () => {
     return firstDay && firstWin ? `${firstDay.label}, ${firstWin}` : "Today, 6:00 PM – 9:00 PM";
   }, [isInstant]);
 
-  // Automatic location detection on mount (restores saved Pune area, or detects via GPS)
+  // Automatic location detection on mount
   useEffect(() => {
     const saved = getSavedDetectedLocation();
     if (saved?.serviceable && saved?.display) {
@@ -226,9 +230,7 @@ const LandingPage = () => {
           });
         }
       })
-      .catch(() => {
-        // Silent fail on initial mount if geolocation permission not granted yet
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setDetectingLoc(false);
       });
@@ -286,7 +288,6 @@ const LandingPage = () => {
     }
   };
 
-  // Autocomplete suggestions for Pune localities
   const filteredSuggestions = useMemo(() => {
     const q = areaQuery.trim().toLowerCase();
     if (!q || q.length < 1) return QUICK_PUNE_AREAS;
@@ -342,7 +343,6 @@ const LandingPage = () => {
           (s.name || "").toLowerCase().includes("sneaker")) &&
         Number(s.price) >= 99
     );
-    // Filter out tiny accessories like ₹9 Hanky when computing representative Dry Cleaning starting rate
     const dryCleanItems = regular.filter(
       (s) =>
         (s.mainCategory === "dry cleaning" ||
@@ -364,8 +364,7 @@ const LandingPage = () => {
         price: wf ? Math.round(Number(wf.price)) : 59,
         unit: "kg",
         pricePrefix: "",
-        description:
-          "Everyday clothes, tees, jeans, and bedsheets washed separately and neatly folded.",
+        description: "Everyday clothes & linens washed separately in RO water and folded crisp.",
         image: cellWashFold,
         to: "/services?category=general&search=Wash%20%26%20Fold",
       },
@@ -378,8 +377,7 @@ const LandingPage = () => {
         price: wi ? Math.round(Number(wi.price)) : 89,
         unit: "kg",
         pricePrefix: "",
-        description:
-          "Complete RO wash followed by crisp steam pressing so office wear arrives ready to hang.",
+        description: "RO wash finished with industrial steam press, ready to hang.",
         image: cellWashIron,
         to: "/services?category=general&search=Wash%20%26%20Iron",
       },
@@ -392,8 +390,7 @@ const LandingPage = () => {
         price: minDryClean,
         unit: "pc",
         pricePrefix: "From ",
-        description:
-          "Everyday wear from ₹49, Sarees ₹149, Blazers ₹249—individual solvent-safe garment care.",
+        description: "Shirts ₹59, sarees ₹149, blazers ₹249. Solvent-safe specialist care.",
         image: cellDryClean,
         to: "/services?category=dry%20cleaning",
       },
@@ -406,8 +403,7 @@ const LandingPage = () => {
         price: shoe ? Math.round(Number(shoe.price)) : 199,
         unit: "pair",
         pricePrefix: "From ",
-        description:
-          "Shoes from ₹199/pair and bags from ₹99—deep foam cleaning, deodorising, and sole care.",
+        description: "Deep foam cleaning, deodorising, and sole restoration for sneakers & bags.",
         image: cellShoe,
         to: "/services?category=footwear",
       },
@@ -420,8 +416,7 @@ const LandingPage = () => {
         price: steamIron ? Math.round(Number(steamIron.price)) : 10,
         unit: "pc",
         pricePrefix: "",
-        description:
-          "Wrinkle-free industrial steam pressing for shirts, kurtas, trousers, and daily wear.",
+        description: "Wrinkle-free steam pressing for office shirts, kurtas & trousers.",
         image: ironPhoto,
         to: "/services?category=general&search=Iron",
       },
@@ -434,8 +429,7 @@ const LandingPage = () => {
         price: curtain ? Math.round(Number(curtain.price)) : 149,
         unit: "pc",
         pricePrefix: "From ",
-        description:
-          "Bedsheets from ₹35 and curtains from ₹149—dust-extraction wash with crisp steam finish.",
+        description: "Bedsheets from ₹35 and heavy curtains from ₹149.",
         image: cellCurtains,
         to: "/services?search=Curtain",
       },
@@ -473,7 +467,7 @@ const LandingPage = () => {
       }
       setCoverageResult({
         ok: false,
-        message: "We currently serve Pune (411xxx pincodes). Expanding to more areas soon.",
+        message: "We currently serve Pune (411xxx pincodes). Expanding soon.",
       });
       return;
     }
@@ -487,7 +481,7 @@ const LandingPage = () => {
 
     setCoverageResult({
       ok: false,
-      message: "Try a 6-digit Pune pincode (e.g. 411038) or pick a Pune area below.",
+      message: "Try a 6-digit Pune pincode (e.g. 411038) or pick an area below.",
     });
   };
 
@@ -535,6 +529,8 @@ const LandingPage = () => {
   const handleCopyCoupon = async (code, desc) => {
     try {
       await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
       toast.success(`Code ${code} copied! ${desc || "Apply it at checkout."}`);
     } catch {
       toast.info(`Use code ${code} at checkout`);
@@ -544,9 +540,10 @@ const LandingPage = () => {
   const washFoldRate = featuredServices[0]?.price || 59;
   const washIronRate = featuredServices[1]?.price || 89;
   const dryCleanRate = featuredServices[2]?.price || 49;
+  const activeStep = HOW_IT_WORKS[activeStepIndex] || HOW_IT_WORKS[0];
 
   return (
-    <div className="bg-white text-[#0B2545] font-sans overflow-x-hidden">
+    <div className="bg-white text-[#081B33] font-sans overflow-x-hidden">
       <Helmet>
         <title>Andes Laundry — Pune&apos;s Doorstep Laundry &amp; Dry Cleaning</title>
         <meta
@@ -556,264 +553,280 @@ const LandingPage = () => {
       </Helmet>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          1. RINSE-INSPIRED EDITORIAL HERO — Warm Surface + Sleek Booking Bar
+          1. FULL-BLEED CINEMATIC HERO — Ambient Motion Canvas + Floating Pill
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="relative pt-24 pb-10 sm:pt-28 sm:pb-14 lg:pt-32 lg:pb-20 bg-[#F8F7F4] border-b border-[#E8E5DF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left: Editorial Copy + Sleek Rinse-Style Booking Bar */}
-            <div className="lg:col-span-6 space-y-5 sm:space-y-6">
-              <div className="space-y-3 sm:space-y-4">
-                <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#475569]">
-                  <FaStar className="text-amber-500" size={12} />
-                  <span>4.8★ rated in Pune · 10,000+ doorstep orders</span>
-                </p>
+      <section className="relative min-h-[620px] lg:min-h-[86vh] flex flex-col justify-between bg-[#07172C] text-white overflow-hidden">
+        {/* Full-Bleed Ambient Video Layer */}
+        <div className="absolute inset-0 overflow-hidden">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={PrimaryElement}
+            className="w-full h-full object-cover object-center scale-[1.12]"
+          >
+            <source src="/media/hero-ambient.mp4" type="video/mp4" />
+          </video>
+          <img
+            src={PrimaryElement}
+            alt="Freshly folded laundry beside an Andes navy canvas pickup bag"
+            className="hidden"
+          />
+          {/* Directional Editorial Scrim: Deep Ink Left -> Clear Warm Photo Right */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, rgba(6,20,38,0.88) 0%, rgba(6,20,38,0.68) 46%, rgba(6,20,38,0.22) 100%)",
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(6,20,38,0.45) 0%, rgba(6,20,38,0.05) 35%, rgba(6,20,38,0.75) 100%)",
+            }}
+          />
+        </div>
 
-                <h1 className="font-display text-[2.15rem] sm:text-5xl lg:text-[3.35rem] font-extrabold text-[#0B2545] leading-[1.06] tracking-[-0.03em]">
-                  Laundry &amp; dry cleaning, collected and returned{" "}
-                  <span className="text-[#0A6FD8]">
-                    {isInstant ? "in 4 hours." : "in 24 hours."}
-                  </span>
-                </h1>
-
-                <p className="text-[15px] sm:text-lg text-[#475569] leading-relaxed max-w-xl">
-                  Separate-drum RO washing, OTP-verified doorstep handovers, and transparent Pune store pricing—so laundry day disappears from your week.
-                </p>
-              </div>
-
-              {/* Sleek Compact Booking Bar */}
-              <div className="space-y-3 pt-1">
-                {/* Single Clean Top Line: Segmented Mode + Next Pickup */}
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="inline-flex p-0.5 rounded-full bg-[#ECEAE4] border border-[#E2DFD7]">
-                    <button
-                      type="button"
-                      onClick={() => setMode("regular")}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                        !isInstant
-                          ? "bg-white text-[#0B2545] shadow-xs"
-                          : "text-[#475569] hover:text-[#0B2545]"
-                      }`}
-                    >
-                      <FaClock size={10} className={!isInstant ? "text-[#0A6FD8]" : ""} />
-                      <span>Standard · 24h</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode("instant")}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                        isInstant
-                          ? "bg-[#0B2545] text-white shadow-xs"
-                          : "text-[#475569] hover:text-[#0B2545]"
-                      }`}
-                    >
-                      <FaBolt size={10} className={isInstant ? "text-amber-300" : ""} />
-                      <span>Instant · 4h</span>
-                    </button>
-                  </div>
-
-                  <span className="text-xs text-[#475569]">
-                    Next slot: <strong className="text-[#0B2545] font-semibold">{nextPickupSummary}</strong>
-                  </span>
-                </div>
-
-                {/* Unified Pill / Rounded Input Row */}
-                <form
-                  onSubmit={handleHeroSubmit}
-                  className="bg-white rounded-2xl border border-[#DDD9D0] shadow-[0_10px_30px_rgba(11,37,69,0.07)] p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 focus-within:border-[#0A6FD8] focus-within:ring-4 focus-within:ring-[#0A6FD8]/10 transition-all"
-                >
-                  <div ref={inputWrapRef} className="relative flex-1">
-                    <FaMapMarkerAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0A6FD8] text-sm pointer-events-none" />
-                    <input
-                      type="text"
-                      value={areaQuery}
-                      onFocus={() => setShowSuggestions(true)}
-                      onChange={(e) => {
-                        setAreaQuery(e.target.value);
-                        setCoverageResult(null);
-                        setShowSuggestions(true);
-                      }}
-                      placeholder={
-                        detectingLoc
-                          ? "Detecting your Pune location..."
-                          : "Enter Pune area or pincode (e.g. 411038)"
-                      }
-                      className="w-full pl-9 pr-20 py-3 rounded-xl bg-transparent text-sm font-medium text-[#0B2545] placeholder:text-slate-400 outline-none"
-                    />
-
-                    {/* Subtle Locate Icon Button Inside Input */}
-                    <button
-                      type="button"
-                      onClick={handleManualDetectLocation}
-                      disabled={detectingLoc}
-                      title="Detect my current location"
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[#0A6FD8] hover:bg-[#F5F9FF] text-xs font-semibold transition-colors disabled:opacity-60"
-                    >
-                      {detectingLoc ? (
-                        <FaSpinner className="animate-spin" size={11} />
-                      ) : (
-                        <FaCrosshairs size={11} />
-                      )}
-                      <span>{detectingLoc ? "..." : "Locate"}</span>
-                    </button>
-
-                    {/* Pune Locality Autocomplete Dropdown */}
-                    {showSuggestions && filteredSuggestions.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-xl border border-[#E8E5DF] shadow-xl py-1.5 z-40 max-h-56 overflow-y-auto">
-                        {filteredSuggestions.map((area) => (
-                          <button
-                            key={`${area.name}-${area.pincode}`}
-                            type="button"
-                            onClick={() => selectPuneArea(area)}
-                            className="w-full px-3.5 py-2 text-left text-sm hover:bg-[#F8F7F4] flex items-center justify-between transition-colors"
-                          >
-                            <span className="font-semibold text-[#0B2545] flex items-center gap-2">
-                              <FaMapMarkerAlt className="text-slate-400 text-xs" />
-                              {area.name}, Pune
-                            </span>
-                            <span className="text-xs font-mono text-slate-500">{area.pincode}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="submit"
-                    onClick={() => window.fbq && window.fbq("track", "Schedule")}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#0A6FD8] text-white text-sm font-semibold hover:bg-[#0859B0] transition-colors shrink-0"
-                  >
-                    <span>{coverageResult?.ok ? "Choose services" : "Book pickup"}</span>
-                    <FaArrowRight size={11} />
-                  </button>
-                </form>
-
-                {/* Live Serviceability Result */}
-                {coverageResult && (
-                  <div
-                    className={`rounded-xl px-3.5 py-2 text-xs font-medium flex flex-wrap items-center justify-between gap-2 ${
-                      coverageResult.ok
-                        ? "bg-emerald-50/90 text-emerald-900 border border-emerald-200/80"
-                        : "bg-amber-50 text-amber-900 border border-amber-200"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      {coverageResult.ok && <FaCheckCircle className="text-emerald-600 shrink-0" />}
-                      {coverageResult.ok
-                        ? `Pickup available in ${coverageResult.area}`
-                        : coverageResult.message}
-                    </span>
-                    {coverageResult.ok && (
-                      <Link
-                        to={isInstant ? "/services?mode=instant" : "/services"}
-                        className="text-[#0A6FD8] font-semibold hover:underline shrink-0"
-                      >
-                        Start order &rarr;
-                      </Link>
-                    )}
-                  </div>
-                )}
-
-                {/* Single-Row Scrollable Pune Area Chips (never wraps into tall blocks on mobile) */}
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap pt-0.5 pb-0.5">
-                  <span className="text-[11px] font-medium text-slate-400 shrink-0 mr-0.5">
-                    Areas:
-                  </span>
-                  {QUICK_PUNE_AREAS.map((area) => {
-                    const selected =
-                      coverageResult?.pincode === area.pincode &&
-                      areaQuery.startsWith(area.name);
-                    return (
-                      <button
-                        key={area.name}
-                        type="button"
-                        onClick={() => selectPuneArea(area)}
-                        className={`px-2.5 py-1 rounded-full border text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-                          selected
-                            ? "bg-[#0B2545] border-[#0B2545] text-white"
-                            : "bg-white hover:border-[#0B2545]/30 border-[#E2DFD7] text-[#475569] hover:text-[#0B2545]"
-                        }`}
-                      >
-                        {area.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Subtle Editorial Trust Line */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-[#475569]">
-                <span className="inline-flex items-center gap-1.5">
-                  <FaTruck className="text-[#0A6FD8]" size={11} /> Free pickup &amp; drop (₹99+)
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FaTint className="text-[#0A6FD8]" size={11} /> 100% separate RO wash
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FaShieldAlt className="text-[#0A6FD8]" size={11} /> 10× garment cover
-                </span>
-              </div>
+        {/* Hero Main Content */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-28 pb-10 sm:pt-36 sm:pb-12 lg:pt-40 lg:pb-14 flex-1 flex flex-col justify-center">
+          <div className="max-w-2xl space-y-6">
+            {/* Clean Trust Eyebrow Pill */}
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>Pune Doorstep Laundry</span>
+              <span className="text-white/35">·</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-white">
+                <FaStar className="text-amber-400 -mt-0.5" size={10} />
+                4.8 (10,000+ orders)
+              </span>
             </div>
 
-            {/* Right: Editorial Photography / Ambient Motion Frame + Live Rate Strip */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl overflow-hidden bg-white shadow-editorial border border-[#E8E5DF]">
-                {/* Compact on mobile (<lg) so services appear fast; rich editorial aspect on desktop */}
-                <div className="aspect-[16/10] max-h-[250px] sm:max-h-[320px] lg:max-h-none lg:aspect-[4/3.15] relative bg-[#EFECE6] overflow-hidden">
-                  <video
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    preload="metadata"
-                    poster={PrimaryElement}
-                    className="w-full h-full object-cover scale-[1.03]"
+            {/* Bold Confident Display Headline */}
+            <div className="space-y-4">
+              <h1 className="font-display text-[2.5rem] sm:text-[3.75rem] lg:text-[4.45rem] font-extrabold text-white leading-[1.02] tracking-[-0.04em]">
+                The smartest way to do laundry{" "}
+                <span className="text-[#7CC4FF]">
+                  {isInstant ? "in 4 hours." : "in Pune."}
+                </span>
+              </h1>
+
+              <p className="text-[15px] sm:text-[18px] text-slate-200/90 leading-[1.55] max-w-xl font-normal">
+                Collected at your door, washed in your own RO drum, and returned folded or steam-pressed{" "}
+                {isInstant ? "within 4 hours." : "within 24 hours."}
+              </p>
+            </div>
+
+            {/* Floating White Rinse-Style Booking Dock */}
+            <div className="space-y-3 pt-2 max-w-xl">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="inline-flex p-1 rounded-full bg-white/12 backdrop-blur-md border border-white/15">
+                  <button
+                    type="button"
+                    onClick={() => setMode("regular")}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      !isInstant
+                        ? "bg-white text-[#081B33] shadow-sm"
+                        : "text-white/80 hover:text-white"
+                    }`}
                   >
-                    <source src="/media/hero-ambient.mp4" type="video/mp4" />
-                  </video>
-                  <img
-                    src={PrimaryElement}
-                    alt="Freshly folded laundry beside an Andes navy canvas pickup bag"
-                    className="hidden"
-                  />
+                    <FaClock size={10} className={!isInstant ? "text-[#0A6FD8]" : ""} />
+                    <span>Standard · 24h</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("instant")}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      isInstant
+                        ? "bg-[#0A6FD8] text-white shadow-sm"
+                        : "text-white/80 hover:text-white"
+                    }`}
+                  >
+                    <FaBolt size={10} className={isInstant ? "text-amber-300" : ""} />
+                    <span>Instant · 4h</span>
+                  </button>
                 </div>
 
-                {/* Grounded Live Store Rates Bar (Dry Cleaning filtered >= ₹30 -> ₹49+) */}
-                <div className="bg-white border-t border-[#ECEAE4] px-3 sm:px-5 py-3.5 grid grid-cols-3 divide-x divide-[#ECEAE4] text-center">
-                  <Link
-                    to="/services?category=general&search=Wash%20%26%20Fold"
-                    className="px-1.5 group"
+                <span className="text-xs text-slate-200/85">
+                  Next pickup:{" "}
+                  <strong className="text-white font-semibold">{nextPickupSummary}</strong>
+                </span>
+              </div>
+
+              {/* Elevated Single Pill Bar */}
+              <form
+                onSubmit={handleHeroSubmit}
+                className="bg-white rounded-2xl sm:rounded-full p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 shadow-[0_24px_60px_rgba(4,16,32,0.42)]"
+              >
+                <div ref={inputWrapRef} className="relative flex-1">
+                  <FaMapMarkerAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0A6FD8] text-sm pointer-events-none" />
+                  <input
+                    type="text"
+                    value={areaQuery}
+                    onFocus={() => setShowSuggestions(true)}
+                    onChange={(e) => {
+                      setAreaQuery(e.target.value);
+                      setCoverageResult(null);
+                      setShowSuggestions(true);
+                    }}
+                    placeholder={
+                      detectingLoc
+                        ? "Detecting your Pune location..."
+                        : "Enter Pune area or pincode (e.g. 411038)"
+                    }
+                    className="w-full pl-10 pr-20 py-3.5 rounded-full bg-transparent text-sm font-medium text-[#081B33] placeholder:text-slate-400 outline-none"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleManualDetectLocation}
+                    disabled={detectingLoc}
+                    title="Detect my current location"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[#0A6FD8] hover:bg-[#EDF5FD] text-xs font-semibold transition-colors disabled:opacity-60"
                   >
-                    <p className="text-[11px] font-medium text-[#475569] group-hover:text-[#0A6FD8] transition-colors">
-                      Wash &amp; Fold
-                    </p>
-                    <p className="font-display text-base sm:text-lg font-extrabold text-[#0B2545] tabular-nums mt-0.5">
-                      ₹{washFoldRate}
-                      <span className="text-xs font-medium text-slate-500">/kg</span>
-                    </p>
-                  </Link>
-                  <Link
-                    to="/services?category=general&search=Wash%20%26%20Iron"
-                    className="px-1.5 group"
-                  >
-                    <p className="text-[11px] font-medium text-[#475569] group-hover:text-[#0A6FD8] transition-colors">
-                      Wash &amp; Iron
-                    </p>
-                    <p className="font-display text-base sm:text-lg font-extrabold text-[#0B2545] tabular-nums mt-0.5">
-                      ₹{washIronRate}
-                      <span className="text-xs font-medium text-slate-500">/kg</span>
-                    </p>
-                  </Link>
-                  <Link to="/services?category=dry%20cleaning" className="px-1.5 group">
-                    <p className="text-[11px] font-medium text-[#475569] group-hover:text-[#0A6FD8] transition-colors">
-                      Dry Cleaning
-                    </p>
-                    <p className="font-display text-base sm:text-lg font-extrabold text-[#0B2545] tabular-nums mt-0.5">
-                      ₹{dryCleanRate}
-                      <span className="text-xs font-medium text-slate-500">+</span>
-                    </p>
-                  </Link>
+                    {detectingLoc ? (
+                      <FaSpinner className="animate-spin" size={11} />
+                    ) : (
+                      <FaCrosshairs size={11} />
+                    )}
+                    <span>{detectingLoc ? "..." : "Locate"}</span>
+                  </button>
+
+                  {/* Pune Locality Autocomplete Dropdown */}
+                  {showSuggestions && filteredSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-2.5 bg-white rounded-2xl border border-slate-200 shadow-2xl py-1.5 z-40 max-h-56 overflow-y-auto text-[#081B33]">
+                      {filteredSuggestions.map((area) => (
+                        <button
+                          key={`${area.name}-${area.pincode}`}
+                          type="button"
+                          onClick={() => selectPuneArea(area)}
+                          className="w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50 flex items-center justify-between transition-colors"
+                        >
+                          <span className="font-semibold text-[#081B33] flex items-center gap-2">
+                            <FaMapMarkerAlt className="text-slate-400 text-xs" />
+                            {area.name}, Pune
+                          </span>
+                          <span className="text-xs font-mono text-slate-500">
+                            {area.pincode}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                <button
+                  type="submit"
+                  onClick={() => window.fbq && window.fbq("track", "Schedule")}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl sm:rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white text-sm font-semibold transition-colors shrink-0 shadow-sm"
+                >
+                  <span>{coverageResult?.ok ? "Choose services" : "Book pickup"}</span>
+                  <FaArrowRight size={11} />
+                </button>
+              </form>
+
+              {coverageResult && (
+                <div
+                  className={`rounded-xl px-4 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 backdrop-blur-md ${
+                    coverageResult.ok
+                      ? "bg-emerald-500/20 text-emerald-100 border border-emerald-400/30"
+                      : "bg-amber-500/20 text-amber-100 border border-amber-400/30"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    {coverageResult.ok && <FaCheckCircle className="text-emerald-300 shrink-0" />}
+                    {coverageResult.ok
+                      ? `Pickup available in ${coverageResult.area}`
+                      : coverageResult.message}
+                  </span>
+                  {coverageResult.ok && (
+                    <Link
+                      to={isInstant ? "/services?mode=instant" : "/services"}
+                      className="text-white font-semibold underline underline-offset-2 hover:text-[#7CC4FF] shrink-0"
+                    >
+                      Start order &rarr;
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {/* Quick Pune Area Pills */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-nowrap pt-1">
+                <span className="text-[11px] font-medium text-white/60 shrink-0">
+                  Popular:
+                </span>
+                {QUICK_PUNE_AREAS.map((area) => {
+                  const selected =
+                    coverageResult?.pincode === area.pincode &&
+                    areaQuery.startsWith(area.name);
+                  return (
+                    <button
+                      key={area.name}
+                      type="button"
+                      onClick={() => selectPuneArea(area)}
+                      className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
+                        selected
+                          ? "bg-white text-[#081B33] font-semibold"
+                          : "bg-white/10 text-white/85 hover:bg-white/20 border border-white/10"
+                      }`}
+                    >
+                      {area.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Crisp High-Contrast Live Rate Bar Anchored at Hero Base */}
+        <div className="relative z-10 border-t border-white/15 bg-[#061426]/70 backdrop-blur-xl">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-3 lg:grid-cols-4 divide-x divide-white/10 py-3.5 sm:py-4">
+              <Link
+                to="/services?category=general&search=Wash%20%26%20Fold"
+                className="pr-3 sm:px-4 first:pl-0 group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5"
+              >
+                <span className="text-[11px] sm:text-xs text-slate-300 group-hover:text-white transition-colors">
+                  Wash &amp; Fold
+                </span>
+                <span className="font-display text-sm sm:text-base font-bold text-white tabular-nums">
+                  ₹{washFoldRate}
+                  <span className="text-[11px] font-normal text-slate-400">/kg</span>
+                </span>
+              </Link>
+              <Link
+                to="/services?category=general&search=Wash%20%26%20Iron"
+                className="px-3 sm:px-5 group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5"
+              >
+                <span className="text-[11px] sm:text-xs text-slate-300 group-hover:text-white transition-colors">
+                  Wash &amp; Iron
+                </span>
+                <span className="font-display text-sm sm:text-base font-bold text-white tabular-nums">
+                  ₹{washIronRate}
+                  <span className="text-[11px] font-normal text-slate-400">/kg</span>
+                </span>
+              </Link>
+              <Link
+                to="/services?category=dry%20cleaning"
+                className="pl-3 sm:px-5 group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5"
+              >
+                <span className="text-[11px] sm:text-xs text-slate-300 group-hover:text-white transition-colors">
+                  Dry Cleaning
+                </span>
+                <span className="font-display text-sm sm:text-base font-bold text-white tabular-nums">
+                  ₹{dryCleanRate}
+                  <span className="text-[11px] font-normal text-slate-400">+</span>
+                </span>
+              </Link>
+              <div className="hidden lg:flex items-baseline justify-between pl-5 pr-16">
+                <span className="text-xs text-slate-300">Pickup &amp; Drop</span>
+                <span className="font-display text-base font-bold text-emerald-300">
+                  Free <span className="text-[11px] font-normal text-slate-400">on ₹99+</span>
+                </span>
               </div>
             </div>
           </div>
@@ -821,30 +834,34 @@ const LandingPage = () => {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          2. SERVICES & LIVE PRICING — Compact 2-Col Mobile / 4-Col Desktop Editorial Grid
+          2. SERVICES — Editorial Split Cards (Desktop) + Compact List (Mobile)
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-white">
+      <section className="py-14 sm:py-20 lg:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-6 sm:mb-8">
-            <div className="max-w-xl">
-              <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-[#0B2545] tracking-[-0.03em]">
-                Services built for every kind of wash
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-9">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
+                Care for everything in your closet.
               </h2>
-              <p className="text-sm sm:text-base text-[#475569] mt-1.5">
-                Live Pune store rates—pay per kilo for everyday bags or per piece for specialist care.
+              <p className="text-sm sm:text-base text-[#526071]">
+                Live Pune store pricing, synced across web and the Andes app.
               </p>
             </div>
+
             <Link
               to="/services"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline shrink-0"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0A6FD8] hover:text-[#0859B0] transition-colors shrink-0 group"
             >
-              <span>View full rate card</span>
-              <FaArrowRight size={11} />
+              <span>Full rate card</span>
+              <FaArrowRight
+                size={11}
+                className="group-hover:translate-x-0.5 transition-transform"
+              />
             </Link>
           </div>
 
-          {/* Category Filter Pills (single scrollable row on mobile) */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-6 sm:mb-8">
+          {/* Tactile Pill Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-7 sm:mb-9">
             {SERVICE_TABS.map((t) => {
               const active = activeServiceTab === t.id;
               return (
@@ -852,10 +869,10 @@ const LandingPage = () => {
                   key={t.id}
                   type="button"
                   onClick={() => setActiveServiceTab(t.id)}
-                  className={`px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all shrink-0 ${
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all ${
                     active
-                      ? "bg-[#0B2545] text-white"
-                      : "bg-[#F8F7F4] text-[#475569] border border-[#E8E5DF] hover:text-[#0B2545]"
+                      ? "bg-[#081B33] text-white shadow-sm"
+                      : "bg-[#F3F6FA] text-[#526071] hover:bg-[#E7EEF6] hover:text-[#081B33]"
                   }`}
                 >
                   {t.label}
@@ -864,16 +881,8 @@ const LandingPage = () => {
             })}
           </div>
 
-          {/* Tight 2-Col Mobile Grid (4 cards visible on phone) -> Clean 4-Col Desktop Grid */}
-          <div
-            className={`grid gap-3 sm:gap-5 ${
-              displayedServices.length === 1
-                ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl"
-                : displayedServices.length <= 3
-                ? "grid-cols-2 lg:grid-cols-3"
-                : "grid-cols-2 lg:grid-cols-4"
-            }`}
-          >
+          {/* Responsive Editorial Cards: Compact Horizontal Rows on Mobile, Spacious 2-Col Editorial Cards on Desktop */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
             {displayedServices.map((svc) => {
               const cartItem = svc.catalogItem
                 ? cart.find((i) => i.id === svc.catalogItem.id)
@@ -883,63 +892,69 @@ const LandingPage = () => {
               return (
                 <div
                   key={svc.id}
-                  className="group rounded-2xl border border-[#E8E5DF] bg-white hover:border-[#0A6FD8]/40 hover:shadow-card transition-all flex flex-col overflow-hidden"
+                  className="group rounded-2xl sm:rounded-3xl bg-[#F7F8FA] hover:bg-[#F1F5FA] border border-slate-200/75 hover:border-[#0A6FD8]/30 p-3 sm:p-4 flex items-stretch gap-3.5 sm:gap-5 transition-all duration-300"
                 >
-                  {/* Full-bleed editorial photography */}
+                  {/* Square Photo Thumbnail (Compact 88px on mobile, generous 176px on desktop) */}
                   <Link
                     to={svc.to}
-                    className="h-28 sm:h-auto sm:aspect-[4/3] bg-[#F8F7F4] relative overflow-hidden block"
+                    className="relative w-[88px] h-[88px] sm:w-44 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-[#EAE5DB] shrink-0 block"
                   >
                     <img
                       src={svc.image}
                       alt={svc.title}
-                      className="w-full h-full object-cover scale-[1.04] group-hover:scale-[1.08] transition-transform duration-500"
+                      className="w-full h-full object-cover scale-[1.02] group-hover:scale-[1.07] transition-transform duration-700 ease-out"
                       loading="eager"
                     />
-                    <span className="hidden sm:inline-block absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/92 backdrop-blur-xs text-[11px] font-semibold text-[#0B2545] shadow-2xs">
-                      {svc.turnaround}
-                    </span>
                   </Link>
 
-                  <div className="p-3 sm:p-5 flex-1 flex flex-col justify-between gap-2.5 sm:gap-4">
+                  {/* Right Details */}
+                  <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 sm:py-1">
                     <div>
-                      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
-                        <h3 className="font-display text-[15px] sm:text-lg font-bold text-[#0B2545] leading-snug truncate">
-                          {svc.title}
-                        </h3>
-                        <span className="font-display text-sm sm:text-base font-extrabold text-[#0A6FD8] whitespace-nowrap tabular-nums">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            to={svc.to}
+                            className="font-display text-[15px] sm:text-xl font-bold text-[#081B33] group-hover:text-[#0A6FD8] transition-colors block truncate"
+                          >
+                            {svc.title}
+                          </Link>
+                          <span className="inline-block text-[11px] font-medium text-[#64748B] mt-0.5">
+                            {svc.turnaround}
+                          </span>
+                        </div>
+                        <span className="font-display text-[15px] sm:text-lg font-extrabold text-[#081B33] whitespace-nowrap tabular-nums">
                           {svc.pricePrefix}₹{svc.price}
-                          <span className="text-[11px] font-medium text-slate-500">/{svc.unit}</span>
+                          <span className="text-[11px] font-medium text-[#64748B]">
+                            /{svc.unit}
+                          </span>
                         </span>
                       </div>
-                      <p className="hidden sm:block text-sm text-[#475569] mt-2 leading-relaxed">
+
+                      <p className="hidden sm:block text-[13px] text-[#526071] mt-2.5 leading-relaxed line-clamp-2">
                         {svc.description}
-                      </p>
-                      <p className="sm:hidden text-[11px] text-[#475569] mt-0.5 truncate">
-                        {svc.turnaround}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 sm:gap-2 pt-2 sm:pt-3 border-t border-[#F1EFEA]">
+                    <div className="flex items-center justify-between gap-2 pt-2.5 sm:pt-4">
                       {svc.catalogItem ? (
                         qty > 0 ? (
-                          <div className="flex-1 inline-flex items-center justify-between h-8 sm:h-9 rounded-xl bg-[#0A6FD8] text-white px-1.5 sm:px-2">
+                          <div className="inline-flex items-center justify-between h-8 sm:h-9 min-w-[104px] rounded-full bg-[#081B33] text-white px-2">
                             <button
                               type="button"
                               onClick={() => updateQuantity(svc.catalogItem.id, qty - 1)}
                               aria-label="Decrease quantity"
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg hover:bg-[#0859B0] flex items-center justify-center"
+                              className="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center"
                             >
                               <FaMinus size={9} />
                             </button>
-                            <span className="text-xs font-bold tabular-nums">
+                            <span className="text-xs font-bold tabular-nums px-2">
                               {qty} {svc.unit === "kg" ? "kg" : ""}
                             </span>
                             <button
                               type="button"
                               onClick={() => updateQuantity(svc.catalogItem.id, qty + 1)}
                               aria-label="Increase quantity"
-                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg hover:bg-[#0859B0] flex items-center justify-center"
+                              className="w-6 h-6 rounded-full hover:bg-white/15 flex items-center justify-center"
                             >
                               <FaPlus size={9} />
                             </button>
@@ -948,7 +963,7 @@ const LandingPage = () => {
                           <button
                             type="button"
                             onClick={() => handleQuickAdd(svc)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-[#F5F9FF] text-[#0A6FD8] hover:bg-[#0A6FD8] hover:text-white text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3.5 sm:px-4 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors"
                           >
                             <FaPlus size={9} />
                             <span>Add</span>
@@ -957,17 +972,18 @@ const LandingPage = () => {
                       ) : (
                         <Link
                           to={svc.to}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl bg-[#F5F9FF] text-[#0A6FD8] hover:bg-[#0A6FD8] hover:text-white text-xs font-semibold transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3.5 sm:px-4 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors"
                         >
                           <span>Browse</span>
                           <FaArrowRight size={9} />
                         </Link>
                       )}
+
                       <Link
                         to={svc.to}
-                        className="hidden sm:inline-flex h-9 px-3 items-center rounded-xl border border-[#E8E5DF] text-[#475569] hover:text-[#0B2545] hover:border-slate-300 text-xs font-semibold transition-colors"
+                        className="text-xs font-semibold text-[#526071] hover:text-[#0A6FD8] transition-colors"
                       >
-                        Rates
+                        See rates &rarr;
                       </Link>
                     </div>
                   </div>
@@ -979,281 +995,352 @@ const LandingPage = () => {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          3. HOW ANDES WORKS — Compact Vertical Timeline on Mobile / 3-Col Editorial Desktop
+          3. HOW ANDES WORKS — Deep Ink Interactive Film Stage
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-[#F8F7F4] border-y border-[#E8E5DF]">
+      <section className="py-16 sm:py-22 lg:py-28 bg-[#07172C] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-8 sm:mb-12">
-            <div className="max-w-xl">
-              <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-[#0B2545] tracking-[-0.03em]">
-                How Andes works
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9 lg:mb-14">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold text-white tracking-[-0.035em] leading-[1.06]">
+                How laundry day disappears.
               </h2>
-              <p className="text-sm sm:text-base text-[#475569] mt-1.5">
-                Three effortless steps from doorstep pickup to fresh clothes back in your wardrobe.
+              <p className="text-sm sm:text-base text-slate-300">
+                Three effortless steps from doorstep pickup to crisp, ready-to-wear clothes.
               </p>
             </div>
+
             <Link
               to="/working"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline shrink-0"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#7CC4FF] hover:text-white transition-colors shrink-0"
             >
               <span>Process &amp; cost calculator</span>
               <FaArrowRight size={11} />
             </Link>
           </div>
 
-          {/* Mobile (<md): Scannable Compact Vertical Timeline (all 3 steps visible cleanly) */}
-          <div className="md:hidden space-y-3">
-            {HOW_IT_WORKS.map((item) => (
-              <div
-                key={item.step}
-                className="bg-white rounded-2xl border border-[#E8E5DF] p-3.5 flex items-center gap-3.5"
-              >
-                <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#EFECE6] shrink-0 relative">
-                  <img
-                    src={item.image}
-                    alt={item.alt}
-                    className="w-full h-full object-cover scale-[1.04]"
-                    loading="eager"
-                  />
-                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-[#0B2545]/90 text-white font-display font-bold text-[10px]">
-                    {item.step}
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-display text-[15px] font-bold text-[#0B2545] leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-[#475569] mt-1 leading-relaxed line-clamp-2">
-                    {item.shortDesc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop (md+): Crisp 3-Column Editorial Cards with Eager Media */}
-          <div className="hidden md:grid grid-cols-3 gap-6 lg:gap-7">
-            {HOW_IT_WORKS.map((item) => (
-              <div
-                key={item.step}
-                className="group bg-white rounded-2xl border border-[#E8E5DF] overflow-hidden hover:shadow-card transition-shadow flex flex-col"
-              >
-                <div className="aspect-[16/10] bg-[#EFECE6] overflow-hidden relative">
-                  {item.video ? (
-                    <video
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="metadata"
-                      poster={item.image}
-                      className="w-full h-full object-cover scale-[1.03]"
-                    >
-                      <source src={item.video} type="video/mp4" />
-                    </video>
-                  ) : (
-                    <img
-                      src={item.image}
-                      alt={item.alt}
-                      className="w-full h-full object-cover scale-[1.03] group-hover:scale-[1.06] transition-transform duration-500"
-                      loading="eager"
-                    />
-                  )}
-                  <span className="absolute top-3.5 left-3.5 w-8 h-8 rounded-lg bg-[#0B2545] text-white font-display font-bold text-xs flex items-center justify-center shadow-sm">
-                    {item.step}
-                  </span>
-                </div>
-                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-[#0B2545] tracking-[-0.02em]">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-[#475569] mt-2 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                  <ul className="space-y-1.5 pt-3 border-t border-[#F1EFEA] text-xs font-medium text-[#475569]">
-                    {item.points.map((pt) => (
-                      <li key={pt} className="flex items-center gap-2">
-                        <FaCheckCircle className="text-emerald-600 shrink-0" size={11} />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          4. DARK NAVY AUTHORITY BAND (#0B2545) + PUNE AREAS + CRISP PARTNER LOGOS
-         ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-16 lg:py-24 bg-[#0B2545] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 lg:space-y-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <div className="lg:col-span-5 space-y-5">
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] leading-tight">
-                Setting the standard for garment care in Pune.
-              </h2>
-              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Whether it&apos;s a weekly hostel bag or a tailored blazer, every order goes through the same Pune store checklist and Andes Assured guarantee.
-              </p>
-
-              {/* Key Metrics */}
-              <div className="grid grid-cols-3 gap-4 pt-5 border-t border-white/10">
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
-                    10,000+
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">Pune users</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
-                    1L+
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">Garments cleaned</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
-                    4.8★
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">App rating</p>
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <Link
-                  to="/andes-assured"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#7CC4FF] hover:text-white transition-colors"
+          {/* Mobile Tabs (<lg) */}
+          <div className="lg:hidden grid grid-cols-3 gap-2 mb-5">
+            {HOW_IT_WORKS.map((item, idx) => {
+              const active = idx === activeStepIndex;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => setActiveStepIndex(idx)}
+                  className={`py-2.5 px-3 rounded-xl text-left border transition-all ${
+                    active
+                      ? "bg-[#0A6FD8] border-[#0A6FD8] text-white"
+                      : "bg-white/[0.05] border-white/10 text-slate-300"
+                  }`}
                 >
-                  <span>Read our Andes Assured guarantee</span>
-                  <FaArrowRight size={11} />
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-              {GUARANTEES.map((g) => {
-                const Icon = g.icon;
-                return (
-                  <div
-                    key={g.title}
-                    className="rounded-2xl bg-white/[0.06] border border-white/10 p-5 sm:p-6 space-y-2.5"
+                  <span
+                    className={`block font-mono text-[10px] ${
+                      active ? "text-white/80" : "text-slate-400"
+                    }`}
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#0A6FD8]/30 text-[#7CC4FF] flex items-center justify-center">
-                      <Icon size={15} />
+                    {item.step}
+                  </span>
+                  <span className="block text-xs font-bold mt-0.5 truncate">{item.tabLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Desktop Interactive Chapter List (Left 5 cols) */}
+            <div className="hidden lg:flex lg:col-span-5 flex-col gap-3">
+              {HOW_IT_WORKS.map((item, idx) => {
+                const active = idx === activeStepIndex;
+                return (
+                  <button
+                    key={item.step}
+                    type="button"
+                    onClick={() => setActiveStepIndex(idx)}
+                    onMouseEnter={() => setActiveStepIndex(idx)}
+                    className={`w-full text-left p-5 rounded-2xl border transition-all duration-300 ${
+                      active
+                        ? "bg-white/[0.08] border-white/20 shadow-lg"
+                        : "bg-transparent border-white/[0.07] hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-4">
+                      <span
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-mono text-xs font-bold shrink-0 transition-colors ${
+                          active
+                            ? "bg-[#0A6FD8] text-white"
+                            : "bg-white/10 text-slate-400"
+                        }`}
+                      >
+                        {item.step}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <h3
+                          className={`font-display text-lg font-bold tracking-[-0.02em] transition-colors ${
+                            active ? "text-white" : "text-slate-300"
+                          }`}
+                        >
+                          {item.title}
+                        </h3>
+
+                        {active && (
+                          <div className="mt-2.5 space-y-3">
+                            <p className="text-sm text-slate-300 leading-relaxed">
+                              {item.description}
+                            </p>
+                            <ul className="space-y-1.5 text-xs font-medium text-slate-200">
+                              {item.points.map((pt) => (
+                                <li key={pt} className="flex items-center gap-2">
+                                  <FaCheckCircle
+                                    className="text-emerald-400 shrink-0"
+                                    size={11}
+                                  />
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <h3 className="font-display text-base sm:text-lg font-bold text-white">
-                      {g.title}
-                    </h3>
-                    <p className="text-sm text-slate-300 leading-relaxed">{g.body}</p>
-                  </div>
+                  </button>
                 );
               })}
             </div>
-          </div>
 
-          {/* Clickable Pune Neighborhood Coverage */}
-          <div className="pt-8 border-t border-white/10 space-y-3.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Active doorstep pickup across Pune
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {ALL_PUNE_AREAS.slice(0, 14).map((area) => (
-                <button
-                  key={area.name}
-                  type="button"
-                  onClick={() => {
-                    selectPuneArea(area);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 text-xs font-medium text-slate-200 hover:text-white transition-colors"
-                >
-                  {area.name} · {area.pincode}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Partner Hotels & Student Stays — Crisp Eager-Loaded Logo Cards */}
-          <div className="pt-8 border-t border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 shrink-0">
-              Trusted by Pune hotels &amp; student stays
-            </p>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 flex-1 lg:max-w-4xl">
-              {PARTNERS.map((p) => (
-                <div
-                  key={p.name}
-                  title={p.name}
-                  className="h-14 rounded-2xl bg-white border border-white/20 px-3 py-2 flex items-center justify-center shadow-sm"
-                >
+            {/* Live Editorial Media Stage (Right 7 cols) */}
+            <div className="lg:col-span-7">
+              <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
+                {activeStep.video ? (
+                  <video
+                    key={activeStep.video}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="metadata"
+                    poster={activeStep.image}
+                    className="w-full h-full object-cover scale-[1.02]"
+                  >
+                    <source src={activeStep.video} type="video/mp4" />
+                  </video>
+                ) : (
                   <img
-                    src={p.logo}
-                    alt={p.name}
+                    key={activeStep.image}
+                    src={activeStep.image}
+                    alt={activeStep.alt}
+                    className="w-full h-full object-cover scale-[1.02]"
                     loading="eager"
-                    decoding="async"
-                    className="max-h-9 max-w-[88%] w-auto h-auto object-contain"
                   />
+                )}
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#061426]/85 via-[#061426]/25 to-transparent" />
+
+                <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-end justify-between gap-4 text-white">
+                  <div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#7CC4FF]">
+                      Step {activeStep.step} of 03
+                    </span>
+                    <p className="font-display text-sm sm:text-base font-semibold text-white mt-0.5">
+                      {activeStep.caption}
+                    </p>
+                  </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Mobile Active Step Copy (<lg) */}
+              <div className="lg:hidden mt-4 space-y-1.5">
+                <h3 className="font-display text-lg font-bold text-white">
+                  {activeStep.title}
+                </h3>
+                <p className="text-sm text-slate-300 leading-relaxed">{activeStep.description}</p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          5. OFFERS, COUPONS & LIVE STEAL DEALS (Warm Editorial Shelf)
+          4. THE ANDES STANDARD — Airy Warm Stone Trust, Coverage & Stays
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
+      <section className="py-16 sm:py-22 lg:py-26 bg-[#F6F4EF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 lg:space-y-14">
+          {/* Top Split: Statement + Bold Stats */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+            <div className="lg:col-span-6 space-y-3.5">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
+                Built for garments you actually care about.
+              </h2>
+              <p className="text-sm sm:text-base text-[#526071] leading-relaxed max-w-lg">
+                Whether it&apos;s a weekly hostel bag or a tailored blazer, every order passes through the same Pune store checklist and Andes Assured guarantee.
+              </p>
+              <Link
+                to="/andes-assured"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:text-[#0859B0] transition-colors pt-1"
+              >
+                <span>Read Andes Assured guarantee</span>
+                <FaArrowRight size={11} />
+              </Link>
+            </div>
+
+            <div className="lg:col-span-6 grid grid-cols-3 gap-3 sm:gap-4">
+              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
+                  10,000+
+                </p>
+                <p className="text-[11px] sm:text-xs text-[#526071] mt-1">Pune households</p>
+              </div>
+              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
+                  1L+
+                </p>
+                <p className="text-[11px] sm:text-xs text-[#526071] mt-1">Garments cared for</p>
+              </div>
+              <div className="rounded-2xl bg-white border border-[#E5E1D8] p-4 sm:p-5">
+                <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#081B33] tabular-nums tracking-tight">
+                  4.8★
+                </p>
+                <p className="text-[11px] sm:text-xs text-[#526071] mt-1">App Store &amp; Play</p>
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Column Tactile Guarantee Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {GUARANTEES.map((g) => {
+              const Icon = g.icon;
+              return (
+                <div
+                  key={g.title}
+                  className="rounded-2xl bg-white border border-[#E5E1D8] p-5 sm:p-6 space-y-3"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#EDF5FD] text-[#0A6FD8] flex items-center justify-center">
+                    <Icon size={16} />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#081B33]">
+                    {g.title}
+                  </h3>
+                  <p className="text-[13px] text-[#526071] leading-relaxed">{g.body}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Unified Coverage + Trusted Pune Stays Card */}
+          <div className="rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left: Pune Areas */}
+            <div className="lg:col-span-7 space-y-3.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                Active doorstep pickup across Pune
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {ALL_PUNE_AREAS.slice(0, 14).map((area) => (
+                  <button
+                    key={area.name}
+                    type="button"
+                    onClick={() => {
+                      selectPuneArea(area);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-[#F6F4EF] hover:bg-[#081B33] text-xs font-medium text-[#081B33] hover:text-white transition-colors"
+                  >
+                    {area.name}{" "}
+                    <span className="font-mono text-[10px] opacity-60">{area.pincode}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Partner Stays */}
+            <div className="lg:col-span-5 space-y-3.5 lg:border-l lg:border-[#EDE9E0] lg:pl-8">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                Trusted by Pune hotels &amp; stays
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+                {PARTNERS.map((p) => (
+                  <div
+                    key={p.name}
+                    title={p.name}
+                    className="h-11 rounded-xl bg-[#F7F8FA] border border-slate-200/70 px-3 flex items-center gap-2.5"
+                  >
+                    <div
+                      className={`w-6 h-6 rounded-md shrink-0 flex items-center justify-center overflow-hidden p-0.5 ${
+                        p.darkTile ? "bg-[#0099D8]" : "bg-white border border-slate-100"
+                      }`}
+                    >
+                      <img
+                        src={p.logo}
+                        alt={p.name}
+                        loading="eager"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <span className="text-xs font-semibold text-[#081B33] truncate">{p.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════════
+          5. LIVE PUNE OFFERS & STEAL DEALS
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <section className="py-14 sm:py-20 lg:py-24 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-              <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B2545] tracking-[-0.03em]">
-                  Offers &amp; live Pune deals
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+              <div className="space-y-1.5">
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em]">
+                  Offers &amp; steal deals.
                 </h2>
-                <p className="text-sm sm:text-base text-[#475569] mt-1">
-                  Tap any code to copy for checkout, or add live Steal Deals straight to your bag.
+                <p className="text-sm text-[#526071]">
+                  Tap any code to copy and apply at checkout.
                 </p>
               </div>
               <Link
                 to="/dashboard/offers"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:underline shrink-0"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A6FD8] hover:text-[#0859B0] transition-colors shrink-0"
               >
                 <span>All offers &amp; referrals</span>
                 <FaArrowRight size={11} />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {/* Perforated Voucher Ticket Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {coupons.slice(0, 3).map((c) => {
                 const code = String(c.code || c.id || "").toUpperCase();
+                const isCopied = copiedCode === code;
                 return (
                   <button
                     key={code}
                     type="button"
                     onClick={() => handleCopyCoupon(code, c.description)}
-                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#F8F7F4] border border-dashed border-[#CBD5E1] hover:border-[#0A6FD8] text-left transition-colors group"
+                    className="relative flex items-center justify-between gap-4 px-5 py-4 rounded-2xl bg-[#F7F8FA] border border-slate-200/80 hover:border-[#0A6FD8]/50 text-left transition-all group"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                        <FaTag size={13} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-display text-sm sm:text-base font-bold text-[#0B2545]">
-                          {c.label}
-                        </p>
-                        <p className="text-xs text-[#475569] truncate">
-                          Code <strong className="text-emerald-700">{code}</strong>
-                          {c.minOrder ? ` · Min ₹${c.minOrder}` : ""}
-                        </p>
-                      </div>
+                    <div className="min-w-0">
+                      <p className="font-display text-base sm:text-lg font-extrabold text-[#081B33]">
+                        {c.label}
+                      </p>
+                      <p className="text-xs text-[#526071] mt-0.5 truncate">
+                        Use{" "}
+                        <span className="font-mono font-semibold text-[#0A6FD8]">{code}</span>
+                        {c.minOrder ? ` · Min ₹${c.minOrder}` : ""}
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#E8E5DF] group-hover:border-[#0A6FD8]/40 text-[#0B2545] text-xs font-semibold shrink-0">
-                      <FaCopy size={10} /> Copy
-                    </span>
+                    <div className="pl-4 border-l border-dashed border-slate-300 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                          isCopied
+                            ? "bg-emerald-600 text-white"
+                            : "bg-white border border-slate-200 text-[#081B33] group-hover:bg-[#081B33] group-hover:text-white group-hover:border-[#081B33]"
+                        }`}
+                      >
+                        {isCopied ? <FaCheck size={10} /> : <FaCopy size={10} />}
+                        <span>{isCopied ? "Copied" : "Copy"}</span>
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -1265,36 +1352,39 @@ const LandingPage = () => {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          6. CUSTOMER REVIEWS & FAQ
+          6. CUSTOMER STORIES & COMMON QUESTIONS
          ═══════════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 sm:py-20 bg-[#F8F7F4] border-t border-[#E8E5DF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+      <section className="py-14 sm:py-20 lg:py-24 bg-[#F6F4EF] border-t border-[#E5E1D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
           <CustomerReviews />
-          <div className="bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-10 shadow-soft">
+          <div className="pt-12 sm:pt-16 border-t border-[#E5E1D8]">
             <FAQ />
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          7. CLOSING WEB + MOBILE APP BANNER (Official Badges + QR + Clean Coded Preview)
+          7. LIGHT ALPINE APP & PICKUP BAND (Clean Contrast Above Dark Footer)
          ═══════════════════════════════════════════════════════════════════════ */}
       <section className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-[#0B2545] text-white p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center overflow-hidden shadow-editorial">
+          <div className="rounded-[2rem] bg-[#EDF5FD] border border-[#D4E6FA] text-[#081B33] p-7 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center overflow-hidden">
             <div className="lg:col-span-7 space-y-5">
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] leading-tight">
-                Ready to take laundry off your to-do list?
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#0A6FD8] text-xs font-semibold border border-[#D4E6FA]">
+                iOS · Android · Web
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
+                Ready to cross laundry off your week?
               </h2>
-              <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
-                Schedule your pickup online in 60 seconds, or get the Andes app for iOS and Android to track riders, view live OTPs, and reorder in one tap.
+              <p className="text-[#475569] text-sm sm:text-base max-w-lg leading-relaxed">
+                Book online in 60 seconds, or grab the Andes app to track riders live, view 6-digit OTPs, and reorder in one tap.
               </p>
 
-              {/* Primary CTA + Official Store Badges (consistent h-11 / 44px height) */}
+              {/* Primary CTA + Official Store Badges */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   to="/services"
-                  className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#0A6FD8] hover:bg-[#1E8FF0] text-white font-semibold text-sm transition-colors shadow-sm"
+                  className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm transition-colors shadow-sm"
                 >
                   <span>Schedule a pickup</span>
                   <FaArrowRight size={11} />
@@ -1304,7 +1394,7 @@ const LandingPage = () => {
                   href="https://apps.apple.com/in/app/andes/id6747010488"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black hover:bg-slate-900 border border-white/20 text-white transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={appStoreIcon} alt="" className="w-6 h-6 rounded-md shrink-0" />
                   <span className="flex flex-col text-left leading-none">
@@ -1317,98 +1407,97 @@ const LandingPage = () => {
                   href="https://play.google.com/store/apps/details?id=com.andes.laundry"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black hover:bg-slate-900 border border-white/20 text-white transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-[#081B33] hover:bg-black text-white transition-all hover:-translate-y-0.5"
                 >
                   <img src={playStoreIcon} alt="" className="w-6 h-6 shrink-0" />
                   <span className="flex flex-col text-left leading-none">
-                    <span className="text-[9px] text-slate-300 font-medium uppercase">Get it on</span>
-                    <span className="text-[13px] font-bold tracking-tight mt-0.5">Google Play</span>
+                    <span className="text-[9px] text-slate-300 font-medium uppercase">
+                      Get it on
+                    </span>
+                    <span className="text-[13px] font-bold tracking-tight mt-0.5">
+                      Google Play
+                    </span>
                   </span>
                 </a>
               </div>
 
-              {/* Desktop Scannable QR Code */}
+              {/* Desktop Scannable QR */}
               <div className="hidden lg:inline-flex items-center gap-3.5 pt-2">
-                <div className="p-1.5 rounded-xl bg-white shadow-sm shrink-0">
+                <div className="p-1.5 rounded-xl bg-white border border-[#D4E6FA] shrink-0 shadow-xs">
                   <img
                     src={appQr}
                     alt="QR code to download the Andes mobile app"
-                    className="w-16 h-16 rounded-lg object-contain"
+                    className="w-14 h-14 rounded-lg object-contain"
                   />
                 </div>
-                <div className="text-xs text-slate-300 leading-snug">
-                  <p className="font-semibold text-white">Scan to get the app</p>
-                  <p className="text-slate-400 mt-0.5">Point your phone camera for iOS &amp; Android</p>
+                <div className="text-xs text-[#475569] leading-snug">
+                  <p className="font-bold text-[#081B33]">Scan for iOS &amp; Android</p>
+                  <p className="mt-0.5">Synced with your andes.co.in account</p>
                 </div>
               </div>
             </div>
 
-            {/* Clean Coded Minimal App Preview Card (swap with a fresh real screenshot later if desired) */}
+            {/* Crisp Floating Live Order Card */}
             <div className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="w-full max-w-[300px] rounded-[2rem] bg-[#061529] p-2.5 border border-white/15 shadow-2xl">
-                <div className="rounded-[1.5rem] bg-[#F8F7F4] text-[#0B2545] p-4 space-y-3.5">
-                  {/* Minimal App Header */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
-                        Andes · Pune
-                      </p>
-                      <p className="font-display text-sm font-extrabold text-[#0B2545]">
-                        Doorstep Care
-                      </p>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                      Live
-                    </span>
-                  </div>
-
-                  {/* Active Pickup Card */}
-                  <div className="rounded-xl bg-[#0B2545] text-white p-3 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] text-slate-300">
-                      <span className="font-semibold text-[#7CC4FF]">24h Standard</span>
-                      <span>Free Pickup</span>
-                    </div>
-                    <p className="font-display text-xs font-bold">
-                      Next slot: {nextPickupSummary}
+              <div className="w-full max-w-[330px] rounded-3xl bg-white text-[#081B33] p-5 border border-[#D4E6FA] shadow-[0_24px_60px_-20px_rgba(10,111,216,0.2)] space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748B]">
+                      Andes · Pune
+                    </p>
+                    <p className="font-display text-base font-bold text-[#081B33] mt-0.5">
+                      Live Doorstep Care
                     </p>
                   </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-mono font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    ACTIVE
+                  </span>
+                </div>
 
-                  {/* Live Pune Rates List */}
-                  <div className="rounded-xl bg-white border border-[#E8E5DF] divide-y divide-[#F1EFEA] text-xs">
-                    <div className="px-3 py-2 flex items-center justify-between">
-                      <span className="font-medium text-[#475569]">Wash &amp; Fold</span>
-                      <span className="font-bold text-[#0B2545] tabular-nums">₹{washFoldRate}/kg</span>
-                    </div>
-                    <div className="px-3 py-2 flex items-center justify-between">
-                      <span className="font-medium text-[#475569]">Wash &amp; Iron</span>
-                      <span className="font-bold text-[#0B2545] tabular-nums">₹{washIronRate}/kg</span>
-                    </div>
-                    <div className="px-3 py-2 flex items-center justify-between">
-                      <span className="font-medium text-[#475569]">Dry Cleaning</span>
-                      <span className="font-bold text-[#0B2545] tabular-nums">₹{dryCleanRate}+</span>
-                    </div>
+                <div className="rounded-2xl bg-[#F4F8FD] p-3.5 space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-mono text-[#0A6FD8] font-semibold">24H STANDARD</span>
+                    <span className="text-[#526071]">Free pickup</span>
                   </div>
+                  <p className="font-display text-xs font-bold text-[#081B33]">
+                    Next slot: {nextPickupSummary}
+                  </p>
+                </div>
 
-                  {/* Live Order Tracker Pill */}
-                  <div className="rounded-xl bg-white border border-[#E8E5DF] px-3 py-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-semibold">
-                      <span className="text-[#0A6FD8]">Live order tracker</span>
-                      <span className="text-emerald-700">OTP verified</span>
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] font-semibold text-[#0B2545]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Picked up
-                      </span>
-                      <span className="text-slate-300">&rarr;</span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]" />
-                        Washing
-                      </span>
-                      <span className="text-slate-300">&rarr;</span>
-                      <span className="text-slate-400">Out for delivery</span>
-                    </div>
+                <div className="divide-y divide-slate-100 text-xs">
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-[#526071]">Wash &amp; Fold</span>
+                    <span className="font-bold text-[#081B33] tabular-nums">
+                      ₹{washFoldRate}/kg
+                    </span>
                   </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-[#526071]">Wash &amp; Iron</span>
+                    <span className="font-bold text-[#081B33] tabular-nums">
+                      ₹{washIronRate}/kg
+                    </span>
+                  </div>
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-[#526071]">Dry Cleaning</span>
+                    <span className="font-bold text-[#081B33] tabular-nums">
+                      ₹{dryCleanRate}+
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-medium text-[#526071]">
+                  <span className="inline-flex items-center gap-1.5 text-[#081B33] font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Picked up
+                  </span>
+                  <span className="text-slate-300">&rarr;</span>
+                  <span className="inline-flex items-center gap-1.5 text-[#0A6FD8] font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8]" />
+                    RO Wash
+                  </span>
+                  <span className="text-slate-300">&rarr;</span>
+                  <span>OTP Drop</span>
                 </div>
               </div>
             </div>

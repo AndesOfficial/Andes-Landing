@@ -10,14 +10,20 @@
   }
 
   body {
-    @apply font-sans bg-[#F8FAFC] text-[#0F172A] antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply font-sans bg-[#F7F5F0] text-[#081B33] antialiased;
+    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .font-serif-accent {
+    font-family: 'Instrument Serif', Georgia, serif;
+    letter-spacing: -0.01em;
+    font-weight: 400;
   }
 }
 
