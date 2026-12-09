@@ -1,174 +1,181 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
-import { FaMinus, FaPlus, FaTshirt, FaBolt } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
 
-const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
-  const { cart, cartMode, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
-  const [isAdding, setIsAdding] = useState(false);
+const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo }) => {
+  const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
 
   const currentPrice = service.price;
   const originalPrice = service.original || currentPrice;
-  const discount = originalPrice && originalPrice > currentPrice
-    ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
-    : 0;
+  const discount =
+    originalPrice && originalPrice > currentPrice
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+      : 0;
 
-  const cartItem = cart.find(item => item.id === service.id);
+  const cartItem = cart.find((item) => item.id === service.id);
   const quantity = cartItem ? cartItem.quantity : 0;
+  const isInstant = serviceMode === 'instant';
 
   const handleAddToCart = () => {
-    setIsAdding(true);
-    if (window.fbq) window.fbq('track', 'AddToCart', { currency: 'INR', value: currentPrice });
+    if (window.fbq) {
+      window.fbq('track', 'AddToCart', { currency: 'INR', value: currentPrice });
+    }
 
     const result = addToCart(toCartItem(service), 1, serviceMode);
 
-    if (result && result.conflict) {
-      // Cart has items of a different mode — warn the user
+    if (result?.conflict) {
       const lockedLabel = result.currentMode === 'instant' ? 'Andes Instant' : 'Regular Service';
       toast.warn(
         ({ closeToast }) => (
-          <div>
-            <p className="font-bold text-sm mb-1">Cannot mix service types!</p>
-            <p className="text-xs text-slate-600 mb-3">
-              Your cart is locked to <strong>{lockedLabel}</strong>. Clear the cart to switch.
+          <div className="space-y-2">
+            <p className="font-semibold text-sm text-[#0B2545]">Switch service mode?</p>
+            <p className="text-xs text-slate-600">
+              Your cart currently has <strong>{lockedLabel}</strong> items. Clear it to add this item.
             </p>
             <button
-              onClick={() => { clearCart(); closeToast(); toast.success('Cart cleared! Add your new items.'); }}
-              className="w-full bg-red-500 text-white text-xs font-bold py-2 rounded-lg"
+              type="button"
+              onClick={() => {
+                clearCart();
+                closeToast();
+                toast.success('Cart cleared. You can now add items in the new mode.');
+              }}
+              className="w-full bg-brand text-white text-xs font-semibold py-2 rounded-lg"
             >
-              Clear Cart & Switch
+              Clear cart &amp; switch
             </button>
           </div>
         ),
-        {
-          position: 'bottom-center',
-          autoClose: 6000,
-          closeOnClick: false,
-          theme: 'light',
-          style: { borderRadius: '16px', padding: '12px' },
-        }
+        { autoClose: 6000, closeOnClick: false }
       );
-      setTimeout(() => setIsAdding(false), 300);
       return;
     }
 
-    toast.success(`${service.displayName} added!`, {
-      position: "bottom-center",
-      autoClose: 1000,
-      hideProgressBar: true,
-      closeOnClick: true,
-      theme: "dark",
-      style: { borderRadius: '100px', fontSize: '12px', fontWeight: 'bold', marginBottom: '80px' }
-    });
-    setTimeout(() => setIsAdding(false), 400);
+    toast.success(`${service.displayName} added to cart`, { autoClose: 1200 });
   };
 
-  const handleIncrement = () => updateQuantity(service.id, quantity + 1);
-  const handleDecrement = () => quantity > 1 ? updateQuantity(service.id, quantity - 1) : removeFromCart(service.id);
-
-  const isInstant = serviceMode === 'instant';
-
   return (
-    <div className="bg-white h-[110px] lg:h-auto rounded-xl shadow-sm border border-gray-100 flex flex-row lg:flex-col overflow-hidden hover:shadow-md transition-shadow duration-300 w-full relative">
-
-      {/* IMAGE AREA */}
-      <div className="w-[110px] min-w-[110px] h-[110px] lg:w-full lg:h-[180px] flex-shrink-0 relative bg-slate-50 border-r lg:border-r-0 lg:border-b border-gray-100 flex items-center justify-center">
+    <div
+      className={`group bg-[#F7F8FA] sm:bg-white rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5 ${
+        quantity > 0
+          ? 'border-[#0A6FD8]/50 bg-[#F4F9FF] ring-1 ring-[#0A6FD8]/15'
+          : 'border-slate-200/80 hover:border-[#0A6FD8]/35 hover:shadow-[0_8px_24px_rgba(8,27,51,0.06)]'
+      }`}
+    >
+      {/* Crisp Square Thumbnail */}
+      <div className="w-[72px] h-[72px] sm:w-20 sm:h-20 shrink-0 rounded-xl relative bg-white border border-slate-100 flex items-center justify-center overflow-hidden">
         {service.image ? (
           <img
             src={service.image}
             alt={service.displayName}
             loading="lazy"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <FaTshirt className="text-3xl text-gray-300" />
+          <FaTshirt className="text-xl text-slate-300" />
         )}
 
-        {/* Floating Badges */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
-          {discount > 0 && (
-            <span className="bg-brand text-white text-[9px] font-black px-2 py-1 rounded-lg shadow-lg uppercase tracking-tight">
-              {discount}% OFF
-            </span>
-          )}
-          {isInstant ? (
-            <span className="bg-gradient-to-r from-amber-400 to-orange-400 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md shadow-sm uppercase tracking-wide flex items-center gap-0.5">
-              <FaBolt size={7} /> Instant
-            </span>
-          ) : service.badge && (
-            <span className="bg-yellow-400 text-slate-900 text-[8px] font-black px-1.5 py-0.5 rounded-md shadow-sm uppercase tracking-wide">
-              {service.badge}
-            </span>
-          )}
-        </div>
+        {discount > 0 && (
+          <span className="absolute top-1 left-1 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">
+            -{discount}%
+          </span>
+        )}
       </div>
 
-      {/* CONTENT AREA */}
-      <div className="p-2.5 lg:p-3 flex flex-col h-full flex-grow w-full">
-        <h3 className="text-sm lg:text-[15px] font-bold text-gray-800 leading-tight line-clamp-2">
-          {service.displayName}
-        </h3>
-
-        <div className="mt-auto pt-2 flex items-end justify-between gap-1 w-full">
-          {/* Price Block */}
-          <div className="flex flex-col leading-none">
-            <div className="flex items-baseline gap-0.5">
-              <span className={`font-black text-base lg:text-lg tracking-tight ${isInstant ? 'text-orange-500' : 'text-gray-900'}`}>
-                ₹{currentPrice}
-              </span>
-              <span className="text-gray-400 text-[10px] lg:text-xs font-medium">
-                /{service.unit}
-              </span>
+      {/* Content + Price + Action */}
+      <div className="flex-1 min-w-0 flex flex-col justify-between gap-1.5 sm:gap-2">
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-display font-bold text-[14px] sm:text-[15px] text-[#081B33] leading-snug line-clamp-2">
+              {service.displayName}
+            </h3>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isInstant && (
+                <span className="bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <FaBolt size={8} /> 4h
+                </span>
+              )}
+              {onShowInfo && (
+                <button
+                  type="button"
+                  onClick={() => onShowInfo(service)}
+                  title="What to expect & what's not included"
+                  aria-label={`What's included in ${service.displayName}`}
+                  className="w-6 h-6 rounded-full bg-[#EDF5FD] hover:bg-[#0A6FD8] text-[#0A6FD8] hover:text-white flex items-center justify-center transition-colors shrink-0"
+                >
+                  <FaInfo size={9} />
+                </button>
+              )}
             </div>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-[#64748B] truncate">
+              {service.isSpecialKgService
+                ? 'Weighed at doorstep · min 1 kg'
+                : `Per ${service.unit}`}
+            </p>
+            {onShowInfo && (
+              <button
+                type="button"
+                onClick={() => onShowInfo(service)}
+                className="text-[11px] font-semibold text-[#0A6FD8] hover:underline shrink-0"
+              >
+                What&apos;s included
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-baseline gap-1 flex-wrap">
+            <span className="font-display font-extrabold text-[15px] sm:text-base text-[#081B33] tabular-nums">
+              ₹{currentPrice}
+            </span>
+            <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
             {originalPrice > currentPrice && (
-              <span className="text-[10px] text-gray-400 line-through mt-0.5">
+              <span className="text-[11px] text-slate-400 line-through tabular-nums">
                 ₹{originalPrice}
               </span>
             )}
           </div>
 
-          {/* Compact Action Buttons */}
-          <div className="flex-shrink-0">
-            {quantity > 0 ? (
-              <div className={`flex items-center rounded-lg border h-[32px] w-[76px] overflow-hidden ${
-                isInstant ? 'bg-orange-50 border-orange-200' : 'bg-brand/5 border-brand/20'
-              }`}>
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleDecrement(); }}
-                  className={`flex-1 h-full flex items-center justify-center active:opacity-70 transition-colors ${
-                    isInstant ? 'text-orange-500' : 'text-brand'
-                  }`}
-                >
-                  <FaMinus size={9} />
-                </button>
-                <span className={`font-bold text-xs w-5 text-center tabular-nums ${isInstant ? 'text-orange-500' : 'text-brand'}`}>
-                  {quantity}
-                </span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleIncrement(); }}
-                  className={`flex-1 h-full flex items-center justify-center active:opacity-70 transition-colors ${
-                    isInstant ? 'text-orange-500' : 'text-brand'
-                  }`}
-                >
-                  <FaPlus size={9} />
-                </button>
-              </div>
-            ) : (
+          {quantity > 0 ? (
+            <div className="inline-flex items-center rounded-full bg-[#081B33] text-white h-8 sm:h-9 px-1 shadow-xs">
               <button
-                id={`add-service-${service.id}`}
-                onClick={(e) => { e.stopPropagation(); handleAddToCart(); }}
-                disabled={isAdding}
-                className={`h-[32px] px-4 rounded-lg text-[11px] lg:text-xs font-bold transition-all active:scale-95 shadow-sm flex items-center justify-center ${
-                  isInstant
-                    ? 'bg-white border border-orange-400 text-orange-500 hover:bg-orange-400 hover:text-white'
-                    : 'bg-white border border-brand text-brand hover:bg-brand hover:text-white'
-                }`}
+                type="button"
+                aria-label="Decrease quantity"
+                onClick={() =>
+                  quantity > 1
+                    ? updateQuantity(service.id, quantity - 1)
+                    : removeFromCart(service.id)
+                }
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center hover:bg-white/15 transition-colors"
               >
-                {isAdding ? '✓' : 'ADD'}
+                <FaMinus size={9} />
               </button>
-            )}
-          </div>
+              <span className="w-6 text-center font-bold text-xs tabular-nums">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                onClick={() => updateQuantity(service.id, quantity + 1)}
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center hover:bg-white/15 transition-colors"
+              >
+                <FaPlus size={9} />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className="inline-flex items-center gap-1.5 px-3.5 h-8 sm:h-9 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white font-semibold text-xs transition-colors active:scale-[0.97]"
+            >
+              <FaPlus size={9} />
+              <span>Add</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

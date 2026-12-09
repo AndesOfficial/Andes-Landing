@@ -1,60 +1,40 @@
 import React from 'react';
 
-/**
- * ServiceFilters Component
- * 
- * Provides category selection with two distinct layouts:
- * - 'horizontal' (Mobile): A scrollable row of tactile pills.
- * - 'vertical' (Desktop): A sticky sidebar list.
- */
 const ServiceFilters = ({
   mainCategories = [],
   selectedMain,
   onMainChange,
-  layout = 'horizontal',
+  counts = {},
 }) => {
-
-
-  // 1. Desktop Sidebar Layout
-  if (layout === 'vertical') {
-    return (
-      <div className="bg-white/70 backdrop-blur-lg rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 p-6 sticky top-28">
-        <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6">Categories</h3>
-        <div className="flex flex-col gap-2">
-          {mainCategories.map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => onMainChange(cat.key)}
-              className={`px-5 py-4 rounded-2xl text-sm font-bold transition-all duration-300 flex items-center w-full text-left group ${selectedMain === cat.key
-                ? 'bg-[#0089FF] text-white shadow-lg shadow-blue-500/20 translate-x-2'
-                : 'bg-transparent text-slate-600 hover:bg-white hover:shadow-sm hover:translate-x-1'
-                }`}
-            >
-              <span>{cat.name}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // 2. Mobile Pill Row Layout
   return (
-    <div className="w-full">
-      <div className="flex overflow-x-auto gap-2 pb-2 no-scrollbar scroll-smooth px-1">
-        {mainCategories.map(cat => (
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+      {mainCategories.map((cat) => {
+        const active = selectedMain === cat.key;
+        const count = counts[cat.key];
+        return (
           <button
             key={cat.id}
+            type="button"
             onClick={() => onMainChange(cat.key)}
-            className={`flex-shrink-0 flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black transition-all duration-300 border ${selectedMain === cat.key
-              ? 'bg-[#0089FF] text-white border-[#0089FF] shadow-md scale-105 active:scale-95'
-              : 'bg-white text-slate-600 border-slate-100 hover:bg-slate-50'
-              }`}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+              active
+                ? 'bg-[#081B33] text-white shadow-xs'
+                : 'bg-[#F6F4EF] text-[#526071] border border-[#E5E1D8] hover:border-[#081B33]/30 hover:text-[#081B33]'
+            }`}
           >
-            <span className="uppercase tracking-tight">{cat.name}</span>
+            <span>{cat.name}</span>
+            {typeof count === 'number' && count > 0 && (
+              <span
+                className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {count}
+              </span>
+            )}
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 };

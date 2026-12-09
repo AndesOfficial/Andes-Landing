@@ -2,21 +2,39 @@
 export default {
   content: [
     "./index.html",
-    "./src/**/*.{js,jsx,ts,tsx}", // Include all JS, JSX, TS, TSX files in src folder
+    "./src/**/*.{js,jsx,ts,tsx}",
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"DM Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', '"DM Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
         brand: {
-          DEFAULT: '#0890f1',
-          dark: '#0673c1',
-          light: '#e6f4fe',
-          blue: '#0890f1',
+          DEFAULT: '#0A6FD8',
+          bright: '#1E8FF0',
+          dark: '#0859B0',
+          light: '#E6F2FF',
+          sky: '#EEF8FF',
+          navy: '#081B33',
+          blue: '#0A6FD8',
+        },
+        editorial: {
+          surface: '#F7F5F0',
+          paper: '#FDFCFA',
+          border: '#E5E1D8',
+          ink: '#081B33',
+          muted: '#526071',
         },
       },
       boxShadow: {
-        'brand-soft': '0 10px 15px -3px rgba(8, 144, 241, 0.1)',
-        'soft': '0 2px 10px -4px rgba(0,0,0,0.05)',
+        'brand-soft': '0 10px 25px -5px rgba(10, 111, 216, 0.22)',
+        'soft': '0 1px 3px rgba(11, 37, 69, 0.04), 0 6px 20px -6px rgba(11, 37, 69, 0.07)',
+        'card': '0 2px 6px rgba(11, 37, 69, 0.04), 0 12px 28px -10px rgba(11, 37, 69, 0.09)',
+        'editorial': '0 18px 48px -16px rgba(11, 37, 69, 0.12)',
       },
       animation: {
         shine: "shine 1s forwards",
@@ -29,4 +47,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

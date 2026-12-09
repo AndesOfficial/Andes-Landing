@@ -1,197 +1,247 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaTshirt, FaMinus, FaPlus, FaTrash, FaExclamationCircle, FaShoppingCart, FaChevronRight } from 'react-icons/fa';
+import {
+  FaTshirt,
+  FaMinus,
+  FaPlus,
+  FaTrash,
+  FaExclamationCircle,
+  FaShoppingBag,
+  FaArrowRight,
+  FaBolt,
+} from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useServiceCatalog, toCartItem } from '../../utils/serviceCatalog';
+import ConfirmModal from '../common/ConfirmModal';
 
-/**
- * CartReviewStep Component
- * First step of checkout: View items, adjust quantities, or add more.
- */
 const CartReviewStep = ({
-    cart,
-    updateQuantity,
-    removeFromCart,
-    clearCart,
-    totalPrice,
-    isBelowMOV,
-    minOrderValue,
-    onNext,
-    addToCart
+  cart,
+  cartMode,
+  updateQuantity,
+  removeFromCart,
+  clearCart,
+  totalPrice,
+  isBelowMOV,
+  minOrderValue,
+  onNext,
+  addToCart,
 }) => {
-    const { services } = useServiceCatalog();
-    const quickServices = services
-        .filter((s) => s.mainCategory === 'general' && !s.instantOnly)
-        .slice(0, 4);
+  const { services } = useServiceCatalog();
+  const [confirmClear, setConfirmClear] = useState(false);
 
-    const handleIncrement = (item) => updateQuantity(item.id, item.quantity + 1);
-    const handleDecrement = (item) => {
-        if (item.quantity > 1) {
-            updateQuantity(item.id, item.quantity - 1);
-        } else {
-            removeFromCart(item.id);
-        }
-    };
+  const quickServices = services
+    .filter((s) => s.mainCategory === 'general' && !s.instantOnly)
+    .slice(0, 4);
 
-    if (cart.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center text-center py-12">
-                <div className="bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/50 p-8 sm:p-12 max-w-2xl w-full border border-slate-100">
-                    <div className="mb-6 bg-brand/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto text-brand">
-                        <FaShoppingCart className="text-3xl" />
-                    </div>
-                    <h2 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">Your cart is empty</h2>
-                    <p className="text-slate-400 font-bold mb-8 text-sm uppercase tracking-widest">Add some magic to your laundry</p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 text-left">
-                        {quickServices.map((service) => (
-                            <div
-                                key={service.id}
-                                className="p-4 bg-slate-50 border border-transparent rounded-2xl hover:border-brand/20 hover:bg-white hover:shadow-lg transition-all cursor-pointer group flex items-center gap-4 active:scale-95"
-                                onClick={() => {
-                                    if (window.fbq) window.fbq('track', 'AddToCart', { currency: 'INR', value: service.price });
-                                    addToCart(toCartItem(service), 1, 'regular');
-                                    toast.success(`${service.displayName} added!`);
-                                }}
-                            >
-                                <div className="p-3 bg-white rounded-xl text-brand group-hover:bg-brand group-hover:text-white shadow-sm transition-colors text-xl">
-                                    <FaTshirt />
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-slate-800 text-sm">{service.displayName}</h4>
-                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">₹{service.price}/{service.unit}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <Link
-                        to="/services"
-                        className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl font-black text-white bg-brand hover:bg-brand-dark transition-all shadow-xl shadow-brand/20 hover:-translate-y-1"
-                    >
-                        Browse All Services
-                        <FaChevronRight size={12} />
-                    </Link>
-                </div>
-            </div>
-        );
-    }
-
+  if (cart.length === 0) {
     return (
-        <div className="pb-32 lg:pb-0"> {/* Added padding for fixed footer on mobile */}
-            {/* MOV Notification */}
-            {isBelowMOV && (
-                <div className="bg-red-50 border border-red-100 p-4 rounded-2xl mb-8 flex items-start shadow-sm shadow-red-500/5 transition-all animate-pulse">
-                    <div className="bg-red-500 p-2 rounded-lg mr-3 text-white shadow-lg">
-                        <FaExclamationCircle className="text-lg" />
-                    </div>
-                    <div className="flex-grow">
-                        <h3 className="font-black text-red-900 text-sm uppercase tracking-tight">Minimum Order Value</h3>
-                        <p className="text-xs text-red-700 font-medium">Add ₹{(minOrderValue - totalPrice).toFixed(0)} more to proceed</p>
-                    </div>
-                    <Link to="/services" className="text-red-700 font-black text-[10px] uppercase tracking-widest border-b-2 border-red-200">Shop more</Link>
-                </div>
-            )}
-
-            <div className="space-y-4">
-                {/* CART ITEMS LIST */}
-                <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden divide-y divide-slate-50">
-                    <div className="p-4 border-b border-slate-50 flex items-center justify-between">
-                        <h2 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                            Items in Cart
-                            <span className="text-xs bg-slate-100 px-2.5 py-1 rounded-lg text-slate-400 font-black">{cart.length}</span>
-                        </h2>
-                        <button
-                            onClick={() => { if (window.confirm('Clear all items from your cart?')) clearCart(); }}
-                            className="h-11 px-4 text-[11px] font-black uppercase tracking-widest text-slate-400 hover:text-red-500 transition-colors flex items-center justify-center rounded-xl hover:bg-red-50"
-                        >
-                            Empty Cart
-                        </button>
-                    </div>
-
-                    <div className="p-2 sm:p-4 space-y-2">
-                        {cart.map((item) => (
-                            <div key={item.id} className="flex items-center gap-4 p-3 rounded-2xl bg-slate-50/50 hover:bg-slate-50 transition-colors group">
-                                {/* Side-by-Side Image */}
-                                <div className="w-16 h-16 rounded-xl overflow-hidden bg-white border border-slate-100 flex-shrink-0 shadow-sm relative">
-                                    {item.image ? (
-                                        <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                                    ) : (
-                                        <div className="h-full w-full flex items-center justify-center text-slate-200 bg-slate-50">
-                                            <FaTshirt size={24} />
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="flex-grow min-w-0">
-                                    <h3 className="font-extrabold text-slate-800 text-sm truncate">{item.name}</h3>
-                                    <p className="text-xs font-bold text-slate-400">₹{item.price}/{item.unit}</p>
-                                </div>
-
-                                {/* Modern Side-by-Side Quantity Controller */}
-                                <div className="flex items-center bg-white rounded-xl border border-slate-200 p-1 shadow-sm">
-                                    <button
-                                        onClick={() => handleDecrement(item)}
-                                        className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-brand transition-colors active:scale-90"
-                                    >
-                                        <FaMinus size={10} />
-                                    </button>
-                                    <span className="w-6 text-center font-black text-slate-800 text-xs tabular-nums">{item.quantity}</span>
-                                    <button
-                                        onClick={() => handleIncrement(item)}
-                                        className="w-8 h-8 flex items-center justify-center text-brand active:scale-90"
-                                    >
-                                        <FaPlus size={10} />
-                                    </button>
-                                </div>
-
-                                {/* Item Total & Remove */}
-                                <div className="hidden sm:flex flex-col items-end min-w-[60px] ml-2">
-                                    <span className="font-black text-slate-800 text-sm">₹{(item.price * item.quantity).toFixed(0)}</span>
-                                </div>
-                                <button onClick={() => removeFromCart(item.id)} className="text-slate-200 hover:text-red-500 transition-colors p-2">
-                                    <FaTrash size={12} />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Upsell helper */}
-                <div className="bg-blue-50/50 border border-blue-100 rounded-3xl p-5 flex items-center justify-between group">
-                    <div>
-                        <span className="text-sm font-black text-blue-900 block tracking-tight">Missed something?</span>
-                        <p className="text-xs text-blue-700/60 font-medium">Add more items for faster service</p>
-                    </div>
-                    <Link to="/services" className="bg-white border-2 border-blue-200 text-brand px-6 py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:border-brand hover:shadow-lg transition-all active:scale-95">
-                        Add Items
-                    </Link>
-                </div>
-            </div>
-
-            {/* FIXED BOTTOM CTA FOR MOBILE, CENTERED FOR DESKTOP */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-4 flex items-center justify-center z-50 lg:relative lg:bg-transparent lg:border-0 lg:px-0 lg:py-12 lg:z-10">
-                <div className="w-full max-w-3xl flex items-center justify-between gap-6">
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] leading-none mb-1">Total Bill</span>
-                        <span className="text-2xl font-black text-slate-900 leading-none">₹{totalPrice.toFixed(0)}</span>
-                    </div>
-
-                    <button
-                        onClick={onNext}
-                        disabled={isBelowMOV}
-                        className={`group px-10 py-4 rounded-2xl font-black text-white shadow-2xl transition-all flex items-center gap-3 shrink-0 active:scale-95 min-h-[56px] ${isBelowMOV
-                            ? 'bg-slate-300 cursor-not-allowed shadow-none'
-                            : 'bg-brand hover:bg-brand-dark shadow-brand/20 hover:-translate-y-0.5'
-                            }`}
-                    >
-                        Proceed
-                        <FaChevronRight className={`text-xs transition-transform group-hover:translate-x-1 ${isBelowMOV ? 'opacity-0' : 'opacity-100'}`} />
-                    </button>
-                </div>
-            </div>
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 sm:p-10 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-brand-light text-brand flex items-center justify-center mx-auto mb-4">
+          <FaShoppingBag size={24} />
         </div>
+        <h2 className="font-display text-2xl font-bold text-[#0F172A]">Your cart is empty</h2>
+        <p className="text-sm text-[#475569] mt-1 mb-8">
+          Quick-add a popular laundry service or browse our full Pune rate card.
+        </p>
+
+        {quickServices.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8 text-left">
+            {quickServices.map((service) => (
+              <button
+                key={service.id}
+                type="button"
+                onClick={() => {
+                  if (window.fbq) {
+                    window.fbq('track', 'AddToCart', { currency: 'INR', value: service.price });
+                  }
+                  addToCart(toCartItem(service), 1, 'regular');
+                  toast.success(`${service.displayName} added to cart`);
+                }}
+                className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-brand/40 hover:bg-white transition-all flex items-center justify-between gap-3 text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-brand flex items-center justify-center shrink-0">
+                    <FaTshirt />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#0F172A] truncate">
+                      {service.displayName}
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      ₹{service.price}/{service.unit}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-brand shrink-0">+ Add</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <Link to="/services" className="btn-primary px-6 py-3">
+          <span>Browse all services</span>
+          <FaArrowRight size={12} />
+        </Link>
+      </div>
     );
+  }
+
+  return (
+    <div className="space-y-5 pb-28 lg:pb-0">
+      {isBelowMOV && (
+        <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <FaExclamationCircle className="text-amber-600 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-amber-950">
+                Minimum order value is ₹{minOrderValue}
+              </p>
+              <p className="text-xs text-amber-800 mt-0.5">
+                Add ₹{(minOrderValue - totalPrice).toFixed(0)} more to schedule a pickup.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/services"
+            className="text-xs font-semibold text-brand hover:underline shrink-0"
+          >
+            Add items
+          </Link>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-lg font-bold text-[#0F172A]">Items in cart</h2>
+            <span className="text-xs font-semibold bg-slate-100 text-[#475569] px-2.5 py-0.5 rounded-full">
+              {cart.length}
+            </span>
+            {cartMode === 'instant' && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                <FaBolt size={10} /> 4h Instant
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfirmClear(true)}
+            className="text-xs font-semibold text-[#475569] hover:text-red-600 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-red-50"
+          >
+            Clear cart
+          </button>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {cart.map((item) => (
+            <div key={item.id} className="p-4 sm:px-5 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0 flex items-center justify-center">
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.displayName || item.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <FaTshirt className="text-slate-300 text-xl" />
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-sm text-[#0F172A] truncate">
+                  {item.displayName || item.name}
+                </h3>
+                <p className="text-xs text-[#475569] mt-0.5">
+                  ₹{item.price}/{item.unit}
+                </p>
+              </div>
+
+              <div className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] h-9">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() =>
+                    item.quantity > 1
+                      ? updateQuantity(item.id, item.quantity - 1)
+                      : removeFromCart(item.id)
+                  }
+                  className="w-8 h-full flex items-center justify-center text-[#475569] hover:text-brand"
+                >
+                  <FaMinus size={10} />
+                </button>
+                <span className="w-7 text-center text-xs font-bold text-[#0F172A] tabular-nums">
+                  {item.quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                  className="w-8 h-full flex items-center justify-center text-brand"
+                >
+                  <FaPlus size={10} />
+                </button>
+              </div>
+
+              <div className="text-right min-w-[64px]">
+                <p className="font-bold text-sm text-[#0F172A]">
+                  ₹{(item.price * item.quantity).toFixed(0)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => removeFromCart(item.id)}
+                  className="text-xs text-slate-400 hover:text-red-600 mt-0.5 inline-flex items-center gap-1"
+                >
+                  <FaTrash size={10} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-between">
+          <Link to="/services" className="text-xs font-semibold text-brand hover:underline">
+            + Add more services
+          </Link>
+          <p className="text-sm font-bold text-[#0F172A]">
+            Subtotal: ₹{totalPrice.toFixed(0)}
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className="fixed bottom-0 inset-x-0 lg:static bg-white lg:bg-transparent border-t lg:border-0 border-[#E2E8F0] p-4 lg:p-0 z-40">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
+          <div className="lg:hidden">
+            <p className="text-xs text-[#475569]">Item subtotal</p>
+            <p className="font-display text-lg font-bold text-[#0F172A]">
+              ₹{totalPrice.toFixed(0)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={isBelowMOV}
+            className="btn-primary flex-1 lg:w-full py-3.5 text-base"
+          >
+            <span>Continue to pickup & payment</span>
+            <FaArrowRight size={13} />
+          </button>
+        </div>
+      </div>
+
+      <ConfirmModal
+        open={confirmClear}
+        title="Clear your cart?"
+        description="All selected items will be removed from your cart."
+        confirmLabel="Clear cart"
+        onConfirm={() => {
+          clearCart();
+          setConfirmClear(false);
+        }}
+        onCancel={() => setConfirmClear(false)}
+      />
+    </div>
+  );
 };
 
 export default CartReviewStep;

@@ -1,134 +1,253 @@
 import { Link } from "react-router-dom";
-import { FaInstagram, FaLinkedin, FaWhatsapp, FaEnvelope, FaPaperPlane, FaMapMarkerAlt, FaPhone, FaGooglePlay, FaApple, FaHeart } from "react-icons/fa";
-import { toast } from 'react-toastify';
-// import appQr from "../assets/appqr.jpeg"; // You can comment this out or keep it if you want to add it back later
+import {
+  FaInstagram,
+  FaLinkedin,
+  FaWhatsapp,
+  FaFacebookF,
+  FaEnvelope,
+  FaPaperPlane,
+  FaMapMarkerAlt,
+  FaPhone,
+  FaHeart,
+} from "react-icons/fa";
+import { toast } from "react-toastify";
+import appStoreIcon from "../assets/appstoreicon.svg";
+import playStoreIcon from "../assets/playstoreicon.svg";
+import logoIcon from "../assets/logo.jpg";
 
 const MyFooter = () => {
-
   const handleSubscribe = (e) => {
     e.preventDefault();
     toast.success("Thanks for subscribing!");
+    e.target.reset();
   };
 
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-[#0A1321] text-slate-400 font-sans border-t border-slate-800/60">
-
-      {/* ─── MAIN FOOTER CONTENT ─── */}
-      <div className="container mx-auto px-6 md:px-12 py-10 md:py-12">
-
-        {/* Responsive Grid: 1 col on mobile, 2 on tablet, 4 on desktop */}
+    <footer className="bg-[#081A31] text-slate-300 font-sans border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
+          {/* Column 1: Brand & Pune Contact */}
+          <div className="lg:col-span-4 space-y-5">
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <img
+                src={logoIcon}
+                alt="Andes Laundry"
+                className="h-9 w-9 rounded-xl object-contain bg-white p-0.5"
+              />
+              <span className="font-display text-2xl font-extrabold text-white tracking-[-0.03em]">
+                Andes
+              </span>
+            </Link>
 
-          {/* ── COLUMN 1: Brand & Contact (Takes up more space) ── */}
-          <div className="lg:col-span-4">
-            <Link to="/" className="text-2xl font-bold text-white tracking-tight mb-4 inline-block">Andes.</Link>
-            <p className="text-sm leading-relaxed mb-6 max-w-sm">
-              Premium laundry and dry cleaning delivered to your doorstep. We give you back your free time.
+            <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
+              Doorstep laundry, steam press, and dry cleaning across Pune—collected on time, washed separately, and returned ready to wear.
             </p>
 
-            {/* Contact Info */}
-            <ul className="space-y-3 mb-6">
+            <ul className="space-y-2.5 text-sm text-slate-300">
               <li className="flex items-start gap-3">
-                <FaMapMarkerAlt className="text-slate-500 mt-1 flex-shrink-0" />
-                <span className="text-sm">Survey No 124, Paud Rd, Kothrud, Pune 411038</span>
+                <FaMapMarkerAlt className="text-slate-500 mt-1 shrink-0" />
+                <span>
+                  Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604
+                </span>
               </li>
               <li className="flex items-center gap-3">
-                <FaPhone className="text-slate-500 flex-shrink-0" />
-                <a href="tel:+918626076578" className="text-sm hover:text-brand transition-colors">+91 86260 76578</a>
+                <FaPhone className="text-slate-500 shrink-0" />
+                <a href="tel:+918626076578" className="hover:text-white transition-colors">
+                  +91 86260 76578
+                </a>
               </li>
               <li className="flex items-center gap-3">
-                <FaEnvelope className="text-slate-500 flex-shrink-0" />
-                <a href="mailto:care@andes.co.in" className="text-sm hover:text-brand transition-colors">care@andes.co.in</a>
+                <FaEnvelope className="text-slate-500 shrink-0" />
+                <a href="mailto:care@andes.co.in" className="hover:text-white transition-colors">
+                  care@andes.co.in
+                </a>
               </li>
             </ul>
 
-            {/* Socials */}
-            <div className="flex space-x-3">
-              <a href="https://www.instagram.com/andes.now/" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all">
+            <div className="flex items-center gap-2.5 pt-1 flex-wrap">
+              <a
+                href="https://www.instagram.com/andes.now/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on Instagram"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
                 <FaInstagram size={14} />
               </a>
-              <a href="https://www.linkedin.com/company/andesnow/" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all">
+              <a
+                href="https://www.linkedin.com/company/andesnow/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on LinkedIn"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
                 <FaLinkedin size={14} />
               </a>
-              <a href="https://wa.me/918626076578" target="_blank" rel="noopener noreferrer" className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:bg-brand hover:text-white transition-all">
+              <a
+                href="https://x.com/just_andes"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on X"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+              <a
+                href="https://www.facebook.com/people/Andes-Laundry/61589305306868/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on Facebook"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
+                <FaFacebookF size={13} />
+              </a>
+              <a
+                href="https://wa.me/918626076578"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Message Andes on WhatsApp"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-emerald-600 hover:text-white transition-colors"
+              >
                 <FaWhatsapp size={14} />
               </a>
             </div>
           </div>
 
-          {/* ── COLUMN 2: Company Links ── */}
+          {/* Mobile 2-Col Side-by-Side Links Wrapper (preserves lg:col-span-2 on desktop) */}
+          <div className="grid grid-cols-2 gap-6 sm:contents">
+          {/* Column 2: Company */}
           <div className="lg:col-span-2">
-            <h4 className="text-white font-semibold mb-5">Company</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link to="/about" className="hover:text-brand transition-colors">About us</Link></li>
-              <li><Link to="/working" className="hover:text-brand transition-colors">How it works</Link></li>
-              <li><Link to="/services" className="hover:text-brand transition-colors">Services & Pricing</Link></li>
-              <li><Link to="/contact" className="hover:text-brand transition-colors">Contact Us</Link></li>
-              <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSfz3SVf8P3Wknst4ySpVrTamafRS1FldXWoWv5CtP1oAMCGHA/viewform?usp=sharing" target="_blank" rel="noopener noreferrer" className="hover:text-brand transition-colors">Careers</a></li>
+            <h4 className="font-display text-white font-bold text-sm mb-4">Company</h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <Link to="/about" className="hover:text-white transition-colors">
+                  About us
+                </Link>
+              </li>
+              <li>
+                <Link to="/working" className="hover:text-white transition-colors">
+                  How it works
+                </Link>
+              </li>
+              <li>
+                <Link to="/services" className="hover:text-white transition-colors">
+                  Services &amp; pricing
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-white transition-colors">
+                  Contact us
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://docs.google.com/forms/d/e/1FAIpQLSfz3SVf8P3Wknst4ySpVrTamafRS1FldXWoWv5CtP1oAMCGHA/viewform?usp=sharing"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  Careers
+                </a>
+              </li>
             </ul>
           </div>
 
-          {/* ── COLUMN 3: Legal Links ── */}
+          {/* Column 3: Support & Legal */}
           <div className="lg:col-span-2">
-            <h4 className="text-white font-semibold mb-5">Support</h4>
-            <ul className="space-y-3 text-sm">
-              <li><Link to="/other" className="hover:text-brand transition-colors">Terms & Conditions</Link></li>
-              <li><Link to="/privacypolicy" className="hover:text-brand transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/other" className="hover:text-brand transition-colors">Damage Policy</Link></li>
-              <li><Link to="/andes-assured" className="hover:text-brand transition-colors">Andes Assured</Link></li>
+            <h4 className="font-display text-white font-bold text-sm mb-4">Support</h4>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <Link to="/andes-assured" className="hover:text-white transition-colors">
+                  Andes Assured
+                </Link>
+              </li>
+              <li>
+                <Link to="/download" className="hover:text-white transition-colors">
+                  Download app
+                </Link>
+              </li>
+              <li>
+                <Link to="/other" className="hover:text-white transition-colors">
+                  Terms &amp; damage policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacypolicy" className="hover:text-white transition-colors">
+                  Privacy policy
+                </Link>
+              </li>
             </ul>
           </div>
+          </div>
 
-          {/* ── COLUMN 4: Newsletter & Apps ── */}
-          <div className="lg:col-span-4">
-            <h4 className="text-white font-semibold mb-3">Stay Updated</h4>
-            <p className="text-sm mb-4">Subscribe for exclusive offers and laundry tips.</p>
+          {/* Column 4: Newsletter & Official App Store Badges */}
+          <div className="lg:col-span-4 space-y-6">
+            <div>
+              <h4 className="font-display text-white font-bold text-sm mb-2">Stay updated</h4>
+              <p className="text-sm text-slate-400 mb-3.5">
+                Occasional Pune offers and seasonal care tips.
+              </p>
+              <form className="flex" onSubmit={handleSubscribe}>
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="bg-white/[0.06] text-white px-4 py-2.5 rounded-l-xl w-full text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0A6FD8] border border-white/10 placeholder:text-slate-500"
+                  required
+                />
+                <button
+                  type="submit"
+                  aria-label="Subscribe"
+                  className="bg-[#0A6FD8] text-white px-4 py-2.5 rounded-r-xl hover:bg-[#0859B0] transition-colors shrink-0"
+                >
+                  <FaPaperPlane size={12} />
+                </button>
+              </form>
+            </div>
 
-            <form className="flex mb-2" onSubmit={handleSubscribe}>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="bg-slate-800/50 text-white px-4 py-2.5 rounded-l-lg w-full text-sm focus:outline-none focus:ring-1 focus:ring-brand border border-slate-700/50 placeholder:text-slate-500"
-                required
-              />
-              <button type="submit" className="bg-brand text-white px-5 py-2.5 rounded-r-lg hover:bg-brand-dark transition-colors flex-shrink-0">
-                <FaPaperPlane size={12} />
-              </button>
-            </form>
-            <p className="text-xs text-slate-500 mb-8">No spam. Unsubscribe anytime.</p>
-
-            {/* Compact App Buttons */}
-            <h4 className="text-white font-semibold mb-3 text-sm">Get the App</h4>
-            <div className="flex gap-3">
-              <a href="https://play.google.com/store/apps/details?id=com.andes.laundry" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 hover:border-brand/50 hover:text-white transition-all">
-                <FaGooglePlay size={14} />
-                <div className="flex flex-col text-left">
-                  <span className="text-[9px] leading-none uppercase text-slate-400">Get it on</span>
-                  <span className="text-xs font-semibold leading-tight">Google Play</span>
-                </div>
-              </a>
-              <a href="https://apps.apple.com/in/app/andes/id6747010488" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 hover:border-brand/50 hover:text-white transition-all">
-                <FaApple size={16} />
-                <div className="flex flex-col text-left">
-                  <span className="text-[9px] leading-none uppercase text-slate-400">Download on the</span>
-                  <span className="text-xs font-semibold leading-tight">App Store</span>
-                </div>
-              </a>
+            <div>
+              <h4 className="font-display text-white font-bold text-sm mb-3">Get the Andes app</h4>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="https://apps.apple.com/in/app/andes/id6747010488"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
+                >
+                  <img src={appStoreIcon} alt="" className="w-6 h-6 rounded-md shrink-0" />
+                  <span className="flex flex-col text-left leading-none">
+                    <span className="text-[9px] text-slate-300 font-medium">Download on the</span>
+                    <span className="text-[13px] font-bold tracking-tight mt-0.5">App Store</span>
+                  </span>
+                </a>
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.andes.laundry"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 h-11 px-3.5 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-white transition-all hover:-translate-y-0.5"
+                >
+                  <img src={playStoreIcon} alt="" className="w-6 h-6 shrink-0" />
+                  <span className="flex flex-col text-left leading-none">
+                    <span className="text-[9px] text-slate-300 font-medium uppercase">Get it on</span>
+                    <span className="text-[13px] font-bold tracking-tight mt-0.5">Google Play</span>
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* ─── BOTTOM BAR ─── */}
-      <div className="border-t border-slate-800/60 bg-[#070D18]">
-        <div className="container mx-auto px-6 md:px-12 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs">
-          <p>© {currentYear} Andes Laundry Inc. All rights reserved.</p>
-          <div className="flex gap-4">
-            <span className="text-slate-500">Made with <FaHeart className="inline text-red-500 text-[10px] mx-0.5" /> in Pune, India</span>
-          </div>
+      {/* Bottom Bar */}
+      <div className="border-t border-white/10 bg-[#051223]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
+          <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
+          <p>
+            Made with <FaHeart className="inline text-rose-500 text-[10px] mx-0.5" /> in Pune, India
+          </p>
         </div>
       </div>
     </footer>

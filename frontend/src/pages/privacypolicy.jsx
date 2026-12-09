@@ -1,6 +1,5 @@
 import { FaShieldAlt, FaUserCheck, FaEnvelope, FaLock, FaBell, FaSyncAlt, FaPhoneAlt } from "react-icons/fa";
 import { Helmet } from "react-helmet-async";
-import { motion } from "framer-motion";
 
 // Static data outside component to prevent per-render re-allocation
 const sections = [
@@ -86,7 +85,7 @@ const sections = [
         content: [
             "Email: care@andes.co.in",
             "Phone: +91 86260 76578",
-            "Address: Survey No 124, Paud Rd, Kothrud, Pune 411038"
+            "Registered Office: Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604"
         ]
     },
     {
@@ -101,19 +100,6 @@ const sections = [
     }
 ];
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.08, delayChildren: 0.3 }
-    }
-};
-
-const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 80, damping: 15 } }
-};
-
 const PrivacyPolicy = () => {
     return (
         <>
@@ -125,118 +111,91 @@ const PrivacyPolicy = () => {
                 />
             </Helmet>
 
-            <div className="min-h-screen bg-[#F8FAFC] pt-20 md:pt-24 font-sans text-slate-800">
-                {/* ─── HERO ─── */}
-                <div className="relative overflow-hidden bg-brand">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-                    <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#1e40af]/30 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4 pointer-events-none"></div>
+            <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">
+                {/* ─── DEEP INK EDITORIAL HERO ─── */}
+                <div className="relative overflow-hidden bg-[#07172C] pt-24 pb-12 sm:pt-32 sm:pb-16">
+                    <div
+                        className="pointer-events-none absolute -top-24 -right-24 w-[440px] h-[440px] rounded-full opacity-25 blur-3xl"
+                        style={{ background: "radial-gradient(circle, #0A6FD8 0%, transparent 70%)" }}
+                    />
 
-                    <div className="container mx-auto px-6 py-12 md:py-16 relative z-10 text-center text-white">
-                        <motion.div
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, ease: "easeOut" }}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-xs font-bold uppercase tracking-widest text-blue-50 mb-6"
-                        >
-                            <FaShieldAlt />
-                            Legal Documentation
-                        </motion.div>
-                        <motion.h1
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.6, delay: 0.1 }}
-                            className="text-4xl md:text-[3.5rem] font-black tracking-tight mb-4 text-white drop-shadow-sm"
-                        >
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center text-white">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-xs font-semibold text-white/90 mb-5">
+                            <FaShieldAlt className="text-[#7CC4FF]" />
+                            <span>Legal Documentation</span>
+                        </div>
+                        <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.035em] mb-3 text-white">
                             Privacy Policy
-                        </motion.h1>
-                        <motion.p
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.6, delay: 0.2 }}
-                            className="text-blue-100 text-sm md:text-base max-w-xl mx-auto font-medium"
-                        >
-                            Your privacy matters to us. Here's everything about how we collect, use, and protect your personal information.
-                        </motion.p>
+                        </h1>
+                        <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                            Your privacy matters to us. Here&apos;s everything about how we collect, use, and protect your personal information.
+                        </p>
                     </div>
                 </div>
 
-                <div className="container mx-auto px-5 md:px-8 py-10 md:py-16 max-w-7xl">
-
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
                     {/* ─── INTRO CARD ─── */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.7, delay: 0.3, ease: "easeOut" }}
-                        className="bg-white rounded-3xl p-8 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-12 relative overflow-hidden group"
-                    >
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-brand to-cyan-400 opacity-80 group-hover:opacity-100 transition-opacity"></div>
-                        <h3 className="text-xl font-black text-slate-900 mb-3 tracking-tight">ANDES Services Private Limited</h3>
-                        <p className="text-slate-500 text-[15px] leading-relaxed font-medium">
+                    <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E5E1D8] shadow-soft mb-8 sm:mb-10">
+                        <h3 className="font-display text-xl font-extrabold text-[#081B33] mb-2.5 tracking-tight">
+                            ANDES Services Private Limited
+                        </h3>
+                        <p className="text-[#526071] text-sm sm:text-[15px] leading-relaxed">
                             At ANDES, we are committed to safeguarding your privacy. This policy explains what personal data we collect,
                             why we collect it, and how we use it to provide you with the best laundry and garment care experience in Pune.
                         </p>
-                        <div className="flex flex-wrap gap-4 mt-6 pt-6 border-t border-slate-100">
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                <FaShieldAlt className="text-brand" /> GDPR Aligned
+                        <div className="flex flex-wrap gap-2.5 mt-5 pt-5 border-t border-[#EDE9E0]">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]">
+                                <FaShieldAlt className="text-[#0A6FD8]" /> GDPR Aligned
                             </div>
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                <FaLock className="text-brand" /> Data Secure
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]">
+                                <FaLock className="text-[#0A6FD8]" /> Data Secure
                             </div>
-                            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                                <FaSyncAlt className="text-brand" /> Last Updated: March 2026
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#526071] bg-[#F6F4EF] px-3 py-1.5 rounded-full border border-[#E5E1D8]">
+                                <FaSyncAlt className="text-[#0A6FD8]" /> Last Updated: March 2026
                             </div>
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* ─── SECTIONS GRID ─── */}
-                    <motion.div
-                        variants={containerVariants}
-                        initial="hidden"
-                        animate="visible"
-                        className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"
-                    >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
                         {sections.map((section) => {
                             const IconComponent = section.icon;
                             return (
-                                <motion.div
+                                <div
                                     key={section.number}
-                                    variants={itemVariants}
-                                    className="bg-white rounded-3xl p-7 relative border border-slate-100 shadow-[0_2px_15px_rgb(0,0,0,0.03)] hover:shadow-[0_15px_40px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full"
+                                    className="bg-white rounded-3xl p-6 sm:p-7 relative border border-[#E5E1D8] hover:border-[#0A6FD8]/30 transition-colors flex flex-col h-full"
                                 >
-                                    <div className="flex items-center gap-4 mb-5 pb-5 border-b border-slate-100">
-                                        <div className="w-14 h-14 rounded-2xl bg-blue-50/80 flex items-center justify-center relative overflow-hidden group-hover:bg-brand transition-colors duration-300">
-                                            <IconComponent className="text-2xl text-brand group-hover:text-white transition-colors duration-300 relative z-10" />
-                                            <span className="absolute -bottom-2 -right-1 text-[2.5rem] font-black text-brand/5 group-hover:text-white/10 select-none leading-none">
-                                                {section.number}
-                                            </span>
+                                    <div className="flex items-center gap-4 mb-4 pb-4 border-b border-[#EDE9E0]">
+                                        <div className="w-12 h-12 rounded-2xl bg-[#EDF5FD] flex items-center justify-center shrink-0">
+                                            <IconComponent className="text-lg text-[#0A6FD8]" />
                                         </div>
                                         <div>
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Section {section.number}</span>
-                                            <h2 className="text-xl font-bold text-slate-900 group-hover:text-brand transition-colors duration-300 leading-tight">
+                                            <span className="font-mono text-[10px] font-bold text-[#64748B] uppercase tracking-widest block mb-0.5">Section {section.number}</span>
+                                            <h2 className="font-display text-lg sm:text-xl font-bold text-[#081B33] leading-tight">
                                                 {section.title}
                                             </h2>
                                         </div>
                                     </div>
-                                    <div className="space-y-3.5 flex-grow">
+                                    <div className="space-y-3 flex-grow">
                                         {section.content.map((paragraph, pIndex) => {
                                             const isBullet = paragraph.startsWith("•");
                                             const text = isBullet ? paragraph.substring(1).trim() : paragraph;
                                             return (
-                                                <div key={pIndex} className={`flex ${isBullet ? "items-start gap-3" : ""}`}>
+                                                <div key={pIndex} className={`flex ${isBullet ? "items-start gap-2.5" : ""}`}>
                                                     {isBullet && (
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-brand mt-2 flex-shrink-0"></div>
+                                                        <div className="w-1.5 h-1.5 rounded-full bg-[#0A6FD8] mt-2 shrink-0" />
                                                     )}
-                                                    <p className={`text-[14.5px] leading-relaxed ${isBullet ? "text-slate-600 font-medium" : "text-slate-500"}`}>
+                                                    <p className={`text-sm leading-relaxed ${isBullet ? "text-[#081B33] font-medium" : "text-[#526071]"}`}>
                                                         {text}
                                                     </p>
                                                 </div>
                                             );
                                         })}
                                     </div>
-                                </motion.div>
+                                </div>
                             );
                         })}
-                    </motion.div>
+                    </div>
                 </div>
             </div>
         </>

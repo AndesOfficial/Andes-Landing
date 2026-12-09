@@ -1,114 +1,147 @@
-import { useRef } from 'react';
-import { FaStar, FaQuoteLeft, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Navigation, Autoplay } from 'swiper/modules';
+import React, { useState } from 'react';
+import { FaStar, FaCheckCircle } from 'react-icons/fa';
 import { reviewsData } from '../data/reviewsData';
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/effect-coverflow';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
+const CUSTOMER_META = [
+  { area: 'Kothrud, Pune', service: 'Wash & Fold' },
+  { area: 'Karve Nagar, Pune', service: 'Wash & Iron' },
+  { area: 'Baner, Pune', service: 'Dry Cleaning' },
+];
 
-
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
 
 const CustomerReviews = () => {
-  const swiperRef = useRef(null);
-  // Force re-render for reviews data update
+  const [featuredIdx, setFeaturedIdx] = useState(1);
+  const featured = reviewsData[featuredIdx] || reviewsData[0];
+  const featuredMeta = CUSTOMER_META[featuredIdx % CUSTOMER_META.length];
 
   return (
-    <section className="bg-slate-50 py-10 overflow-hidden relative">
-      <div className="max-w-7xl mx-auto px-4">
-
-        {/* Header */}
-        <div className="text-center mb-6 relative z-10">
-          <FaQuoteLeft className="text-4xl text-brand/30 mx-auto mb-2 opacity-50" />
-          <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4">
-            Loved by Customers
+    <section>
+      {/* Clean Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-7 mb-9 border-b border-[#E5E1D8]">
+        <div className="space-y-1.5 max-w-xl">
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em] leading-[1.06]">
+            Rated 4.8 stars across Pune.
           </h2>
-          <p className="text-slate-500 text-lg max-w-2xl mx-auto">
-            See what our happy customers in Pune have to say about their fresh laundry experience.
+          <p className="text-sm text-[#526071]">
+            Real feedback from households, students, and busy professionals.
           </p>
         </div>
 
-        {/* Swiper Container */}
-        <div className="relative">
-
-          {/* Custom Navigation Buttons */}
-          <button
-            className="absolute left-4 md:left-20 top-1/2 -translate-y-1/2 z-30 bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg text-slate-400 hover:text-brand hover:scale-110 transition-all hidden md:flex items-center justify-center w-12 h-12 border border-slate-100"
-            onClick={() => swiperRef.current?.slidePrev()}
-            aria-label="Previous Review"
-          >
-            <FaChevronLeft size={20} />
-          </button>
-
-          <button
-            className="absolute right-4 md:right-20 top-1/2 -translate-y-1/2 z-30 bg-white/80 backdrop-blur-sm p-3 rounded-full shadow-lg text-slate-400 hover:text-brand hover:scale-110 transition-all hidden md:flex items-center justify-center w-12 h-12 border border-slate-100"
-            onClick={() => swiperRef.current?.slideNext()}
-            aria-label="Next Review"
-          >
-            <FaChevronRight size={20} />
-          </button>
-
-          <Swiper
-            effect={'coverflow'}
-            grabCursor={true}
-            centeredSlides={true}
-            slidesPerView={'auto'}
-            loop={true}
-            autoplay={{
-              delay: 4000,
-              disableOnInteraction: false,
-              pauseOnMouseEnter: true
-            }}
-            coverflowEffect={{
-              rotate: 0,
-              stretch: 0,
-              depth: 100,
-              modifier: 2.5,
-              slideShadows: false,
-            }}
-            pagination={{ clickable: true, dynamicBullets: true }}
-            modules={[EffectCoverflow, Pagination, Navigation, Autoplay]}
-            onBeforeInit={(swiper) => {
-              swiperRef.current = swiper;
-            }}
-            className="mySwiper py-4"
-          >
-            {reviewsData.map((review, index) => (
-              <SwiperSlide key={index} className="w-[85%] md:w-[600px] h-auto">
-                {({ isActive }) => (
-                  <div className={`
-                                transition-all duration-500 ease-out
-                                flex flex-col items-center text-center
-                                bg-white rounded-[2rem] p-8 md:p-10
-                                border border-slate-100
-                                ${isActive ? 'shadow-2xl scale-100 opacity-100 ring-1 ring-brand/10' : 'shadow-sm scale-90 opacity-40 blur-[2px]'}
-                            `}>
-                    {/* Stars */}
-                    <div className="flex gap-1.5 text-yellow-400 text-xl md:text-2xl mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <FaStar key={i} className={i < review.rating ? "opacity-100" : "opacity-30"} />
-                      ))}
-                    </div>
-
-                    {/* Review Text */}
-                    <p className={`text-slate-700 leading-relaxed mb-6 font-medium italic font-serif ${isActive ? "text-lg md:text-2xl" : "text-base"}`}>
-                      "{review.text}"
-                    </p>
-
-                    {/* User Profile */}
-                    <div className="mt-auto flex flex-col items-center">
-                      <h4 className={`font-bold text-slate-900 transition-all ${isActive ? "text-lg md:text-xl" : "text-base"}`}>
-                        {review.name}
-                      </h4>
-                    </div>
-                  </div>
-                )}
-              </SwiperSlide>
+        <div className="flex items-center gap-3.5 text-xs text-[#526071]">
+          <div className="flex items-center gap-0.5 text-amber-500">
+            {[1, 2, 3, 4, 5].map((s) => (
+              <FaStar key={s} size={13} />
             ))}
-          </Swiper>
+          </div>
+          <span className="h-4 w-px bg-[#DFD9CC]" />
+          <span className="font-semibold text-[#081B33]">10,000+ verified Pune orders</span>
+        </div>
+      </div>
+
+      {/* Mobile (<lg): Native Horizontal Snap Carousel */}
+      <div className="lg:hidden flex overflow-x-auto snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-1 no-scrollbar">
+        {reviewsData.map((review, index) => {
+          const meta = CUSTOMER_META[index % CUSTOMER_META.length];
+          return (
+            <blockquote
+              key={review.name}
+              className="w-[84vw] max-w-[330px] shrink-0 snap-start rounded-3xl bg-white border border-[#E5E1D8] p-5 flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5 text-amber-500">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <FaStar key={s} size={11} />
+                    ))}
+                  </div>
+                  <span className="font-mono text-[10px] text-[#526071] bg-[#F6F4EF] px-2.5 py-0.5 rounded-full">
+                    {meta.service}
+                  </span>
+                </div>
+                <p className="font-display text-[15px] font-medium text-[#081B33] leading-[1.5]">
+                  &ldquo;{review.text}&rdquo;
+                </p>
+              </div>
+
+              <footer className="flex items-center gap-3 pt-3 border-t border-[#EFECE6]">
+                <div className="w-9 h-9 rounded-full bg-[#081B33] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
+                  {getInitials(review.name)}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#081B33] flex items-center gap-1.5 truncate">
+                    <span>{review.name}</span>
+                    <FaCheckCircle className="text-emerald-600 shrink-0" size={11} />
+                  </p>
+                  <p className="text-xs text-[#526071] truncate">{meta.area}</p>
+                </div>
+              </footer>
+            </blockquote>
+          );
+        })}
+      </div>
+
+      {/* Desktop (lg+): Asymmetric Pull-Quote + Interactive Selector */}
+      <div className="hidden lg:grid grid-cols-12 gap-12 items-start">
+        {/* Featured Pull-Quote (7 cols) */}
+        <blockquote className="lg:col-span-7 rounded-3xl bg-white border border-[#E5E1D8] p-6 sm:p-8 space-y-6">
+          <p className="font-display text-lg sm:text-[1.4rem] font-medium text-[#081B33] leading-[1.45] tracking-[-0.015em]">
+            &ldquo;{featured.text}&rdquo;
+          </p>
+
+          <footer className="flex items-center gap-3.5 pt-2">
+            <div className="w-10 h-10 rounded-full bg-[#081B33] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
+              {getInitials(featured.name)}
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#081B33] flex items-center gap-1.5">
+                <span>{featured.name}</span>
+                <FaCheckCircle className="text-emerald-600 shrink-0" size={11} />
+              </p>
+              <p className="text-xs text-[#526071]">
+                {featuredMeta.area} · <span className="font-mono text-[11px]">{featuredMeta.service}</span>
+              </p>
+            </div>
+          </footer>
+        </blockquote>
+
+        {/* Hairline-Separated Customer Selector (5 cols) */}
+        <div className="lg:col-span-5 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC]">
+          {reviewsData.map((review, index) => {
+            const meta = CUSTOMER_META[index % CUSTOMER_META.length];
+            const active = index === featuredIdx;
+            return (
+              <button
+                key={review.name}
+                type="button"
+                onClick={() => setFeaturedIdx(index)}
+                className={`w-full text-left py-4 px-3 -mx-3 rounded-xl transition-colors flex items-start justify-between gap-4 ${
+                  active ? 'bg-white/80' : 'hover:bg-white/40'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-[#081B33]">{review.name}</span>
+                    <span className="text-[11px] font-mono text-[#8A8478]">{meta.area.split(',')[0]}</span>
+                  </div>
+                  <p className="text-xs text-[#526071] mt-1 line-clamp-2 leading-relaxed">
+                    {review.text}
+                  </p>
+                </div>
+                <span
+                  className={`mt-1 w-2 h-2 rounded-full shrink-0 transition-colors ${
+                    active ? 'bg-[#0A6FD8]' : 'bg-[#D8D2C5]'
+                  }`}
+                />
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

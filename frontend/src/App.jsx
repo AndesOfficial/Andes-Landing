@@ -1,6 +1,6 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { useEffect, useRef, Suspense, lazy, useState } from "react";
+import { useEffect, useLayoutEffect, Suspense, lazy } from "react";
 import './App.css';
 import MyFooter from './components/MyFooter';
 import DashboardLayout from "./components/DashboardLayout";
@@ -10,54 +10,69 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { Intercom } from '@intercom/messenger-js-sdk';
 import MobileStickyBtn from "./components/MobileStickyBtn";
+import AiChatWidget from "./components/AiChatWidget";
 import { useAuth } from "./context/AuthContext";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
+import PageLoader from './components/common/PageLoader';
 
+// Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
+import LandingPage from "./pages/LandingPage";
+import NewServicePage from "./pages/NewServicePage";
+import Working from "./pages/Working";
+import AndesAssured from "./pages/AndesAssured";
+import AboutPage from "./pages/AboutPage";
+import ContactUs from "./pages/ContactUs";
 
-// Lazy Load Pages
-const LandingPage = lazy(() => import("./pages/LandingPage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const Working = lazy(() => import("./pages/Working"));
-const AndesAssured = lazy(() => import("./pages/AndesAssured"));
+// Secondary, legal, checkout & logged-in dashboard pages stay code-split
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
 const PrivacyPolicy = lazy(() => import("./pages/privacypolicy"));
-const Other = lazy(() => import("./pages/Other"));
 const DownloadPage = lazy(() => import("./pages/DownloadPage"));
-const NewServicePage = lazy(() => import("./pages/NewServicePage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
+const WalletPage = lazy(() => import("./pages/WalletPage"));
+const OffersReferralsPage = lazy(() => import("./pages/OffersReferralsPage"));
+const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
+const HostelOrdersPage = lazy(() => import("./pages/HostelOrdersPage"));
+const ComplaintsPage = lazy(() => import("./pages/ComplaintsPage"));
 const Profile = lazy(() => import("./pages/Profile"));
 const SignUp = lazy(() => import("./pages/SignUp"));
 const Login = lazy(() => import("./pages/Login"));
 const OrderPlacement = lazy(() => import("./pages/OrderPlacement"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
-const NotFound = lazy(() => import("./pages/NotFound")); // Planned for next step
-const ContactUs = lazy(() => import("./pages/ContactUs"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 const Calculator = lazy(() => import("./pages/Calculator"));
 const TeamOrderSummary = lazy(() => import("./pages/TeamOrderSummary"));
-
-import PageLoader from './components/common/PageLoader';
-
 
 function App() {
   const location = useLocation();
   const { currentUser } = useAuth();
 
+  // Snap to top BEFORE browser paint on route navigation so navbar & hero never flash stale scroll state
+  useLayoutEffect(() => {
+    if (location.hash) {
+      const target = document.querySelector(location.hash);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.pathname, location.search, location.hash]);
+
   useEffect(() => {
     let isMounted = true;
-    
+
     if (currentUser) {
       const bootIntercomSecurely = async () => {
         try {
-          // Fetch secure JWT from Firebase Functions
           const generateIntercomHash = httpsCallable(functions, 'generateIntercomHash');
           const result = await generateIntercomHash();
-          
+
           if (isMounted) {
             Intercom({
               app_id: 'p0z99uur',
-              name: currentUser.displayName || currentUser.fullName || currentUser.name || "Andes User", 
+              name: currentUser.displayName || currentUser.fullName || currentUser.name || "Andes User",
               email: currentUser.email,
               user_id: currentUser.uid || currentUser.id,
               intercom_user_jwt: result.data.intercom_user_jwt,
@@ -65,67 +80,101 @@ function App() {
           }
         } catch (err) {
           console.error("Failed to generate Intercom Identity Verification Hash:", err);
-          // Fallback to anonymous boot if it fails (optional, depending on strictness)
           if (isMounted) {
-             Intercom({ app_id: 'p0z99uur' });
+            Intercom({ app_id: 'p0z99uur' });
           }
         }
       };
-      
+
       bootIntercomSecurely();
     } else {
       Intercom({
         app_id: 'p0z99uur',
       });
     }
-    
+
     return () => {
       isMounted = false;
     };
   }, [currentUser]);
+
+  const toastPortal = (
+    <ToastContainer
+      position="bottom-center"
+      autoClose={2600}
+      hideProgressBar
+      newestOnTop
+      closeOnClick
+      pauseOnFocusLoss
+      draggable
+      pauseOnHover
+      theme="light"
+    />
+  );
 
   if (location.pathname.startsWith('/dashboard')) {
     return (
       <>
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }>
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route index element={<Dashboard />} />
               <Route path="orders" element={<MyOrders />} />
+              <Route path="wallet" element={<WalletPage />} />
+              <Route path="offers" element={<OffersReferralsPage />} />
+              <Route path="subscriptions" element={<SubscriptionsPage />} />
+              <Route path="hostel" element={<HostelOrdersPage />} />
+              <Route path="complaints" element={<ComplaintsPage />} />
               <Route path="profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Route>
           </Routes>
         </Suspense>
+        {toastPortal}
+        <AiChatWidget />
       </>
     );
   }
 
   if (location.pathname === '/cococalculator') {
     return (
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/cococalculator" element={<Calculator />} />
-        </Routes>
-      </Suspense>
+      <>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/cococalculator" element={<Calculator />} />
+          </Routes>
+        </Suspense>
+        {toastPortal}
+        <AiChatWidget />
+      </>
     );
   }
 
   if (location.pathname === '/team/order-summary') {
     return (
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/team/order-summary" element={
-            <ProtectedRoute>
-              <TeamOrderSummary />
-            </ProtectedRoute>
-          } />
-        </Routes>
-      </Suspense>
+      <>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route
+              path="/team/order-summary"
+              element={
+                <ProtectedRoute>
+                  <TeamOrderSummary />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Suspense>
+        {toastPortal}
+        <AiChatWidget />
+      </>
     );
   }
 
@@ -147,7 +196,7 @@ function App() {
               <Route path="/contact" element={<ContactUs />} />
               <Route path="/cococalculator" element={<Calculator />} />
 
-              {/* Public Auth Routes */}
+              {/* Public Auth & Checkout Routes */}
               <Route path="/signup" element={<SignUp />} />
               <Route path="/login" element={<Login />} />
               <Route path="/order" element={<OrderPlacement />} />
@@ -160,8 +209,8 @@ function App() {
         <MyFooter />
       </div>
 
-      <ToastContainer position="bottom-center" autoClose={2000} hideProgressBar={true} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="light" />
-
+      {toastPortal}
+      <AiChatWidget />
       <MobileStickyBtn />
     </>
   );

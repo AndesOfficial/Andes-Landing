@@ -140,7 +140,14 @@ function regularServices(docs) {
     const name = d.serviceName.trim();
     const category = categoryKey(d.category);
     const order = d.displayOrder ?? Number.MAX_SAFE_INTEGER;
-    const base = { mainCategory: category, displayOrder: order, image: imageFor(d, name) };
+    const base = {
+      mainCategory: category,
+      displayOrder: order,
+      image: imageFor(d, name),
+      serviceId: d.serviceId || id,
+      isSpecialKgService: Boolean(d.isSpecialKgService),
+      supports24h: Boolean(d.supports24h),
+    };
 
     const subs = (Array.isArray(d.subServices) ? d.subServices : [])
       .filter((s) => isActive(s) && num(s.rateByPiece))
@@ -250,8 +257,12 @@ export function useServiceCatalog() {
 /** Shape OrderContext.addToCart expects. */
 export const toCartItem = (service) => ({
   id: service.id,
+  serviceId: service.serviceId || service.id,
   name: service.name,
+  displayName: service.displayName || service.name,
   price: service.price,
   unit: service.unit,
+  mainCategory: service.mainCategory || 'general',
+  isSpecialKgService: Boolean(service.isSpecialKgService),
   image: service.image,
 });

@@ -1,43 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { FaTruck } from 'react-icons/fa';
+import { Link, useLocation } from 'react-router-dom';
+import { FaArrowRight } from 'react-icons/fa';
+
+const HIDDEN_PATHS = ['/services', '/order', '/order-confirmation', '/login', '/signup', '/dashboard'];
 
 const MobileStickyBtn = () => {
-    const [isVisible, setIsVisible] = useState(true);
-    const [lastScrollY, setLastScrollY] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
+  const location = useLocation();
 
-    useEffect(() => {
-        const handleScroll = () => {
-            const currentScrollY = window.scrollY;
+  const shouldHide = HIDDEN_PATHS.some((p) => location.pathname.startsWith(p));
 
-            // Hide when at the very top (hero section usually has a CTA)
-            if (currentScrollY < 100) {
-                setIsVisible(false);
-            } else {
-                // Show when scrolling up or down, as long as not at top
-                setIsVisible(true);
-            }
+  useEffect(() => {
+    if (shouldHide) return;
+    const handleScroll = () => {
+      setIsVisible(window.scrollY > 360);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [shouldHide]);
 
-            setLastScrollY(currentScrollY);
-        };
+  if (shouldHide || !isVisible) return null;
 
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [lastScrollY]);
-
-    if (!isVisible) return null;
-
-    return (
-        <div className="fixed bottom-6 left-4 right-4 z-40 md:hidden transition-all duration-300 transform translate-y-0 animate-fade-in-up">
-            <Link
-                to="/services"
-                className="flex items-center justify-center w-full bg-gradient-to-r from-brand to-brand-dark text-white font-bold text-lg py-4 rounded-2xl shadow-[0_8px_30px_rgb(8,144,241,0.4)] active:scale-95 transition-transform duration-200"
-            >
-                <span className="mr-2 animate-pulse">Schedule Pickup</span>
-                <FaTruck className="text-xl" />
-            </Link>
-        </div>
-    );
+  return (
+    /* right-20 leaves dedicated clearance for the bottom-right Intercom chat launcher */
+    <div className="fixed bottom-4 left-4 right-20 z-40 md:hidden pointer-events-none">
+      <Link
+        to="/services"
+        className="pointer-events-auto flex items-center justify-center gap-2 w-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm py-3.5 px-5 rounded-full shadow-[0_10px_28px_rgba(11,37,69,0.24)] active:scale-[0.98] transition-all"
+      >
+        <span>Book a pickup</span>
+        <FaArrowRight className="text-xs" />
+      </Link>
+    </div>
+  );
 };
 
 export default MobileStickyBtn;

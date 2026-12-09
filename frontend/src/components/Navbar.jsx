@@ -1,278 +1,361 @@
-
-import React, { useState, useEffect } from "react";
-import { useLocation, Link } from "react-router-dom";
-import logo from "../assets/logo.png";
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import { useLocation, Link, useNavigate } from "react-router-dom";
+import logoIcon from "../assets/logo.jpg";
 import { useAuth } from "../context/AuthContext";
 import { useOrder } from "../context/OrderContext";
-import { FaShoppingCart, FaUser, FaSignOutAlt, FaRocket, FaList, FaChevronRight, FaStar } from "react-icons/fa";
+import { subscribeToWallet } from "../services/walletService";
+import {
+  FaShoppingBag,
+  FaUserCircle,
+  FaSignOutAlt,
+  FaBars,
+  FaTimes,
+  FaChevronRight,
+  FaWallet,
+} from "react-icons/fa";
+import ConfirmModal from "./common/ConfirmModal";
+
+const NAV_LINKS = [
+  { label: "Services", to: "/services" },
+  { label: "How it works", to: "/working" },
+  { label: "Andes Assured", to: "/andes-assured" },
+  { label: "About", to: "/about" },
+  { label: "Contact", to: "/contact" },
+];
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(null);
+
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
-  const { totalItems } = useOrder();
-
-  // We now handle scroll state locally only
-  const [isScrolled, setIsScrolled] = useState(false);
-
+  const { totalItems, totalPrice } = useOrder();
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isActive = (path) => location.pathname === path || (location.hash && location.pathname + location.hash === path);
-  const isLanding = location.pathname === "/";
+  // Reset scroll state & close mobile drawer BEFORE paint on route change (prevents white-to-dark navbar flash)
+  useLayoutEffect(() => {
+    setIsOpen(false);
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      setScrolled(false);
+    } else {
+      setScrolled(window.scrollY > 12);
+    }
+  }, [location.pathname, location.search, location.hash]);
 
-  //  Helper function to close the mobile menu
+  // Lock background page scroll while mobile drawer is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      setWalletBalance(null);
+      return;
+    }
+    const unsub = subscribeToWallet(
+      currentUser.uid,
+      (w) => setWalletBalance(Number(w?.balance || 0)),
+      () => setWalletBalance(null)
+    );
+    return () => unsub();
+  }, [currentUser?.uid]);
+
+  const isActive = (path) => location.pathname === path;
+  const DARK_HERO_ROUTES = ["/", "/working", "/andes-assured", "/about", "/contact", "/other", "/privacypolicy"];
+  const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
+  const handleNavClick = (path) => {
+    closeMenu();
+    if (location.pathname === path) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
-
-  // --- Helper Variables for CSS Clarity ---
-  // Using variables makes the main return statement much cleaner and easier to read.
-
-  const navBackgroundClass = (isScrolled || isOpen)
-    ? "bg-white/80 backdrop-blur-md shadow-lg shadow-brand/5 border-b border-white/40 py-2" // Scrolled or Menu Open state
-    : (isLanding ? "bg-transparent py-4 border-transparent" : "bg-brand py-4 border-transparent"); // Transparent on landing, Brand color on other pages
-
-  const linkColorClass = (isScrolled || isOpen)
-    ? "text-slate-600 hover:text-brand" // Dark text when scrolled
-    : "text-white hover:text-yellow-300"; // White text when transparent
-
-  const logoClass = (isScrolled || isOpen)
-    ? ""
-    : "brightness-0 invert"; // Invert logo to white when on transparent background
-
+  const handleConfirmLogout = async () => {
+    setShowLogoutConfirm(false);
+    closeMenu();
+    try {
+      await logout();
+      navigate("/");
+    } catch (err) {
+      console.error("Failed to sign out:", err);
+    }
+  };
 
   return (
     <>
-      {/* Top Announcement Bar */}
-      <div className={`fixed w-full top-0 z-[110] transition-transform duration-300 ${isScrolled ? "-translate-y-full" : "translate-y-0"} bg-slate-900 border-b border-white/10 text-white text-[11px] sm:text-sm font-medium py-2 px-4 flex items-center justify-center gap-2 tracking-wide`}>
-        <FaStar className="text-yellow-400 text-[10px] sm:text-xs" />
-        <span>Premium Laundry Service in Pune</span>
-        <span className="hidden sm:inline opacity-30 mx-2">|</span>
-        <span className="font-bold text-yellow-400 hidden sm:inline">24h Express Delivery Available</span>
-      </div>
+      <header
+        className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
+          isHeroOverlay
+            ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
+            : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] md:h-[72px] flex items-center justify-between gap-4">
+          {/* Logo */}
+          <Link to="/" onClick={() => handleNavClick("/")} className="flex items-center gap-2.5 shrink-0 group">
+            <img
+              src={logoIcon}
+              alt="Andes Laundry"
+              className={`h-8 w-8 rounded-lg object-contain bg-white p-0.5 transition-all ${
+                isHeroOverlay ? "ring-1 ring-white/30" : "border border-slate-200"
+              }`}
+            />
+            <span
+              className={`font-display font-extrabold text-[1.28rem] tracking-[-0.04em] transition-colors ${
+                isHeroOverlay ? "text-white" : "text-[#081B33]"
+              }`}
+            >
+              Andes
+            </span>
+          </Link>
 
-      <nav className={`fixed w-full z-[100] transition-all duration-300 ${navBackgroundClass} ${isScrolled ? "top-0" : "top-[32px] sm:top-[36px]"}`}>
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center">
-
-            {/* Logo Section */}
-            <div className="flex items-center">
-              <Link to="/" onClick={closeMenu} className="flex items-center space-x-3">
-                <img
-                  src={logo}
-                  alt="Andes logo"
-                  className={`h-16 w-16 transition-all duration-300 ${logoClass}`}
-                />
-              </Link>
-            </div>
-
-
-            {/* Desktop Navigation Links */}
-            <div className="hidden md:flex items-center space-x-8">
-              <Link to="/working"
-                className={`transition-colors duration-300 ease-in-out font-medium text-lg ${linkColorClass} ${isActive("/working") ? "font-bold text-brand" : ""}`}
-              >
-                How it works
-              </Link>
-              <Link to="/services"
-                className={`transition-colors duration-300 ease-in-out font-medium text-lg ${linkColorClass} ${isActive("/services") ? "font-bold text-brand" : ""}`}
-              >
-                Services & Pricing
-              </Link>
-              <Link to="/about"
-                className={`transition-colors duration-300 ease-in-out font-medium text-lg ${linkColorClass} ${isActive("/about") ? "font-bold text-brand" : ""}`}
-              >
-                About us
-              </Link>
-              <Link to="/andes-assured"
-                className={`transition-colors duration-300 ease-in-out font-medium text-lg ${linkColorClass} ${isActive("/andes-assured") ? "font-bold text-brand" : ""}`}
-              >
-                Andes Assured
-              </Link>
-              <Link to="/contact"
-                className={`transition-colors duration-300 ease-in-out font-medium text-lg ${linkColorClass} ${isActive("/contact") ? "font-bold text-brand" : ""}`}
-              >
-                Contact Us
-              </Link>
-            </div>
-
-            {/* Action Buttons (Desktop) */}
-            <div className="hidden md:flex items-center space-x-6">
-              {currentUser ? (
-                <>
-                  {/* Cart Icon */}
-                  <Link to="/order" title="Cart" className="relative group p-1">
-                    <FaShoppingCart className={`text-2xl transition-colors duration-300 ease-in-out ${isScrolled || isOpen ? "text-slate-600 group-hover:text-brand" : "text-white group-hover:text-yellow-300"}`} />
-                    {totalItems > 0 && (
-                      <span className="absolute -top-2 -right-2 inline-flex items-center justify-center w-5 h-5 text-xs font-bold leading-none text-white bg-red-600 rounded-full border-2 border-white">
-                        {totalItems}
-                      </span>
-                    )}
-                  </Link>
-
-                  {/* Dashboard / User Icon */}
-                  <Link to="/dashboard" title="Dashboard" className="group p-1">
-                    <FaUser className={`text-2xl transition-colors duration-300 ease-in-out ${isScrolled || isOpen ? "text-slate-600 group-hover:text-brand" : "text-white group-hover:text-yellow-300"}`} />
-                  </Link>
-
-                  {/* Logout Icon */}
-                  <button onClick={logout} title="Logout" className="group p-1">
-                    <FaSignOutAlt className={`text-2xl transition-colors duration-300 ease-in-out ${isScrolled || isOpen ? "text-slate-600 group-hover:text-brand" : "text-white group-hover:text-yellow-300"}`} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className={`font-medium text-lg transition-colors duration-300 ease-in-out ${linkColorClass}`}
-                  >
-                    Log In
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className="bg-brand text-white px-7 py-2.5 rounded hover:bg-brand-dark transition duration-300 ease-in-out flex items-center space-x-2 text-lg shadow-md font-bold"
-                  >
-                    <span>Sign Up</span>
-                  </Link>
-                </>
-              )}
-            </div>
-
-            {/* Mobile menu button */}
-            <div className="md:hidden z-50 relative">
-              <button
-                onClick={() => setIsOpen(!isOpen)}
-                className={`${(isScrolled || isOpen) ? "text-slate-800" : "text-white"} hover:text-brand focus:outline-none p-2 transition-colors duration-300`}
-              >
-                <svg
-                  className="h-8 w-8"
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-8" aria-label="Main navigation">
+            {NAV_LINKS.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => handleNavClick(item.to)}
+                  className={`relative py-1 text-[14px] font-medium transition-colors ${
+                    isHeroOverlay
+                      ? active
+                        ? "text-white font-semibold"
+                        : "text-white/85 hover:text-white"
+                      : active
+                      ? "text-[#081B33] font-semibold"
+                      : "text-[#526071] hover:text-[#081B33]"
+                  }`}
                 >
-                  <path d={isOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"}></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+                  {item.label}
+                  {active && (
+                    <span
+                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${
+                        isHeroOverlay ? "bg-white" : "bg-[#0A6FD8]"
+                      }`}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
 
-      {/* Mobile menu overlay */}
-      <div
-        className={`fixed inset-0 bg-black/50 z-[80] transition-opacity duration-300 md:hidden ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
-        onClick={closeMenu}
-      />
-
-      {/* Mobile menu drawer */}
-      <div className={`fixed top-0 right-0 h-full w-full sm:w-[400px] z-[90] bg-white shadow-2xl transform transition-transform duration-300 ease-in-out md:hidden flex flex-col ${isOpen ? "translate-x-0" : "translate-x-full"}`}>
-
-        {/* Scrollable Content Area */}
-        <div className="flex-1 overflow-y-auto pt-24 pb-24 px-6 flex flex-col no-scrollbar">
-
-          {/* Main Navigation Links */}
-          <div className="flex flex-col space-y-2 mb-8">
-            <Link to="/working" onClick={closeMenu} className="text-xl font-bold text-slate-800 py-3 px-4 rounded-xl hover:bg-slate-50 transition-colors flex justify-between items-center group">
-              How it works
-              <FaChevronRight className="text-slate-300 text-sm group-hover:text-brand transition-colors" />
+          {/* Desktop Right Actions */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <Link
+              to="/order"
+              aria-label="View cart"
+              className={`relative inline-flex items-center gap-2 h-10 px-3.5 rounded-full text-sm font-semibold transition-all ${
+                totalItems > 0
+                  ? isHeroOverlay
+                    ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
+                    : "bg-[#081B33] text-white hover:bg-[#0A6FD8]"
+                  : isHeroOverlay
+                  ? "text-white/90 hover:text-white hover:bg-white/10"
+                  : "text-[#526071] hover:text-[#081B33] hover:bg-slate-100"
+              }`}
+            >
+              <FaShoppingBag className="text-[14px]" />
+              {totalItems > 0 && (
+                <span className="tabular-nums text-xs">
+                  {totalItems} · ₹{Math.round(totalPrice)}
+                </span>
+              )}
             </Link>
-            <Link to="/services" onClick={closeMenu} className="text-xl font-bold text-slate-800 py-3 px-4 rounded-xl hover:bg-slate-50 transition-colors flex justify-between items-center group">
-              Services & Pricing
-              <FaChevronRight className="text-slate-300 text-sm group-hover:text-brand transition-colors" />
-            </Link>
-            <Link to="/about" onClick={closeMenu} className="text-xl font-bold text-slate-800 py-3 px-4 rounded-xl hover:bg-slate-50 transition-colors flex justify-between items-center group">
-              About us
-              <FaChevronRight className="text-slate-300 text-sm group-hover:text-brand transition-colors" />
-            </Link>
-            <Link to="/andes-assured" onClick={closeMenu} className="text-xl font-bold text-slate-800 py-3 px-4 rounded-xl hover:bg-slate-50 transition-colors flex justify-between items-center group">
-              Andes Assured
-              <FaChevronRight className="text-slate-300 text-sm group-hover:text-brand transition-colors" />
-            </Link>
-            <Link to="/contact" onClick={closeMenu} className="text-xl font-bold text-slate-800 py-3 px-4 rounded-xl hover:bg-slate-50 transition-colors flex justify-between items-center group">
-              Contact Us
-              <FaChevronRight className="text-slate-300 text-sm group-hover:text-brand transition-colors" />
-            </Link>
-          </div>
-
-          <div className="flex-1"></div> {/* Spacer to push bottom content down */}
-
-          {/* User Profile Section (Bottom) */}
-          <div className="mt-auto">
-            <div className="w-full h-px bg-slate-100 mb-6"></div>
 
             {currentUser ? (
-              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100">
-                {/* User Info Header */}
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 bg-brand/10 rounded-full flex items-center justify-center text-brand font-bold">
-                    {currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : <FaUser />}
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Welcome Back</p>
-                    <p className="text-slate-800 font-bold leading-tight line-clamp-1">{currentUser.fullName || "User"}</p>
-                  </div>
-                </div>
-
-                {/* Dashboard Link */}
+              <>
+                <Link
+                  to="/dashboard/wallet"
+                  title="Andes Wallet"
+                  className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-xs font-bold transition-colors ${
+                    isHeroOverlay
+                      ? "bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white/25"
+                      : "bg-white border border-slate-200 text-[#081B33] hover:border-[#0A6FD8]/40"
+                  }`}
+                >
+                  <FaWallet size={12} className={isHeroOverlay ? "text-[#7CC4FF]" : "text-[#0A6FD8]"} />
+                  <span className="tabular-nums">
+                    ₹{walletBalance !== null ? Math.round(walletBalance) : "0"}
+                  </span>
+                </Link>
                 <Link
                   to="/dashboard"
-                  onClick={closeMenu}
-                  className="bg-white border border-gray-200 text-slate-700 w-full py-3 rounded-xl font-bold text-sm shadow-sm hover:border-brand/30 hover:text-brand hover:shadow-md transition-all flex items-center justify-center gap-2 mb-3"
+                  className={`inline-flex items-center gap-2 h-10 px-5 rounded-full text-sm font-semibold transition-colors ${
+                    isHeroOverlay
+                      ? "bg-white text-[#081B33] hover:bg-[#EAF4FF]"
+                      : "bg-[#081B33] text-white hover:bg-[#0A6FD8]"
+                  }`}
                 >
-                  <FaList className="text-slate-400" />
-                  View Dashboard
+                  <FaUserCircle className="text-base" />
+                  <span>My account</span>
                 </Link>
-
-                {/* New Order Button */}
-                <Link
-                  to="/order"
-                  onClick={closeMenu}
-                  className="bg-brand text-white w-full py-3.5 rounded-xl font-bold text-base shadow-lg shadow-brand/20 hover:bg-brand-dark hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 mb-4"
-                >
-                  <FaRocket />
-                  New Order
-                </Link>
-
-                {/* Logout */}
                 <button
-                  onClick={() => { logout(); closeMenu(); }}
-                  className="w-full text-center text-sm font-medium text-slate-400 hover:text-red-500 transition-colors py-1 flex items-center justify-center gap-2"
+                  type="button"
+                  onClick={() => setShowLogoutConfirm(true)}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors ${
+                    isHeroOverlay
+                      ? "border-white/25 text-white/80 hover:text-white hover:bg-white/15"
+                      : "border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                  }`}
                 >
-                  <FaSignOutAlt />
-                  Log Out
+                  <FaSignOutAlt className="text-sm" />
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="flex flex-col gap-3">
+              <>
                 <Link
                   to="/login"
-                  onClick={closeMenu}
-                  className="w-full py-3 rounded-xl font-bold text-slate-700 hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all text-center"
+                  className={`px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    isHeroOverlay
+                      ? "text-white/90 hover:text-white"
+                      : "text-[#081B33] hover:text-[#0A6FD8]"
+                  }`}
                 >
-                  Log In
+                  Log in
                 </Link>
                 <Link
-                  to="/signup"
-                  onClick={closeMenu}
-                  className="bg-brand text-white w-full py-3.5 rounded-xl font-bold text-lg shadow-lg shadow-brand/20 hover:bg-brand-dark transition-all text-center"
+                  to="/services"
+                  className={`inline-flex items-center h-10 px-5 rounded-full text-sm font-semibold transition-all ${
+                    isHeroOverlay
+                      ? "bg-white text-[#081B33] hover:bg-[#EAF4FF] shadow-md"
+                      : "bg-[#0A6FD8] text-white hover:bg-[#0859B0] shadow-sm"
+                  }`}
                 >
-                  Sign Up Free
+                  Book pickup
                 </Link>
-              </div>
+              </>
             )}
           </div>
+
+          {/* Mobile Controls */}
+          <div className="flex md:hidden items-center gap-1.5">
+            <Link
+              to="/order"
+              aria-label="View cart"
+              className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                isHeroOverlay ? "text-white" : "text-[#081B33]"
+              }`}
+            >
+              <FaShoppingBag className="text-[17px]" />
+              {totalItems > 0 && (
+                <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 inline-flex items-center justify-center text-[10px] font-bold text-white bg-[#0A6FD8] rounded-full">
+                  {totalItems}
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsOpen((v) => !v)}
+              aria-label={isOpen ? "Close menu" : "Open menu"}
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors ${
+                isHeroOverlay
+                  ? "text-white hover:bg-white/10"
+                  : "text-[#081B33] hover:bg-black/[0.04]"
+              }`}
+            >
+              {isOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
+
+      {/* Mobile Drawer Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-[#081B33]/35 backdrop-blur-xs z-[90] md:hidden"
+          onClick={closeMenu}
+        />
+      )}
+
+      {/* Mobile Drawer */}
+      <aside
+        className={`fixed top-[60px] md:top-[72px] right-0 bottom-0 w-full max-w-xs z-[95] bg-[#FDFCFA] border-l border-[#E5E1D8] shadow-2xl transform transition-transform duration-200 md:hidden flex flex-col ${
+          isOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#EDE9E0]">
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={closeMenu}
+              className={`flex items-center justify-between py-4 text-[15px] font-semibold transition-colors ${
+                isActive(item.to) ? "text-[#0A6FD8]" : "text-[#081B33]"
+              }`}
+            >
+              <span>{item.label}</span>
+              <FaChevronRight className="text-slate-300 text-xs" />
+            </Link>
+          ))}
+        </div>
+
+        <div className="p-5 border-t border-[#E5E1D8] space-y-2.5 bg-[#F7F5F0]">
+          {currentUser ? (
+            <>
+              <Link
+                to="/dashboard"
+                onClick={closeMenu}
+                className="flex items-center justify-center w-full py-3 rounded-full bg-[#081B33] text-white text-sm font-semibold"
+              >
+                Open my dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(true)}
+                className="flex items-center justify-center w-full py-2.5 rounded-full border border-red-200 text-red-600 text-sm font-semibold bg-white"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/services"
+                onClick={closeMenu}
+                className="flex items-center justify-center w-full py-3 rounded-full bg-[#081B33] text-white text-sm font-semibold"
+              >
+                Book a pickup
+              </Link>
+              <Link
+                to="/login"
+                onClick={closeMenu}
+                className="flex items-center justify-center w-full py-2.5 rounded-full border border-[#E5E1D8] text-[#081B33] text-sm font-semibold bg-white"
+              >
+                Log in
+              </Link>
+            </>
+          )}
+        </div>
+      </aside>
+
+      <ConfirmModal
+        open={showLogoutConfirm}
+        title="Sign out of Andes?"
+        description="Your cart and order history stay safely linked to your account."
+        confirmLabel="Sign out"
+        onConfirm={handleConfirmLogout}
+        onCancel={() => setShowLogoutConfirm(false)}
+      />
     </>
   );
 };

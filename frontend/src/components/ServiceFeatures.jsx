@@ -1,80 +1,44 @@
+import React from "react";
 import { FaTshirt, FaWater, FaHeadset } from "react-icons/fa";
-import { motion } from "framer-motion";
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.2, delayChildren: 0.1 }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, scale: 0.8 },
-  visible: {
-    opacity: 1, scale: 1,
-    transition: { duration: 0.5, ease: "easeOut" }
-  }
-};
 
 const ServiceFeatures = () => {
   return (
-    <div className="text-center py-2 bg-transparent md:mb-4">
-      {/* Main Heading */}
-      <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="text-3xl md:text-4xl lg:text-5xl font-bold mb-10 text-slate-800 leading-tight">
-        We Collect, Clean and Deliver
-        <br className="hidden lg:inline" /> your laundry and dry cleaning.
-      </motion.h2>
+    <div className="text-center py-4">
+      <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold mb-10 text-[#0F172A] leading-tight">
+        We collect, clean, and deliver your laundry and dry cleaning.
+      </h2>
 
-      {/* Icon Section */}
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.3 }}
-        className="flex flex-col md:flex-row justify-center items-center gap-8 md:gap-12 mt-6">
-
-        {/* Icon 1 */}
-        <motion.div variants={itemVariants} className="flex flex-col md:flex-row items-center gap-4 group">
-          <div className="bg-brand/10 p-4 rounded-full group-hover:bg-brand/20 transition-colors">
-            <FaHeadset className="text-brand text-3xl group-hover:scale-110 transition-transform" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <div className="flex items-center justify-center md:justify-start gap-4 p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <div className="w-12 h-12 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+            <FaHeadset className="text-xl" />
           </div>
-          <span className="text-slate-800 text-lg md:text-xl font-bold max-w-[200px] md:max-w-none">
-            24/7 Support
-          </span>
-        </motion.div>
-
-        {/* Vertical Divider (Desktop) */}
-        <motion.div variants={itemVariants} className="hidden md:block h-12 w-px bg-slate-200"></motion.div>
-
-        {/* Icon 2 */}
-        <motion.div variants={itemVariants} className="flex flex-col md:flex-row items-center gap-4 group">
-          <div className="bg-brand/10 p-4 rounded-full group-hover:bg-brand/20 transition-colors">
-            <FaWater className="text-brand text-3xl group-hover:scale-110 transition-transform" />
+          <div className="text-left">
+            <p className="font-display font-bold text-base text-[#0F172A]">Dedicated support</p>
+            <p className="text-xs text-[#475569]">Live help via chat & phone</p>
           </div>
-          <span className="text-slate-800 text-lg md:text-xl font-bold max-w-[200px] md:max-w-none">
-            Free Pickup & Delivery
-          </span>
-        </motion.div>
+        </div>
 
-        {/* Vertical Divider (Desktop) */}
-        <motion.div variants={itemVariants} className="hidden md:block h-12 w-px bg-slate-200"></motion.div>
-
-        {/* Icon 3 */}
-        <motion.div variants={itemVariants} className="flex flex-col md:flex-row items-center gap-4 group">
-          <div className="bg-brand/10 p-4 rounded-full group-hover:bg-brand/20 transition-colors">
-            <FaTshirt className="text-brand text-3xl group-hover:scale-110 transition-transform" />
+        <div className="flex items-center justify-center md:justify-start gap-4 p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <div className="w-12 h-12 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+            <FaWater className="text-xl" />
           </div>
-          <span className="text-slate-800 text-lg md:text-xl font-bold max-w-[200px] md:max-w-none">
-            24Hr Turnaround
-          </span>
-        </motion.div>
-      </motion.div>
+          <div className="text-left">
+            <p className="font-display font-bold text-base text-[#0F172A]">Hygienic wash</p>
+            <p className="text-xs text-[#475569]">Separate wash per customer</p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center md:justify-start gap-4 p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <div className="w-12 h-12 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0">
+            <FaTshirt className="text-xl" />
+          </div>
+          <div className="text-left">
+            <p className="font-display font-bold text-base text-[#0F172A]">Fabric specialists</p>
+            <p className="text-xs text-[#475569]">Delicate & dry-clean ready</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

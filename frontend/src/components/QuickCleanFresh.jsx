@@ -1,62 +1,74 @@
+import React from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-
-import { FaClock } from "react-icons/fa";
+import { FaArrowRight } from "react-icons/fa";
+import washIronPhoto from "../assets/editorial/wash_iron.webp";
 
 const QuickCleanFresh = () => {
   return (
-    <div className="relative bg-gradient-to-br from-brand via-brand to-blue-900 pt-32 pb-24 md:pt-40 md:pb-32 flex items-center justify-center overflow-hidden z-10 rounded-b-[3rem] shadow-2xl">
-      {/* Deep Background Glow */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-400/20 rounded-full blur-[120px] -z-10 mix-blend-screen pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-brand-dark/40 rounded-full blur-[100px] -z-10 pointer-events-none"></div>
-
-      <div className="container mx-auto px-4 text-center relative z-20">
-        <motion.h1
-          className="text-5xl md:text-7xl font-black text-white mb-6 tracking-tighter leading-[1.1] drop-shadow-lg"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+    <section className="relative bg-[#07172C] text-white overflow-hidden pt-32 pb-16 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24">
+      {/* Subtle Ambient Motion Backdrop */}
+      <div className="absolute inset-0 overflow-hidden">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          poster={washIronPhoto}
+          className="w-full h-full object-cover object-center scale-[1.08]"
         >
-          Quick. Clean. Fresh.
-        </motion.h1>
-
-        <motion.p
-          className="text-xl md:text-2xl text-blue-100 font-medium mb-12 max-w-2xl mx-auto opacity-95"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3, duration: 0.8 }}
-        >
-          Your laundry delivered in 24h
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-        >
-          <Link
-            to="/order"
-            className="inline-flex items-center justify-center gap-2 bg-yellow-400 text-slate-900 font-black tracking-wide uppercase text-lg px-8 py-4 md:px-10 md:py-5 rounded-xl md:rounded-2xl shadow-[0_10px_40px_rgba(250,204,21,0.4)] hover:-translate-y-1 hover:bg-yellow-300 transition-all duration-300 group relative overflow-hidden w-full sm:w-auto"
-          >
-            <div className="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-40 group-hover:animate-[shine_1s_ease-in-out]" />
-            <FaClock size={24} className="relative z-10" />
-            <span className="relative z-10">Schedule your pickup</span>
-          </Link>
-        </motion.div>
+          <source src="/media/steam-press.mp4" type="video/mp4" />
+        </video>
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(6,20,38,0.93) 0%, rgba(6,20,38,0.78) 52%, rgba(6,20,38,0.38) 100%)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(6,20,38,0.5) 0%, rgba(6,20,38,0.1) 40%, rgba(6,20,38,0.85) 100%)",
+          }}
+        />
       </div>
 
-      {/* Subtle floating particles (optional flair) */}
-      <motion.div
-        className="absolute top-20 left-20 w-4 h-4 rounded-full bg-white/20 blur-sm pointer-events-none"
-        animate={{ y: [0, -20, 0], opacity: [0.5, 1, 0.5] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-20 right-32 w-6 h-6 rounded-full bg-yellow-400/20 blur-md pointer-events-none"
-        animate={{ y: [0, 30, 0], opacity: [0.3, 0.8, 0.3] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-      />
-    </div>
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#7CC4FF]" />
+            <span>How Andes works · 24h Standard &amp; 4h Instant</span>
+          </div>
+
+          <h1 className="font-display text-[2.35rem] sm:text-5xl lg:text-[3.75rem] font-extrabold text-white tracking-[-0.04em] leading-[1.03]">
+            Book in a minute.{" "}
+            <span className="text-[#7CC4FF]">Back at your door fresh.</span>
+          </h1>
+
+          <p className="text-[15px] sm:text-lg text-slate-200/90 max-w-xl leading-relaxed">
+            Schedule a doorstep pickup across Pune, hand over your bag with a private 6-digit OTP, and follow every stage until delivery.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              to="/services"
+              className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm transition-colors shadow-md"
+            >
+              <span>Schedule your pickup</span>
+              <FaArrowRight size={11} />
+            </Link>
+            <Link
+              to="/dashboard/orders"
+              className="inline-flex items-center h-12 px-6 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white font-semibold text-sm transition-colors"
+            >
+              Track existing order
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 
