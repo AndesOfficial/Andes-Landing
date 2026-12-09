@@ -132,25 +132,65 @@ export const PICKUP_TIME_WINDOWS = [
   { id: 'night', label: '6:00 PM - 9:00 PM', startHour: 18, endHour: 21 },
 ];
 
-export function buildPickupDateOptions(isInstant = false) {
+function parseSlotEndHour(label, fallback = 21) {
+  const m = String(label || '').match(/-\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (!m) return fallback;
+  let hr = Number(m[1]);
+  const ampm = m[3].toUpperCase();
+  if (ampm === 'PM' && hr < 12) hr += 12;
+  if (ampm === 'AM' && hr === 12) hr = 0;
+  return hr;
+}
+
+function normalizeConfigSlots(configTimeSlots) {
+  if (!Array.isArray(configTimeSlots) || configTimeSlots.length === 0) {
+    return PICKUP_TIME_WINDOWS;
+  }
+  const parsed = configTimeSlots
+    .filter((s) => (typeof s === 'string' ? s.trim().length > 0 : s && s.active !== false && (s.label || s.slot)))
+    .map((s, idx) => {
+      if (typeof s === 'string') {
+        const label = s.trim();
+        return {
+          id: `slot_${idx}`,
+          label,
+          endHour: parseSlotEndHour(label, 21),
+        };
+      }
+      const label = String(s.label || s.slot).trim();
+      return {
+        id: s.id || `slot_${idx}`,
+        label,
+        startHour: Number.isFinite(Number(s.startHour)) ? Number(s.startHour) : undefined,
+        endHour: Number.isFinite(Number(s.endHour))
+          ? Number(s.endHour)
+          : parseSlotEndHour(label, 21),
+      };
+    });
+  return parsed.length > 0 ? parsed : PICKUP_TIME_WINDOWS;
+}
+
+export function buildPickupDateOptions(isInstant = false, configTimeSlots = null) {
   const now = new Date();
+  const baseWindows = normalizeConfigSlots(configTimeSlots);
   const daysCount = isInstant ? 2 : 4;
   return Array.from({ length: daysCount }, (_, offset) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
     const iso = formatIsoDate(d);
-    const availableWindows = PICKUP_TIME_WINDOWS.filter((w) => {
-      if (offset > 0) return true;
-      // Allow slot if current time is at least 30 mins before slot ends
-      return now.getHours() < w.endHour - 1;
+    const windows = baseWindows.map((w) => {
+      const passed = offset === 0 && now.getHours() >= (w.endHour || 21) - 1;
+      return { ...w, passed };
     });
+    const hasOpenSlot = windows.some((w) => !w.passed);
     return {
       offset,
       iso,
       date: d,
       label: formatSlotDateLabel(d, offset),
-      windows: availableWindows,
+      windows,
+      hasOpenSlot,
     };
-  }).filter((d) => d.windows.length > 0);
+  }).filter((d) => d.hasOpenSlot);
 }
 
 export function buildDropSlotInfo(pickupDateIso, pickupWindowLabel, isInstant = false) {

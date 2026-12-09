@@ -1,10 +1,10 @@
 import React from 'react';
 import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
-import { FaMinus, FaPlus, FaTshirt, FaBolt } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
 
-const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
+const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
 
   const currentPrice = service.price;
@@ -90,17 +90,41 @@ const NewServiceCard = ({ service, serviceMode = 'regular' }) => {
             <h3 className="font-display font-bold text-[14px] sm:text-[15px] text-[#081B33] leading-snug line-clamp-2">
               {service.displayName}
             </h3>
-            {isInstant && (
-              <span className="shrink-0 bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                <FaBolt size={8} /> 4h
-              </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isInstant && (
+                <span className="bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <FaBolt size={8} /> 4h
+                </span>
+              )}
+              {onShowInfo && (
+                <button
+                  type="button"
+                  onClick={() => onShowInfo(service)}
+                  title="What to expect & what's not included"
+                  aria-label={`What's included in ${service.displayName}`}
+                  className="w-6 h-6 rounded-full bg-[#EDF5FD] hover:bg-[#0A6FD8] text-[#0A6FD8] hover:text-white flex items-center justify-center transition-colors shrink-0"
+                >
+                  <FaInfo size={9} />
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-[#64748B] truncate">
+              {service.isSpecialKgService
+                ? 'Weighed at doorstep · min 1 kg'
+                : `Per ${service.unit}`}
+            </p>
+            {onShowInfo && (
+              <button
+                type="button"
+                onClick={() => onShowInfo(service)}
+                className="text-[11px] font-semibold text-[#0A6FD8] hover:underline shrink-0"
+              >
+                What&apos;s included
+              </button>
             )}
           </div>
-          <p className="text-[11px] sm:text-xs text-[#64748B] mt-0.5 truncate">
-            {service.isSpecialKgService
-              ? 'Weighed at doorstep · min 1 kg'
-              : `Per ${service.unit}`}
-          </p>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-0.5">

@@ -9,6 +9,7 @@ import {
   validateSubscriptionCoupon,
   activateSubscriptionViaServer,
 } from '../services/subscriptionService';
+import { DEFAULT_APP_CONFIG, fetchAppConfig } from '../services/appConfigService';
 import {
   initiatePhonePeWebUtilityPayment,
   isPhonePeWebEnabled,
@@ -20,6 +21,8 @@ import {
   FaInfoCircle,
   FaArrowRight,
   FaGraduationCap,
+  FaGift,
+  FaCalendarAlt,
 } from 'react-icons/fa';
 
 const SubscriptionsPage = () => {
@@ -27,6 +30,7 @@ const SubscriptionsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [plans, setPlans] = useState({ regular: [], student: [] });
+  const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('regular');
   const [selectedPlanId, setSelectedPlanId] = useState(null);
@@ -39,6 +43,7 @@ const SubscriptionsPage = () => {
   const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
 
   useEffect(() => {
+    fetchAppConfig().then(setAppConfig).catch(() => {});
     fetchSubscriptionPlans()
       .then((res) => {
         setPlans(res);
@@ -207,6 +212,30 @@ const SubscriptionsPage = () => {
         )}
       </div>
 
+      {/* Subscriptions Paused Notice */}
+      {appConfig.subscriptionsEnabled === false && (
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <FaInfoCircle className="text-amber-600 mt-0.5 shrink-0" />
+          <p className="font-medium leading-relaxed">
+            {appConfig.subscriptionPausedMessage ||
+              'New subscription purchases are temporarily paused. Existing active plans continue to work at checkout.'}
+          </p>
+        </div>
+      )}
+
+      {/* Student Referral Highlight */}
+      {tab === 'student' && appConfig.studentReferral?.enabled && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-brand/5 border border-brand/20 text-xs text-[#0F172A]">
+          <div className="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
+            <FaGraduationCap size={14} />
+          </div>
+          <p className="leading-relaxed">
+            <span className="font-bold">Student referral rate: ₹{appConfig.studentReferral.price}.</span>{' '}
+            Have a friend&apos;s referral code? Apply it below at checkout to unlock the student referral pricing.
+          </p>
+        </div>
+      )}
+
       {/* Active Subscription Status Card */}
       {activeSub.active && (
         <section className="bg-white rounded-2xl border border-emerald-200 shadow-soft p-6 space-y-4">
@@ -332,10 +361,16 @@ const SubscriptionsPage = () => {
                         </span>
                       </li>
                     )}
-                    {plan.totalPieces > 0 && (
+                    {plan.pieces?.dry_cleaning > 0 && (
                       <li className="flex items-center gap-2">
                         <FaCheckCircle className="text-emerald-600 shrink-0" />
-                        <span>{plan.totalPieces} included piece services</span>
+                        <span>{plan.pieces.dry_cleaning} dry cleaning pieces</span>
+                      </li>
+                    )}
+                    {plan.pieces?.shoe_cleaning > 0 && (
+                      <li className="flex items-center gap-2">
+                        <FaCheckCircle className="text-emerald-600 shrink-0" />
+                        <span>{plan.pieces.shoe_cleaning} shoe cleaning pairs</span>
                       </li>
                     )}
                     <li className="flex items-center gap-2">
@@ -346,6 +381,13 @@ const SubscriptionsPage = () => {
                           : 'Unlimited pickups'}
                       </span>
                     </li>
+                    {appConfig.familySchedule?.enabled &&
+                      `${plan.id} ${plan.label}`.toLowerCase().includes('family') && (
+                        <li className="flex items-center gap-2 text-[#1D4ED8] font-medium">
+                          <FaCalendarAlt className="text-[#2563EB] shrink-0" />
+                          <span>Fixed Wed pickup &amp; Fri delivery schedule</span>
+                        </li>
+                      )}
                     {plan.bonusText && (
                       <li className="flex items-center gap-2 text-brand font-semibold">
                         <FaCheckCircle className="text-brand shrink-0" />
@@ -359,6 +401,22 @@ const SubscriptionsPage = () => {
                       </li>
                     ))}
                   </ul>
+
+                  {plan.pieces?.iron > 0 && (
+                    <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80">
+                      <div className="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <FaGift size={11} />
+                      </div>
+                      <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-white">
+                          BONUS
+                        </span>
+                        <span className="text-xs font-semibold text-amber-950">
+                          {plan.pieces.iron} ironing pieces included
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div
@@ -433,10 +491,14 @@ const SubscriptionsPage = () => {
             <button
               type="button"
               onClick={handleSubscribe}
-              disabled={purchasing}
-              className="btn-primary px-8 py-3"
+              disabled={purchasing || appConfig.subscriptionsEnabled === false}
+              className="btn-primary px-8 py-3 disabled:opacity-50"
             >
-              {purchasing ? 'Starting checkout...' : `Subscribe for ₹${effectivePrice}`}
+              {appConfig.subscriptionsEnabled === false
+                ? 'Subscriptions paused'
+                : purchasing
+                ? 'Starting checkout...'
+                : `Subscribe for ₹${effectivePrice}`}
             </button>
           </div>
         </section>

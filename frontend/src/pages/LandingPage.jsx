@@ -98,7 +98,7 @@ const HOW_IT_WORKS = [
       "Pick your Pune address, choose 24-hour Standard or 4-hour Instant, and lock a 3-hour slot. No weighing or pre-counting needed.",
     points: [
       "Regular 24h or 4-hour Andes Instant",
-      "Free doorstep pickup & drop on ₹99+",
+      "Free doorstep pickup & drop on ₹149+",
     ],
     caption: "Tagged at your doorstep, zero sorting required",
     image: washFoldPhoto,
@@ -868,7 +868,7 @@ const LandingPage = () => {
               <div className="hidden lg:flex items-baseline justify-between pl-5 pr-16">
                 <span className="text-xs text-slate-300">Pickup &amp; Drop</span>
                 <span className="font-display text-base font-bold text-emerald-300">
-                  Free <span className="text-[11px] font-normal text-slate-400">on ₹99+</span>
+                  Free <span className="text-[11px] font-normal text-slate-400">on ₹149+</span>
                 </span>
               </div>
             </div>

@@ -202,6 +202,9 @@ export const OrderProvider = ({ children }) => {
         couponDiscount: Number(orderDetails.couponDiscount || 0),
         walletAmountUsed: Number(orderDetails.walletAmountUsed || 0),
         paymentMethod: orderDetails.paymentMethod || 'cod',
+        proceedWithIroningAnyway: Boolean(orderDetails.proceedWithIroningAnyway),
+        specialInstructions: String(orderDetails.specialInstructions || '').trim(),
+        highDemandAreaHit: Boolean(orderDetails.highDemandAreaHit),
         subscriptionOrderFields: orderDetails.subscriptionOrderFields || null,
       });
 

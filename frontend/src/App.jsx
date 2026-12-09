@@ -10,6 +10,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { Intercom } from '@intercom/messenger-js-sdk';
 import MobileStickyBtn from "./components/MobileStickyBtn";
+import AiChatWidget from "./components/AiChatWidget";
 import { useAuth } from "./context/AuthContext";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
@@ -137,6 +138,7 @@ function App() {
           </Routes>
         </Suspense>
         {toastPortal}
+        <AiChatWidget />
       </>
     );
   }
@@ -150,6 +152,7 @@ function App() {
           </Routes>
         </Suspense>
         {toastPortal}
+        <AiChatWidget />
       </>
     );
   }
@@ -170,6 +173,7 @@ function App() {
           </Routes>
         </Suspense>
         {toastPortal}
+        <AiChatWidget />
       </>
     );
   }
@@ -206,6 +210,7 @@ function App() {
       </div>
 
       {toastPortal}
+      <AiChatWidget />
       <MobileStickyBtn />
     </>
   );

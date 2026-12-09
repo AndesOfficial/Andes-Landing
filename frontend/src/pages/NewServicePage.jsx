@@ -2,8 +2,11 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import ServiceFilters from '../components/NewServiceFilters';
-import { useServiceCatalog } from '../utils/serviceCatalog';
+import { useServiceCatalog, toCartItem } from '../utils/serviceCatalog';
 import CartSidebar from '../components/CartSidebar';
+import ServiceDetailsModal from '../components/ServiceDetailsModal';
+import { fetchAppConfig, DEFAULT_APP_CONFIG } from '../services/appConfigService';
+import { toast } from 'react-toastify';
 import {
   FaSearch,
   FaShoppingBag,
@@ -110,7 +113,7 @@ const classifySubGroup = (service) => {
 
 const NewServicePage = () => {
   const [searchParams] = useSearchParams();
-  const { cart, cartMode, totalItems, totalPrice } = useOrder();
+  const { cart, cartMode, totalItems, totalPrice, addToCart } = useOrder();
   const { services, mainCategories, loading, error } = useServiceCatalog();
   const [selectedMain, setSelectedMain] = useState(() => searchParams.get('category') || 'general');
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
@@ -120,7 +123,13 @@ const NewServicePage = () => {
   const [selectedSubGroup, setSelectedSubGroup] = useState('all');
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [desktopExpanded, setDesktopExpanded] = useState(false);
+  const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
+  const [infoService, setInfoService] = useState(null);
   const catalogScrollRef = useRef(null);
+
+  useEffect(() => {
+    fetchAppConfig().then(setAppConfig).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
@@ -456,6 +465,7 @@ const NewServicePage = () => {
                           key={service.id}
                           service={service}
                           serviceMode={activeMode}
+                          onShowInfo={setInfoService}
                         />
                       ))}
                     </div>
@@ -475,6 +485,7 @@ const NewServicePage = () => {
                         key={service.id}
                         service={service}
                         serviceMode={activeMode}
+                        onShowInfo={setInfoService}
                       />
                     ))}
                   </div>
@@ -530,11 +541,41 @@ const NewServicePage = () => {
           </div>
 
           {/* Sticky Bag Sidebar (4 cols) */}
-          <div className="hidden lg:block lg:col-span-4">
+          <div className="hidden lg:block lg:col-span-4 space-y-4">
+            {appConfig.cashback?.enabled && (
+              <div className="rounded-2xl bg-[#0A6FD8] text-white px-4 py-3.5 shadow-sm flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold leading-snug">
+                    Earn {appConfig.cashback.percent}% wallet cashback
+                  </p>
+                  <p className="text-[11px] text-blue-100 mt-0.5">
+                    Up to ₹{appConfig.cashback.cap} back on orders ₹{appConfig.cashback.minOrder}+
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
+                  LIVE
+                </span>
+              </div>
+            )}
             <CartSidebar cart={cart} />
           </div>
         </div>
       </main>
+
+      <ServiceDetailsModal
+        service={infoService}
+        serviceMode={activeMode}
+        configServiceDetails={appConfig.serviceDetails}
+        onClose={() => setInfoService(null)}
+        onAdd={(svc) => {
+          const res = addToCart(toCartItem(svc), 1, activeMode);
+          if (res?.conflict) {
+            toast.info('Clear your cart first to switch between Regular and Instant.');
+          } else {
+            toast.success(`${svc.displayName} added to cart`, { autoClose: 1200 });
+          }
+        }}
+      />
 
       {/* Mobile Floating Cart Bar (sits cleanly above BottomNav) */}
       {totalItems > 0 && (

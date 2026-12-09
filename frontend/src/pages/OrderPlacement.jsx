@@ -9,6 +9,13 @@ import { toast } from 'react-toastify';
 import CartReviewStep from '../components/checkout/CartReviewStep';
 import PaymentSummaryStep from '../components/checkout/PaymentSummaryStep';
 import { fetchFeeConfig, DEFAULT_FEE_CONFIG } from '../services/feeConfigService';
+import {
+  fetchAppConfig,
+  DEFAULT_APP_CONFIG,
+  checkAddressServiceability,
+  computeCashback,
+} from '../services/appConfigService';
+import { isIroningOnlyItem } from '../utils/serviceDetails';
 import { subscribeToUserAddresses } from '../services/addressService';
 import {
   buildPickupDateOptions,
@@ -53,17 +60,25 @@ const OrderPlacement = () => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [feeConfig, setFeeConfig] = useState(DEFAULT_FEE_CONFIG);
+  const [appConfig, setAppConfig] = useState(DEFAULT_APP_CONFIG);
   const [addPaperBag, setAddPaperBag] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [proceedWithIroningAnyway, setProceedWithIroningAnyway] = useState(false);
+  const [specialInstructions, setSpecialInstructions] = useState('');
 
-  // Pickup/Drop slot state
+  // Pickup/Drop slot state (driven by live store_settings/config.time_slots)
   const isInstant = cartMode === 'instant';
-  const dateOptions = useMemo(() => buildPickupDateOptions(isInstant), [isInstant]);
+  const dateOptions = useMemo(
+    () => buildPickupDateOptions(isInstant, appConfig.timeSlots),
+    [isInstant, appConfig.timeSlots]
+  );
   const [selectedDateIso, setSelectedDateIso] = useState(dateOptions[0]?.iso || '');
   const [selectedWindow, setSelectedWindow] = useState(
-    dateOptions[0]?.windows?.[0]?.label || '6:00 PM - 9:00 PM'
+    dateOptions[0]?.windows?.find((w) => !w.passed)?.label ||
+      dateOptions[0]?.windows?.[0]?.label ||
+      '6:00 PM - 9:00 PM'
   );
 
   // Wallet state
@@ -81,19 +96,23 @@ const OrderPlacement = () => {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const phonePeWebEnabled = isPhonePeWebEnabled();
 
-  // Keep selected date/window valid if dateOptions changes (e.g. regular <-> instant)
+  // Keep selected date/window valid if dateOptions changes (e.g. regular <-> instant or config loaded)
   useEffect(() => {
-    if (!dateOptions.some((d) => d.iso === selectedDateIso)) {
-      const first = dateOptions[0];
-      if (first) {
-        setSelectedDateIso(first.iso);
-        setSelectedWindow(first.windows[0]?.label || '6:00 PM - 9:00 PM');
-      }
+    const matchDay = dateOptions.find((d) => d.iso === selectedDateIso) || dateOptions[0];
+    if (!matchDay) return;
+    if (matchDay.iso !== selectedDateIso) {
+      setSelectedDateIso(matchDay.iso);
     }
-  }, [dateOptions, selectedDateIso]);
+    const currentWin = matchDay.windows.find((w) => w.label === selectedWindow && !w.passed);
+    if (!currentWin) {
+      const firstOpen = matchDay.windows.find((w) => !w.passed) || matchDay.windows[0];
+      if (firstOpen?.label) setSelectedWindow(firstOpen.label);
+    }
+  }, [dateOptions, selectedDateIso, selectedWindow]);
 
   useEffect(() => {
     fetchFeeConfig().then(setFeeConfig).catch(() => {});
+    fetchAppConfig().then(setAppConfig).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -155,12 +174,14 @@ const OrderPlacement = () => {
     [activeSubscription, cart, cartMode]
   );
 
-  // Fee calculations matching mobile app
+  // Fee & threshold calculations synced with store_settings/config (mobile parity)
+  const minOrderValue = appConfig.minimumOrderValue ?? MIN_ORDER_VALUE;
   const paperBagCost = feeConfig.paperBagFee ?? 6;
   const convenienceFee = isInstant
     ? feeConfig.instantConvenienceFee
     : feeConfig.regularConvenienceFee;
-  const freeDeliveryThreshold = feeConfig.freeDeliveryMinOrder ?? 99;
+  const freeDeliveryThreshold =
+    appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
   const deliveryFee =
     appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
       ? 0
@@ -181,7 +202,16 @@ const OrderPlacement = () => {
       : 0;
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
-  const isBelowMOV = totalPrice < MIN_ORDER_VALUE;
+  const isBelowMOV = totalPrice < minOrderValue;
+  const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
+  const serviceability = useMemo(
+    () => checkAddressServiceability(selectedAddress, appConfig),
+    [selectedAddress, appConfig]
+  );
+  const estimatedCashback = useMemo(
+    () => computeCashback(finalTotal, appConfig.cashback),
+    [finalTotal, appConfig.cashback]
+  );
 
   const selectedDayObj = dateOptions.find((d) => d.iso === selectedDateIso) || dateOptions[0];
   const pickupTimeStr = `${selectedDayObj?.label || 'Today'} · ${selectedWindow}`;
@@ -227,7 +257,7 @@ const OrderPlacement = () => {
 
   const handleProceedToSummary = () => {
     if (isBelowMOV) {
-      toast.error(`Minimum order value is ₹${MIN_ORDER_VALUE}`);
+      toast.error(`Minimum order value is ₹${minOrderValue}`);
       return;
     }
     if (!currentUser) {
@@ -243,6 +273,10 @@ const OrderPlacement = () => {
   const handlePlaceOrder = async () => {
     if (!selectedAddress) {
       toast.error('Please select or add a Pune pickup address.');
+      return;
+    }
+    if (!serviceability.ok) {
+      toast.error(serviceability.message || 'This address is currently outside our serviceable area.');
       return;
     }
     const cleanName = String(customerName || '').trim();
@@ -337,6 +371,9 @@ const OrderPlacement = () => {
         paymentMethod: finalTotal === 0 && walletApplied > 0 ? 'wallet' : 'cod',
         customerName: cleanName,
         userPhone: contactPhone,
+        proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,
+        specialInstructions: String(specialInstructions || '').trim(),
+        highDemandAreaHit: Boolean(serviceability.highDemandHit),
         subscriptionOrderFields: planCover.orderFields,
       });
 
@@ -432,7 +469,7 @@ const OrderPlacement = () => {
             clearCart={clearCart}
             totalPrice={totalPrice}
             isBelowMOV={isBelowMOV}
-            minOrderValue={MIN_ORDER_VALUE}
+            minOrderValue={minOrderValue}
             onNext={handleProceedToSummary}
             addToCart={addToCart}
           />
@@ -473,6 +510,14 @@ const OrderPlacement = () => {
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
             phonePeWebEnabled={phonePeWebEnabled}
+            hasIroningItems={hasIroningItems}
+            proceedWithIroningAnyway={proceedWithIroningAnyway}
+            setProceedWithIroningAnyway={setProceedWithIroningAnyway}
+            specialInstructions={specialInstructions}
+            setSpecialInstructions={setSpecialInstructions}
+            serviceability={serviceability}
+            cashbackConfig={appConfig.cashback}
+            estimatedCashback={estimatedCashback}
             finalTotal={finalTotal}
             onPlaceOrder={handlePlaceOrder}
             loading={loading}

@@ -54,9 +54,6 @@ const DashboardLayout = () => {
     { path: '/dashboard/wallet', label: 'Wallet', icon: FaWallet },
     { path: '/dashboard/offers', label: 'Offers & referrals', icon: FaTags },
     { path: '/dashboard/subscriptions', label: 'Plans', icon: FaCrown },
-    ...(showHostelTab
-      ? [{ path: '/dashboard/hostel', label: 'Hostel laundry', icon: FaBuilding }]
-      : []),
     { path: '/dashboard/complaints', label: 'Help & issues', icon: FaLifeRing },
     { path: '/dashboard/profile', label: 'Profile & addresses', icon: FaUser },
   ];

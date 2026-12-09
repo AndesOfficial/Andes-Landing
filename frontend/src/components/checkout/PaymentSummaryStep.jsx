@@ -62,6 +62,15 @@ const PaymentSummaryStep = ({
   paymentMethod = 'cod',
   setPaymentMethod,
   phonePeWebEnabled = false,
+  // Ironing disclaimer, instructions, serviceability & cashback (mobile 2.5.9+ parity)
+  hasIroningItems = false,
+  proceedWithIroningAnyway = false,
+  setProceedWithIroningAnyway,
+  specialInstructions = '',
+  setSpecialInstructions,
+  serviceability = { ok: true, highDemandHit: false },
+  cashbackConfig = null,
+  estimatedCashback = 0,
   // Totals & submit
   finalTotal,
   onPlaceOrder,
@@ -129,6 +138,11 @@ const PaymentSummaryStep = ({
                 ]
                   .filter(Boolean)
                   .join(' • ')}
+              </p>
+            )}
+            {!serviceability.ok && (
+              <p className="mt-2.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                {serviceability.message}
               </p>
             )}
           </div>
@@ -243,24 +257,31 @@ const PaymentSummaryStep = ({
           })}
         </div>
 
-        {/* Time window grid */}
+        {/* Time window grid (passed slots greyed out like mobile 2.5.9) */}
         {selectedDay && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {selectedDay.windows.map((win) => {
-              const active = selectedWindow === win.label;
+              const active = selectedWindow === win.label && !win.passed;
               return (
                 <button
                   key={win.id}
                   type="button"
-                  onClick={() => setSelectedWindow(win.label)}
+                  disabled={win.passed}
+                  onClick={() => !win.passed && setSelectedWindow(win.label)}
                   className={`px-4 py-3 rounded-xl border text-xs font-semibold text-left flex items-center justify-between transition-colors ${
-                    active
+                    win.passed
+                      ? 'border-slate-100 bg-slate-50 text-slate-400 cursor-not-allowed line-through'
+                      : active
                       ? 'border-brand bg-brand-light/50 text-brand'
                       : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-slate-300'
                   }`}
                 >
                   <span>{win.label}</span>
-                  {active && <FaCheck size={11} />}
+                  {win.passed ? (
+                    <span className="text-[10px] font-medium no-underline">Passed</span>
+                  ) : (
+                    active && <FaCheck size={11} />
+                  )}
                 </button>
               );
             })}
@@ -472,9 +493,55 @@ const PaymentSummaryStep = ({
         )}
       </section>
 
-      {/* 6. PAYMENT METHOD */}
+      {/* 5.5 IRONING STAINED/TORN NOTICE & SPECIAL INSTRUCTIONS (Mobile 2.5.9 Parity) */}
+      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3.5">
+        {hasIroningItems && (
+          <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 space-y-2.5">
+            <p className="text-xs font-bold text-amber-950">
+              Ironing care notice for stained or torn items
+            </p>
+            <p className="text-xs text-amber-900/90 leading-relaxed">
+              By default, our store skips ironing visibly stained or torn garments so heat does not set stains or worsen tears. Tick below if you still want them pressed.
+            </p>
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#081B33]">
+              <input
+                type="checkbox"
+                checked={proceedWithIroningAnyway}
+                onChange={(e) => setProceedWithIroningAnyway?.(e.target.checked)}
+                className="w-4 h-4 rounded border-amber-400 text-[#0A6FD8] focus:ring-[#0A6FD8]"
+              />
+              <span>Proceed with ironing anyway</span>
+            </label>
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor="checkout-special-instructions"
+            className="block text-xs font-semibold text-[#475569] mb-1.5"
+          >
+            Special instructions (optional)
+          </label>
+          <input
+            id="checkout-special-instructions"
+            type="text"
+            maxLength={200}
+            value={specialInstructions}
+            onChange={(e) => setSpecialInstructions?.(e.target.value)}
+            placeholder="e.g. Ring bell twice, separate whites, crease on trousers..."
+            className="input-field"
+          />
+        </div>
+      </section>
+
+      {/* 6. PAYMENT METHOD (UPI-Only Pay on Delivery — No Cash Policy) */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 space-y-3">
-        <h3 className="font-display font-bold text-base text-[#0F172A]">Payment method</h3>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="font-display font-bold text-base text-[#0F172A]">Payment method</h3>
+          <span className="text-[11px] font-semibold text-[#0A6FD8] bg-[#EDF5FD] px-2.5 py-0.5 rounded-full">
+            No-cash UPI policy
+          </span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
@@ -489,9 +556,9 @@ const PaymentSummaryStep = ({
               <FaMoneyBillWave size={15} />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-[#0F172A]">Pay on delivery (COD / UPI)</p>
+              <p className="text-sm font-semibold text-[#0F172A]">Pay on delivery (UPI only)</p>
               <p className="text-xs text-[#475569] mt-0.5">
-                Pay cash or UPI when your order is weighed or delivered
+                Scan rider UPI QR when weighed or delivered. Cash is not accepted.
               </p>
             </div>
           </button>
@@ -596,6 +663,13 @@ const PaymentSummaryStep = ({
               ₹{finalTotal.toFixed(0)}
             </span>
           </div>
+
+          {cashbackConfig?.enabled && estimatedCashback > 0 && (
+            <div className="rounded-xl bg-[#0A6FD8] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
+              <span>You&apos;ll earn ₹{estimatedCashback} wallet cashback on this order</span>
+              <span className="text-blue-100">{cashbackConfig.percent}% back</span>
+            </div>
+          )}
         </div>
 
         <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-center gap-2 text-xs text-[#475569]">
@@ -616,7 +690,7 @@ const PaymentSummaryStep = ({
           <button
             type="button"
             onClick={onPlaceOrder}
-            disabled={loading || !selectedAddress}
+            disabled={loading || !selectedAddress || !serviceability.ok}
             className="btn-primary px-8 py-3.5 text-base min-w-[200px]"
           >
             {loading
