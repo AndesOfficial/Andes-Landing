@@ -21,6 +21,8 @@ const PaymentSummaryStep = ({
     selectedSlot,
     selectedAddress,
     setSelectedAddress,
+    customerName,
+    setCustomerName,
     contactPhone,
     setContactPhone,
     finalTotal,
@@ -112,23 +114,41 @@ const PaymentSummaryStep = ({
                     )}
                 </div>
 
-                {/* 1.5 CONTACT NUMBER SECTION */}
+                {/* 1.5 CONTACT DETAILS SECTION */}
                 <div className="bg-white rounded-3xl p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)] border border-slate-100 ring-1 ring-slate-100/50">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 rounded-2xl bg-brand/5 flex items-center justify-center text-brand">
                             <FaPhoneAlt size={16} />
                         </div>
-                        <h3 className="font-black text-slate-800 tracking-tight">Contact Number</h3>
+                        <h3 className="font-black text-slate-800 tracking-tight">Contact Details</h3>
                     </div>
-                    <div>
-                        <input
-                            type="tel"
-                            value={contactPhone || ''}
-                            onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            placeholder="e.g. 9876543210"
-                            className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand/20 outline-none transition-all placeholder:text-slate-300 tracking-wider"
-                        />
-                        <p className="text-[10px] text-slate-400 font-bold mt-2 px-1">We'll send order updates to this number via WhatsApp.</p>
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1.5 px-1">
+                                Full Name <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                required
+                                value={customerName || ''}
+                                onChange={(e) => setCustomerName?.(e.target.value)}
+                                placeholder="Enter your full name"
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand/20 outline-none transition-all placeholder:text-slate-300"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1.5 px-1">
+                                Mobile Number <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                                type="tel"
+                                value={contactPhone || ''}
+                                onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                placeholder="e.g. 9876543210"
+                                className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand/20 outline-none transition-all placeholder:text-slate-300 tracking-wider"
+                            />
+                            <p className="text-[10px] text-slate-400 font-bold mt-2 px-1">We'll send order updates to this number via WhatsApp.</p>
+                        </div>
                     </div>
                 </div>
 

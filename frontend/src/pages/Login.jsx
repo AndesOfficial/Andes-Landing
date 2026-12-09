@@ -13,6 +13,8 @@ const Login = () => {
     const [otpSent, setOtpSent] = useState(false);
     const [formattedPhone, setFormattedPhone] = useState('');
     const [confirmationResult, setConfirmationResult] = useState(null);
+    const [needsName, setNeedsName] = useState(false);
+    const [fullNameInput, setFullNameInput] = useState('');
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -33,6 +35,7 @@ const Login = () => {
     const {
         sendPhoneOtp,
         verifyPhoneOtp,
+        saveCustomerName,
         login,
         resetPassword,
         googleSignIn,
@@ -40,13 +43,18 @@ const Login = () => {
     } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || '/dashboard';
+    const from = location.state?.from?.pathname || (typeof location.state?.from === 'string' ? location.state.from : '/dashboard');
 
     useEffect(() => {
-        if (currentUser) {
+        if (currentUser && !needsName) {
+            const existingName = String(currentUser.name || currentUser.fullName || currentUser.displayName || '').trim();
+            if (!existingName) {
+                setNeedsName(true);
+                return;
+            }
             navigate(from, { replace: true });
         }
-    }, [currentUser, navigate, from]);
+    }, [currentUser, needsName, navigate, from]);
 
     useEffect(() => {
         if (resetCooldown <= 0) return;
@@ -82,10 +90,33 @@ const Login = () => {
         }
         setLoading(true);
         try {
-            await verifyPhoneOtp(confirmationResult, otp);
-            navigate(from, { replace: true });
+            const { hydrated } = await verifyPhoneOtp(confirmationResult, otp);
+            const existingName = String(hydrated?.name || hydrated?.fullName || hydrated?.displayName || '').trim();
+            if (!existingName) {
+                setNeedsName(true);
+            } else {
+                navigate(from, { replace: true });
+            }
         } catch (err) {
             setError(err?.message || 'Invalid or expired OTP. Please try again.');
+        }
+        setLoading(false);
+    };
+
+    const handleSaveMissingName = async (e) => {
+        e.preventDefault();
+        setError('');
+        const clean = fullNameInput.trim();
+        if (clean.length < 2) {
+            return setError('Please enter your full name.');
+        }
+        setLoading(true);
+        try {
+            await saveCustomerName(clean);
+            setNeedsName(false);
+            navigate(from, { replace: true });
+        } catch (err) {
+            setError(err?.message || 'Could not save your name. Please try again.');
         }
         setLoading(false);
     };
@@ -181,16 +212,18 @@ const Login = () => {
             <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
                 <div className="text-center">
                     <h2 className="text-3xl font-extrabold text-slate-900">
-                        {showReset ? 'Reset Password' : 'Welcome Back'}
+                        {needsName ? 'One quick thing' : showReset ? 'Reset Password' : 'Welcome Back'}
                     </h2>
                     <p className="mt-2 text-sm text-slate-600">
-                        {showReset
+                        {needsName
+                            ? 'Add your full name so riders can address your pickup accurately'
+                            : showReset
                             ? 'Enter your email to receive instructions'
                             : 'Sign in with your mobile number to stay synced with the Andes app'}
                     </p>
                 </div>
 
-                {!showReset && (
+                {!showReset && !needsName && (
                     <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
                         <button
                             type="button"
@@ -232,7 +265,21 @@ const Login = () => {
                     </div>
                 )}
 
-                {mode === 'phone' && !showReset ? (
+                {needsName ? (
+                    <form className="space-y-5" onSubmit={handleSaveMissingName}>
+                        <Input
+                            label="Full Name"
+                            type="text"
+                            placeholder="Your full name"
+                            value={fullNameInput}
+                            onChange={(e) => setFullNameInput(e.target.value)}
+                            autoFocus
+                        />
+                        <Button type="submit" className="w-full" isLoading={loading} variant="primary">
+                            Save &amp; Continue
+                        </Button>
+                    </form>
+                ) : mode === 'phone' && !showReset ? (
                     !otpSent ? (
                         <form className="space-y-5" onSubmit={handleSendOtp}>
                             <Input

@@ -36,14 +36,25 @@ const OrderPlacement = () => {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { currentUser } = useAuth();
+    const { currentUser, saveCustomerName } = useAuth();
+    const [customerName, setCustomerName] = useState('');
     const [contactPhone, setContactPhone] = useState('');
 
     useEffect(() => {
-        if (currentUser && !contactPhone) {
+        if (!currentUser) return;
+        if (!contactPhone) {
             setContactPhone(currentUser.phone || currentUser.mobile || '');
         }
-    }, [currentUser]);
+        if (!customerName) {
+            const existingName = String(
+                currentUser.name || currentUser.fullName || currentUser.displayName || ''
+            ).trim();
+            const lower = existingName.toLowerCase();
+            if (existingName && lower !== 'unknown' && lower !== 'andes customer') {
+                setCustomerName(existingName);
+            }
+        }
+    }, [currentUser, contactPhone, customerName]);
 
     useEffect(() => {
         // Handle incoming navigation state
@@ -75,6 +86,11 @@ const OrderPlacement = () => {
             toast.error("Please select a delivery address.");
             return;
         }
+        const cleanName = String(customerName || '').trim();
+        if (cleanName.length < 2) {
+            toast.error("Please enter your full name to place the order.");
+            return;
+        }
         if (!contactPhone || contactPhone.replace(/\D/g, '').length < 10) {
             toast.error("Please enter a valid 10-digit phone number.");
             console.error("Validation failed: contactPhone is unset or too short");
@@ -82,6 +98,13 @@ const OrderPlacement = () => {
         }
         setLoading(true);
         try {
+            const existingProfileName = String(
+                currentUser?.name || currentUser?.fullName || ''
+            ).trim();
+            if (!existingProfileName || existingProfileName.toLowerCase() === 'unknown') {
+                await saveCustomerName(cleanName).catch(() => {});
+            }
+
             await placeOrder({
                 deliverySlot: selectedSlot,
                 addPaperBag,
@@ -90,12 +113,13 @@ const OrderPlacement = () => {
                 convenienceFee,
                 deliveryFee,
                 couponDiscount,
+                customerName: cleanName,
                 userPhone: contactPhone
             });
             navigate('/order-confirmation', { state: { finalTotal: finalTotal } });
         } catch (error) {
             console.error("Order placement failed:", error);
-            toast.error("Failed to place order. Please try again.");
+            toast.error(error?.message || "Failed to place order. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -189,6 +213,8 @@ const OrderPlacement = () => {
                                 selectedSlot={selectedSlot}
                                 selectedAddress={selectedAddress}
                                 setSelectedAddress={setSelectedAddress}
+                                customerName={customerName}
+                                setCustomerName={setCustomerName}
                                 contactPhone={contactPhone}
                                 setContactPhone={setContactPhone}
                                 finalTotal={finalTotal}

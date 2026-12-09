@@ -69,7 +69,16 @@ export const OrderProvider = ({ children }) => {
             throw new Error("User must be logged in");
         }
 
-        const { deliverySlot, addPaperBag, finalTotal, deliveryAddress, convenienceFee, deliveryFee, couponDiscount, userPhone } = orderDetails;
+        const { deliverySlot, addPaperBag, finalTotal, deliveryAddress, convenienceFee, deliveryFee, couponDiscount, customerName, userPhone } = orderDetails;
+
+        const finalName = String(
+            customerName || currentUser.name || currentUser.fullName || currentUser.displayName || ''
+        ).trim();
+
+        if (finalName.length < 2) {
+            console.error("Attempted to place order without customer name");
+            throw new Error("Please enter your full name to place an order.");
+        }
 
         const finalPhone = currentUser.phone || currentUser.mobile || userPhone || '';
 
@@ -81,7 +90,7 @@ export const OrderProvider = ({ children }) => {
         const orderData = {
             userId: currentUser.uid,
             userEmail: currentUser.email,
-            userName: currentUser.fullName || 'Unknown',
+            userName: finalName,
             userPhone: finalPhone,
             items: cart.map(({ icon, ...rest }) => rest),
             totalItems: cart.reduce((acc, item) => acc + item.quantity, 0),
@@ -159,7 +168,7 @@ export const OrderProvider = ({ children }) => {
                 updatedAt: serverTimestamp(),
                 userId: currentUser.uid || '',
                 userMobile: finalPhone,
-                userName: currentUser.fullName || 'Unknown',
+                userName: finalName,
                 walletAmountUsed: 0
             };
 
