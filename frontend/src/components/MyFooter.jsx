@@ -3,6 +3,7 @@ import {
   FaInstagram,
   FaLinkedin,
   FaWhatsapp,
+  FaFacebookF,
   FaEnvelope,
   FaPaperPlane,
   FaMapMarkerAlt,
@@ -47,7 +48,9 @@ const MyFooter = () => {
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li className="flex items-start gap-3">
                 <FaMapMarkerAlt className="text-slate-500 mt-1 shrink-0" />
-                <span>Survey No 124, Paud Rd, Kothrud, Pune 411038</span>
+                <span>
+                  Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604
+                </span>
               </li>
               <li className="flex items-center gap-3">
                 <FaPhone className="text-slate-500 shrink-0" />
@@ -63,7 +66,7 @@ const MyFooter = () => {
               </li>
             </ul>
 
-            <div className="flex items-center gap-2.5 pt-1">
+            <div className="flex items-center gap-2.5 pt-1 flex-wrap">
               <a
                 href="https://www.instagram.com/andes.now/"
                 target="_blank"
@@ -81,6 +84,26 @@ const MyFooter = () => {
                 className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
               >
                 <FaLinkedin size={14} />
+              </a>
+              <a
+                href="https://x.com/just_andes"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on X"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+              <a
+                href="https://www.facebook.com/people/Andes-Laundry/61589305306868/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Andes on Facebook"
+                className="w-9 h-9 rounded-full bg-white/[0.08] flex items-center justify-center text-slate-300 hover:bg-[#0A6FD8] hover:text-white transition-colors"
+              >
+                <FaFacebookF size={13} />
               </a>
               <a
                 href="https://wa.me/918626076578"
@@ -221,7 +244,7 @@ const MyFooter = () => {
       {/* Bottom Bar */}
       <div className="border-t border-white/10 bg-[#051223]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-400">
-          <p>© {currentYear} Andes Laundry Inc. All rights reserved.</p>
+          <p>© {currentYear} ANDES Services Private Limited. All rights reserved.</p>
           <p>
             Made with <FaHeart className="inline text-rose-500 text-[10px] mx-0.5" /> in Pune, India
           </p>

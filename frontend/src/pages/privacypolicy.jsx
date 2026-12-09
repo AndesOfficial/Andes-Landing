@@ -85,7 +85,7 @@ const sections = [
         content: [
             "Email: care@andes.co.in",
             "Phone: +91 86260 76578",
-            "Address: Survey No 124, Paud Rd, Kothrud, Pune 411038"
+            "Registered Office: Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604"
         ]
     },
     {

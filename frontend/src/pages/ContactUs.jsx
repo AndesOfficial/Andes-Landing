@@ -29,10 +29,10 @@ const CONTACT_DETAILS = [
     icon: FaEnvelope,
   },
   {
-    label: "Pune headquarters",
-    value: "Survey No 124, Paud Rd, Kothrud, Pune 411038",
-    helper: "Serving serviceable 411xxx areas across Pune",
-    href: "https://maps.google.com/?q=Survey+No+124+Paud+Rd+Kothrud+Pune+411038",
+    label: "Registered office",
+    value: "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, Maharashtra 400604",
+    helper: "ANDES Services Private Limited · Serving Pune (411xxx)",
+    href: "https://maps.google.com/?q=Lodha+Supremus+Tower+II+Wagle+Industrial+Estate+Thane+West+400604",
     icon: FaMapMarkerAlt,
   },
 ];
