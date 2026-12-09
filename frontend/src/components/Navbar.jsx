@@ -62,16 +62,16 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-[100] bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+      <header className="fixed top-0 inset-x-0 z-[100] bg-white/92 backdrop-blur-md border-b border-[#E8E5DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 shrink-0">
+          <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 shrink-0 group">
             <img
               src={logoIcon}
               alt="Andes Laundry"
-              className="h-9 w-9 rounded-xl object-contain border border-slate-200 bg-white p-0.5"
+              className="h-9 w-9 rounded-xl object-contain border border-[#E8E5DF] bg-white p-0.5 shadow-2xs"
             />
-            <span className="font-display font-extrabold text-xl text-[#0B2545] tracking-tight">
+            <span className="font-display font-extrabold text-[1.25rem] text-[#0B2545] tracking-[-0.03em]">
               Andes
             </span>
           </Link>
@@ -82,10 +82,10 @@ const Navbar = () => {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                className={`px-3.5 py-2 rounded-lg text-[14px] font-medium transition-colors ${
                   isActive(item.to)
-                    ? "text-brand bg-[#EEF8FF]"
-                    : "text-slate-600 hover:text-[#0B2545] hover:bg-slate-50"
+                    ? "text-[#0B2545] font-semibold bg-[#F8F7F4]"
+                    : "text-[#475569] hover:text-[#0B2545] hover:bg-[#F8F7F4]"
                 }`}
               >
                 {item.label}
@@ -101,13 +101,13 @@ const Navbar = () => {
               aria-label="View cart"
               className={`relative inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-sm font-semibold transition-colors ${
                 totalItems > 0
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                  : "text-slate-600 hover:text-brand hover:bg-slate-50"
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                  : "text-[#475569] hover:text-[#0B2545] hover:bg-[#F8F7F4]"
               }`}
             >
-              <FaShoppingBag className="text-base" />
+              <FaShoppingBag className="text-[15px]" />
               {totalItems > 0 && (
-                <span>
+                <span className="tabular-nums">
                   {totalItems} · ₹{Math.round(totalPrice)}
                 </span>
               )}
@@ -118,14 +118,14 @@ const Navbar = () => {
                 <Link
                   to="/dashboard/wallet"
                   title="Andes Wallet"
-                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#EEF8FF] border border-[#D4E6F9] text-brand text-xs font-bold hover:bg-brand-light transition-colors"
+                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#F8F7F4] border border-[#E8E5DF] text-[#0B2545] text-xs font-bold hover:border-brand/40 transition-colors"
                 >
-                  <FaWallet size={12} />
-                  <span>₹{walletBalance !== null ? Math.round(walletBalance) : "0"}</span>
+                  <FaWallet size={12} className="text-brand" />
+                  <span className="tabular-nums">₹{walletBalance !== null ? Math.round(walletBalance) : "0"}</span>
                 </Link>
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-dark transition-colors shadow-sm"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#0A6FD8] text-white text-sm font-semibold hover:bg-[#0859B0] transition-colors shadow-sm"
                 >
                   <FaUserCircle className="text-base" />
                   <span>My account</span>
@@ -135,7 +135,7 @@ const Navbar = () => {
                   onClick={() => setShowLogoutConfirm(true)}
                   aria-label="Sign out"
                   title="Sign out"
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E8E5DF] text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
                 >
                   <FaSignOutAlt className="text-sm" />
                 </button>
@@ -144,15 +144,15 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-[#0B2545] hover:bg-slate-100 transition-colors"
+                  className="px-4 py-2 rounded-xl text-sm font-semibold text-[#0B2545] hover:bg-[#F8F7F4] transition-colors"
                 >
                   Log in
                 </Link>
                 <Link
                   to="/services"
-                  className="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-dark transition-colors shadow-sm"
+                  className="px-5 py-2.5 rounded-xl bg-[#0A6FD8] text-white text-sm font-semibold hover:bg-[#0859B0] transition-colors shadow-sm"
                 >
-                  Book now
+                  Book pickup
                 </Link>
               </>
             )}

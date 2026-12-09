@@ -98,7 +98,7 @@ const NewServicePage = () => {
   }, [filteredServices, mainCategories, isInstant, searchQuery]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] font-sans text-[#0B2545] pt-[68px] pb-28 lg:pb-20">
+    <div className="min-h-[100dvh] bg-[#F8F7F4] font-sans text-[#0B2545] pt-[68px] pb-28 lg:pb-20">
       <Helmet>
         <title>Services &amp; Pricing | Andes Laundry Pune</title>
         <meta
@@ -107,8 +107,8 @@ const NewServicePage = () => {
         />
       </Helmet>
 
-      {/* Modern Hero Header Strip */}
-      <section className="bg-gradient-to-b from-[#EEF7FF] to-white border-b border-slate-200/80">
+      {/* Editorial Header Strip */}
+      <section className="bg-white border-b border-[#E8E5DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div className="space-y-2">

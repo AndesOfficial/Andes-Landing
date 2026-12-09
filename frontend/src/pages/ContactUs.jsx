@@ -76,7 +76,7 @@ const ContactUs = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-28 pb-20 font-sans text-[#0B2545]">
+    <div className="min-h-screen bg-[#F8F7F4] pt-28 pb-20 font-sans text-[#0B2545]">
       <Helmet>
         <title>Contact Us | Andes Laundry</title>
         <meta
@@ -142,7 +142,7 @@ const ContactUs = () => {
           </div>
 
           {/* Right Form — Real Pre-filled WhatsApp + Email Delivery */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-[#E8E5DF] p-6 sm:p-8 shadow-soft">
             <h2 className="font-display text-xl font-extrabold text-[#0B2545] mb-1">
               Send us a message
             </h2>

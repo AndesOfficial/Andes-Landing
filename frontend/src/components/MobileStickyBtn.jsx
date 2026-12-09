@@ -13,7 +13,7 @@ const MobileStickyBtn = () => {
   useEffect(() => {
     if (shouldHide) return;
     const handleScroll = () => {
-      setIsVisible(window.scrollY > 320);
+      setIsVisible(window.scrollY > 360);
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -23,12 +23,13 @@ const MobileStickyBtn = () => {
   if (shouldHide || !isVisible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-40 md:hidden">
+    /* right-20 leaves dedicated clearance for the bottom-right Intercom chat launcher */
+    <div className="fixed bottom-4 left-4 right-20 z-40 md:hidden pointer-events-none">
       <Link
         to="/services"
-        className="flex items-center justify-center gap-2 w-full bg-brand text-white font-semibold text-sm py-3.5 rounded-xl shadow-brand-soft active:scale-[0.99] transition-transform"
+        className="pointer-events-auto flex items-center justify-center gap-2 w-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm py-3.5 px-5 rounded-full shadow-[0_10px_28px_rgba(11,37,69,0.24)] active:scale-[0.98] transition-all"
       >
-        <span>Schedule a pickup</span>
+        <span>Book a pickup</span>
         <FaArrowRight className="text-xs" />
       </Link>
     </div>

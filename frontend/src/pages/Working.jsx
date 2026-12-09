@@ -5,7 +5,7 @@ import { FaArrowRight } from "react-icons/fa";
 import QuickCleanFresh from "../components/QuickCleanFresh";
 import LaundryCalculator from "../components/LaundryCalculator.jsx";
 import CustomerReviews from "../components/CustomerReview";
-import washIronPhoto from "../assets/wash_iron.jpg";
+import washIronPhoto from "../assets/editorial/wash_iron.webp";
 
 const PROCESS_STEPS = [
   {
@@ -58,7 +58,7 @@ const Working = () => {
       <QuickCleanFresh />
 
       {/* 4-Step Dark Editorial Process */}
-      <section className="py-20 md:py-24 bg-[#0F172A] text-white">
+      <section className="py-20 md:py-24 bg-[#0B2545] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-xl mb-14">
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
@@ -96,7 +96,7 @@ const Working = () => {
       </section>
 
       {/* Laundry Cost Calculator */}
-      <section className="bg-[#FAFAF9] py-16 md:py-20 border-b border-slate-200">
+      <section className="bg-[#F8F7F4] py-16 md:py-20 border-b border-[#E8E5DF]">
         <LaundryCalculator />
       </section>
 
@@ -144,7 +144,7 @@ const Working = () => {
         </div>
       </section>
 
-      <div className="bg-[#EEF8FF] py-12">
+      <div className="bg-[#F8F7F4] border-t border-[#E8E5DF] py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <CustomerReviews />
         </div>

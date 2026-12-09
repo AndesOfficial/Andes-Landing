@@ -33,32 +33,32 @@ const Faq = () => {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <div id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+    <div id="faq" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
       <div className="lg:col-span-4 space-y-3">
-        <h2 className="font-display text-3xl font-bold text-[#0F172A] tracking-tight">
+        <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0B2545] tracking-[-0.03em]">
           Common questions
         </h2>
         <p className="text-sm text-[#475569] leading-relaxed">
           Still unsure about a fabric or slot? Call us on{' '}
-          <a href="tel:+918626076578" className="text-brand font-semibold hover:underline">
+          <a href="tel:+918626076578" className="text-[#0A6FD8] font-semibold hover:underline">
             +91 86260 76578
           </a>{' '}
           or message us on WhatsApp.
         </p>
       </div>
 
-      <div className="lg:col-span-8 divide-y divide-slate-200 border-t border-b border-slate-200">
+      <div className="lg:col-span-8 divide-y divide-[#E8E5DF] border-t border-b border-[#E8E5DF]">
         {FAQS.map((faq, index) => {
           const isOpen = openIndex === index;
           return (
             <div key={faq.question}>
               <button
                 type="button"
-                className="flex justify-between items-center w-full py-5 text-left cursor-pointer gap-6"
+                className="flex justify-between items-center w-full py-4 sm:py-5 text-left cursor-pointer gap-6"
                 onClick={() => setOpenIndex(isOpen ? null : index)}
                 aria-expanded={isOpen}
               >
-                <span className="font-display text-base font-semibold text-[#0F172A]">
+                <span className="font-display text-[15px] sm:text-base font-bold text-[#0B2545]">
                   {faq.question}
                 </span>
                 <span className="text-slate-400 shrink-0">

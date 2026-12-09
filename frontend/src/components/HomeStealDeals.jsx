@@ -6,11 +6,11 @@ import { fetchStealDeals, groupStealDealsByBand } from '../services/homeStorefro
 import { useServiceCatalog } from '../utils/serviceCatalog';
 import { useOrder } from '../context/OrderContext';
 
-import washFoldImg from '../assets/home_v2/cell_wash_fold.png';
-import washIronImg from '../assets/home_v2/cell_wash_iron.png';
-import shoeImg from '../assets/home_v2/cell_shoe.png';
-import dryCleanImg from '../assets/home_v2/cell_dry_clean.png';
-import curtainsImg from '../assets/home_v2/cell_curtains.png';
+import washFoldImg from '../assets/editorial/cell_wash_fold.webp';
+import washIronImg from '../assets/editorial/cell_wash_iron.webp';
+import shoeImg from '../assets/editorial/cell_shoe.webp';
+import dryCleanImg from '../assets/editorial/cell_dry_clean.webp';
+import curtainsImg from '../assets/editorial/cell_curtains.webp';
 
 const pickFallbackImg = (name = '', category = '') => {
   const n = `${name} ${category}`.toLowerCase();
@@ -53,7 +53,7 @@ const HomeStealDeals = () => {
       .filter((s) => !s.instantOnly && Number(s.price) > 0)
       .slice()
       .sort((a, b) => Number(a.price) - Number(b.price))
-      .slice(0, 16)
+      .slice(0, 12)
       .map((s) => ({
         id: s.id,
         serviceId: s.serviceId || s.id,
@@ -79,6 +79,17 @@ const HomeStealDeals = () => {
     if (bands.length === 0) return null;
     return bands.find((g) => g.band.id === activeBandId) || bands[0];
   }, [bands, activeBandId]);
+
+  const visibleDeals = useMemo(() => (selectedGroup?.deals || []).slice(0, 8), [selectedGroup]);
+
+  // Size grid cleanly to item count so desktop never shows awkward half-empty rows
+  const gridColsClass = useMemo(() => {
+    const count = visibleDeals.length;
+    if (count <= 1) return 'grid-cols-1 sm:grid-cols-2 max-w-xl';
+    if (count === 2) return 'grid-cols-2 lg:grid-cols-2 max-w-3xl';
+    if (count === 3) return 'grid-cols-2 sm:grid-cols-3 max-w-5xl';
+    return 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+  }, [visibleDeals.length]);
 
   const handleAddDeal = (deal) => {
     if (cartMode === 'instant') {
@@ -132,141 +143,142 @@ const HomeStealDeals = () => {
   if (!loading && bands.length === 0) return null;
 
   return (
-    <section className="rounded-[24px] bg-gradient-to-b from-[#C4E1FF] to-[#E2F0FF] border border-[#A9D2FB] pt-5 pb-6 overflow-hidden">
+    <div className="rounded-3xl bg-[#F8F7F4] border border-[#E8E5DF] p-5 sm:p-7">
       {/* Shelf Header */}
-      <div className="px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E8E5DF]">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shrink-0 shadow-sm">
-            <FaBolt className="text-lg" />
+          <div className="w-10 h-10 rounded-2xl bg-[#0B2545] text-white flex items-center justify-center shrink-0">
+            <FaBolt className="text-sm text-amber-300" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1E3A5F] leading-tight">
+            <h3 className="font-display text-lg sm:text-xl font-bold text-[#0B2545] tracking-[-0.02em] leading-tight">
               Steal Deals
-            </h2>
-            <p className="text-xs sm:text-sm text-[#5B6B80] truncate">
-              Everyday essentials at the lowest prices
+            </h3>
+            <p className="text-xs sm:text-sm text-[#475569] truncate mt-0.5">
+              Everyday add-ons at special Pune store rates
             </p>
           </div>
         </div>
 
         <Link
           to="/services"
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-brand hover:underline shrink-0"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#0A6FD8] hover:underline shrink-0 self-start sm:self-auto"
         >
-          <span>See all</span>
-          <FaChevronRight size={11} />
+          <span>Browse full catalog</span>
+          <FaChevronRight size={10} />
         </Link>
       </div>
 
-      {/* Folder-Style Tabs */}
+      {/* Editorial Pill Tabs */}
       {bands.length > 1 && (
-        <div className="mt-4 relative border-b-2 border-brand px-3 sm:px-6">
-          <div className="flex items-end gap-1.5 overflow-x-auto no-scrollbar -mb-[2px]">
-            {bands.map(({ band }) => {
-              const active = selectedGroup?.band.id === band.id;
-              const isTrending = band.id === 'trending';
-              return (
-                <button
-                  key={band.id}
-                  type="button"
-                  onClick={() => setActiveBandId(band.id)}
-                  className={`px-3.5 sm:px-4 py-2 rounded-t-xl text-center transition-all shrink-0 ${
-                    active
-                      ? 'bg-white border-t-2 border-l-2 border-r-2 border-brand text-brand'
-                      : 'bg-transparent text-[#1E3A5F] hover:bg-white/40 border-t-2 border-l-2 border-r-2 border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center justify-center gap-1 font-display font-extrabold text-sm sm:text-base leading-none">
-                    {isTrending && (
-                      <FaFire className={active ? 'text-orange-500 text-xs' : 'text-slate-400 text-xs'} />
-                    )}
-                    <span>{band.label}</span>
+        <div className="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          {bands.map(({ band }) => {
+            const active = selectedGroup?.band.id === band.id;
+            const isTrending = band.id === 'trending';
+            return (
+              <button
+                key={band.id}
+                type="button"
+                onClick={() => setActiveBandId(band.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all shrink-0 ${
+                  active
+                    ? 'bg-[#0B2545] text-white shadow-sm'
+                    : 'bg-white text-[#475569] border border-[#E8E5DF] hover:border-[#0B2545]/30 hover:text-[#0B2545]'
+                }`}
+              >
+                {isTrending && (
+                  <FaFire className={active ? 'text-amber-400 text-xs' : 'text-slate-400 text-xs'} />
+                )}
+                <span>{band.label}</span>
+                {band.caption && (
+                  <span className={`text-[11px] font-normal ${active ? 'text-slate-300' : 'text-slate-400'}`}>
+                    · {band.caption}
                   </span>
-                  <span
-                    className={`block text-[10px] sm:text-[11px] font-semibold mt-0.5 ${
-                      active ? 'text-brand' : 'text-[#5B6B80]'
-                    }`}
-                  >
-                    {band.caption}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Product Cards Grid / Horizontal Shelf */}
-      <div className="px-4 sm:px-6 pt-4">
+      {/* Adaptive Product Grid */}
+      <div className="pt-5">
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {[...Array(5)].map((_, i) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+            {[...Array(4)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white rounded-2xl border border-[#E6EDF5] p-3 space-y-3 animate-pulse"
+                className="bg-white rounded-2xl border border-[#E8E5DF] p-3 space-y-3 animate-pulse"
               >
-                <div className="h-28 bg-slate-100 rounded-xl" />
-                <div className="h-3.5 w-3/4 bg-slate-100 rounded" />
-                <div className="h-7 w-1/2 bg-slate-100 rounded-lg" />
+                <div className="h-28 bg-stone-100 rounded-xl" />
+                <div className="h-3.5 w-3/4 bg-stone-100 rounded" />
+                <div className="h-7 w-1/2 bg-stone-100 rounded-lg" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {(selectedGroup?.deals || []).slice(0, 10).map((deal) => {
+          <div className={`grid ${gridColsClass} gap-3.5`}>
+            {visibleDeals.map((deal) => {
               const inCart = cart.find((i) => i.id === deal.id);
               const qty = inCart ? Number(inCart.quantity || 0) : 0;
               const imgSrc = deal.image || pickFallbackImg(deal.name, deal.category);
+              const isEditorialFallback = !deal.image;
 
               return (
                 <div
                   key={deal.id}
-                  className="bg-white rounded-2xl border border-[#E6EDF5] p-2.5 sm:p-3 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white rounded-2xl border border-[#E8E5DF] p-3 flex flex-col justify-between hover:border-[#0A6FD8]/40 hover:shadow-soft transition-all"
                 >
                   <div>
-                    <div className="relative h-28 sm:h-32 rounded-xl bg-[#F4F8FD] overflow-hidden mb-2.5 flex items-center justify-center p-2">
+                    <div className="relative h-28 sm:h-32 rounded-xl bg-[#F8F7F4] overflow-hidden mb-3 flex items-center justify-center">
                       <img
                         src={imgSrc}
                         alt={deal.name}
-                        className="max-h-full max-w-full object-contain"
+                        className={
+                          isEditorialFallback
+                            ? 'w-full h-full object-cover scale-[1.03]'
+                            : 'max-h-full max-w-full object-contain p-2'
+                        }
                         loading="lazy"
                       />
                       {deal.minCartValue && (
-                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#15803D] text-white text-[10px] font-bold shadow-sm">
-                          Min cart ₹{Math.round(deal.minCartValue)}
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#0B2545]/90 text-white text-[10px] font-semibold">
+                          Min ₹{Math.round(deal.minCartValue)}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="font-display text-xs sm:text-sm font-bold text-[#1E3A5F] line-clamp-2 min-h-[2.25rem] leading-snug">
+                    <h4 className="font-display text-sm font-bold text-[#0B2545] line-clamp-2 min-h-[2.4rem] leading-snug">
                       {deal.name}
-                    </h3>
+                    </h4>
                     <p
-                      className={`text-[11px] font-semibold mt-0.5 ${
-                        deal.minCartValue ? 'text-[#15803D]' : 'text-slate-400'
+                      className={`text-[11px] font-medium mt-0.5 ${
+                        deal.minCartValue ? 'text-emerald-700' : 'text-[#475569]'
                       }`}
                     >
                       {deal.minCartValue
-                        ? `Min cart ₹${Math.round(deal.minCartValue)}`
+                        ? `Unlocks at ₹${Math.round(deal.minCartValue)} cart`
                         : `per ${deal.unit}`}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-end justify-between gap-2">
+                  <div className="mt-3 pt-2.5 border-t border-[#F1EFEA] flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-brand text-white font-display font-extrabold text-sm leading-tight shadow-sm">
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
+                        <span className="font-display font-extrabold text-base text-[#0B2545] tabular-nums">
                           ₹{formatPrice(deal.price)}
                         </span>
                         {deal.originalPrice && (
-                          <span className="text-[11px] text-slate-400 line-through font-medium">
+                          <span className="text-[11px] text-slate-400 line-through font-medium tabular-nums">
                             ₹{formatPrice(deal.originalPrice)}
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] font-bold text-brand mt-1 min-h-[14px]">
-                        {deal.saving > 0 ? `₹${formatPrice(deal.saving)} OFF` : ''}
-                      </p>
+                      {deal.saving > 0 && (
+                        <p className="text-[10px] font-bold text-emerald-700">
+                          Save ₹{formatPrice(deal.saving)}
+                        </p>
+                      )}
                     </div>
 
                     {/* Interactive Add / Stepper */}
@@ -275,27 +287,28 @@ const HomeStealDeals = () => {
                         type="button"
                         onClick={() => handleAddDeal(deal)}
                         aria-label={`Add ${deal.name}`}
-                        className="w-8 h-8 rounded-lg border border-brand text-brand bg-white hover:bg-brand hover:text-white flex items-center justify-center transition-colors shrink-0"
+                        className="h-8 px-3 rounded-lg border border-[#0A6FD8]/30 text-[#0A6FD8] bg-[#F5F9FF] hover:bg-[#0A6FD8] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
                       >
-                        <FaPlus size={11} />
+                        <FaPlus size={9} />
+                        <span>Add</span>
                       </button>
                     ) : deal.isFeaturedDeal ? (
                       <button
                         type="button"
                         onClick={() => removeFromCart(deal.id)}
                         title="Remove from cart"
-                        className="h-8 px-2.5 rounded-lg bg-brand text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 hover:bg-brand-dark transition-colors"
+                        className="h-8 px-2.5 rounded-lg bg-[#0A6FD8] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 hover:bg-[#0859B0] transition-colors"
                       >
                         <FaCheck size={10} />
                         <span>1</span>
                       </button>
                     ) : (
-                      <div className="inline-flex items-center h-8 rounded-lg bg-brand text-white overflow-hidden shrink-0">
+                      <div className="inline-flex items-center h-8 rounded-lg bg-[#0A6FD8] text-white overflow-hidden shrink-0">
                         <button
                           type="button"
                           onClick={() => updateQuantity(deal.id, qty - 1)}
                           aria-label="Decrease quantity"
-                          className="w-6 h-full flex items-center justify-center hover:bg-brand-dark"
+                          className="w-6 h-full flex items-center justify-center hover:bg-[#0859B0]"
                         >
                           <FaMinus size={9} />
                         </button>
@@ -304,7 +317,7 @@ const HomeStealDeals = () => {
                           type="button"
                           onClick={() => updateQuantity(deal.id, qty + 1)}
                           aria-label="Increase quantity"
-                          className="w-6 h-full flex items-center justify-center hover:bg-brand-dark"
+                          className="w-6 h-full flex items-center justify-center hover:bg-[#0859B0]"
                         >
                           <FaPlus size={9} />
                         </button>
@@ -317,7 +330,7 @@ const HomeStealDeals = () => {
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 };
 

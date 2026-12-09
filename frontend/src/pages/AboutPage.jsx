@@ -17,11 +17,11 @@ const AboutPage = () => {
       </Helmet>
 
       {/* Editorial Opening */}
-      <section className="pt-28 pb-16 md:pt-36 md:pb-20 bg-[#FAFAF9] border-b border-slate-200">
+      <section className="pt-28 pb-16 md:pt-36 md:pb-20 bg-[#F8F7F4] border-b border-[#E8E5DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-5">
-            <p className="text-sm font-medium text-[#475569]">About Andes</p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-[#0F172A] tracking-[-0.03em] leading-[1.06]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#0A6FD8]">About Andes</p>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#0B2545] tracking-[-0.03em] leading-[1.06]">
               Built in Pune to take laundry day off your week.
             </h1>
             <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-2xl">
@@ -32,7 +32,7 @@ const AboutPage = () => {
       </section>
 
       <WhoWeAre />
-      <div className="bg-[#EEF8FF] py-10">
+      <div className="bg-[#F8F7F4] border-y border-[#E8E5DF] py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <TrustedBy />
         </div>

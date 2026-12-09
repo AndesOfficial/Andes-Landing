@@ -11,8 +11,8 @@ import {
   FaTruck,
   FaWhatsapp,
 } from "react-icons/fa";
-import ironPhoto from "../assets/iron.jpg";
-import blazerPhoto from "../assets/blazers.jpeg";
+import ironPhoto from "../assets/editorial/iron.webp";
+import blazerPhoto from "../assets/editorial/cell_dry_clean.webp";
 
 const ASSURANCES = [
   {
@@ -99,7 +99,7 @@ const AndesAssured = () => {
       </Helmet>
 
       {/* Hero */}
-      <section className="pt-28 pb-16 md:pt-32 md:pb-20 bg-gradient-to-b from-[#EEF7FF] to-white border-b border-slate-200/80">
+      <section className="pt-28 pb-16 md:pt-32 md:pb-20 bg-[#F8F7F4] border-b border-[#E8E5DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-5">
@@ -169,9 +169,9 @@ const AndesAssured = () => {
               return (
                 <div
                   key={item.title}
-                  className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-6 sm:p-7 flex items-start gap-4"
+                  className="rounded-2xl bg-[#F8F7F4] border border-[#E8E5DF] p-6 sm:p-7 flex items-start gap-4"
                 >
-                  <div className="w-11 h-11 rounded-xl bg-[#EEF7FF] text-brand flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-[#E8E5DF] text-[#0A6FD8] flex items-center justify-center shrink-0">
                     <Icon size={17} />
                   </div>
                   <div>
@@ -217,7 +217,7 @@ const AndesAssured = () => {
       </section>
 
       {/* Transparent 3-Step Claim Process */}
-      <section className="py-20 bg-[#F8FAFC] border-t border-slate-200/80">
+      <section className="py-20 bg-[#F8F7F4] border-t border-[#E8E5DF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <h2 className="font-display text-3xl font-extrabold text-[#0B2545] tracking-tight">
