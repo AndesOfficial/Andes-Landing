@@ -45,6 +45,18 @@ function App() {
   const location = useLocation();
   const { currentUser } = useAuth();
 
+  // Always snap to the top of the page on route navigation (prevents landing mid-page)
+  useEffect(() => {
+    if (location.hash) {
+      const target = document.querySelector(location.hash);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.pathname, location.search, location.hash]);
+
   useEffect(() => {
     let isMounted = true;
 

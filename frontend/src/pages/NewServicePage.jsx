@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import ServiceFilters from '../components/NewServiceFilters';
@@ -120,6 +120,7 @@ const NewServicePage = () => {
   const [selectedSubGroup, setSelectedSubGroup] = useState('all');
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [desktopExpanded, setDesktopExpanded] = useState(false);
+  const catalogScrollRef = useRef(null);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
@@ -147,12 +148,35 @@ const NewServicePage = () => {
     }
   }, [mainCategories, selectedMain]);
 
-  // Reset sub-filter & expand state when switching category, mode, or search
+  // Reset sub-filter, expand state, and inner scroll position when switching category, mode, or search
   useEffect(() => {
     setSelectedSubGroup('all');
     setMobileExpanded(false);
     setDesktopExpanded(false);
+    if (catalogScrollRef.current) {
+      catalogScrollRef.current.scrollTop = 0;
+    }
   }, [selectedMain, serviceMode, searchQuery]);
+
+  // Also reset inner scroll position when switching sub-group pills
+  useEffect(() => {
+    if (catalogScrollRef.current) {
+      catalogScrollRef.current.scrollTop = 0;
+    }
+  }, [selectedSubGroup]);
+
+  // Lift Intercom launcher above BottomNav & floating cart bar on mobile /services
+  useEffect(() => {
+    document.body.classList.add('andes-services-mobile');
+    if (totalItems > 0) {
+      document.body.classList.add('andes-services-has-cart');
+    } else {
+      document.body.classList.remove('andes-services-has-cart');
+    }
+    return () => {
+      document.body.classList.remove('andes-services-mobile', 'andes-services-has-cart');
+    };
+  }, [totalItems]);
 
   const activeMode = cartMode || serviceMode;
   const isInstant = activeMode === 'instant';
@@ -419,6 +443,7 @@ const NewServicePage = () => {
                 {/* Desktop Contained Scrollable Grid (symmetrical with CartSidebar) */}
                 <div className="hidden lg:block relative">
                   <div
+                    ref={catalogScrollRef}
                     className={`p-5 ${
                       isLongList && !desktopExpanded
                         ? 'max-h-[580px] overflow-y-auto catalog-scroll pb-10'

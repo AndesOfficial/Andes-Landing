@@ -88,12 +88,22 @@
   }
 }
 
-/* Prevent Intercom launcher from overlapping mobile bottom navigation in the logged-in web app */
+/* Prevent Intercom launcher from overlapping mobile bottom navigation in dashboard or /services */
 @media (max-width: 1023px) {
   body.andes-dashboard-active .intercom-lightweight-app-launcher,
   body.andes-dashboard-active .intercom-launcher,
-  body.andes-dashboard-active #intercom-container .intercom-launcher-frame {
+  body.andes-dashboard-active #intercom-container .intercom-launcher-frame,
+  body.andes-services-mobile .intercom-lightweight-app-launcher,
+  body.andes-services-mobile .intercom-launcher,
+  body.andes-services-mobile #intercom-container .intercom-launcher-frame {
     bottom: 84px !important;
+    right: 16px !important;
+  }
+
+  body.andes-services-has-cart .intercom-lightweight-app-launcher,
+  body.andes-services-has-cart .intercom-launcher,
+  body.andes-services-has-cart #intercom-container .intercom-launcher-frame {
+    bottom: 148px !important;
     right: 16px !important;
   }
 }

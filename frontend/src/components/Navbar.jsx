@@ -41,6 +41,21 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Close mobile drawer automatically on any route change (including browser Back/Forward)
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Lock background page scroll while mobile drawer is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!currentUser?.uid) {
       setWalletBalance(null);
@@ -55,9 +70,15 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
-  const DARK_HERO_ROUTES = ["/", "/working", "/andes-assured", "/about", "/contact"];
+  const DARK_HERO_ROUTES = ["/", "/working", "/andes-assured", "/about", "/contact", "/other", "/privacypolicy"];
   const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
+  const handleNavClick = (path) => {
+    closeMenu();
+    if (location.pathname === path) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const handleConfirmLogout = async () => {
     setShowLogoutConfirm(false);
@@ -81,7 +102,7 @@ const Navbar = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] md:h-[72px] flex items-center justify-between gap-4">
           {/* Logo */}
-          <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 shrink-0 group">
+          <Link to="/" onClick={() => handleNavClick("/")} className="flex items-center gap-2.5 shrink-0 group">
             <img
               src={logoIcon}
               alt="Andes Laundry"
@@ -106,6 +127,7 @@ const Navbar = () => {
                 <Link
                   key={item.to}
                   to={item.to}
+                  onClick={() => handleNavClick(item.to)}
                   className={`relative py-1 text-[14px] font-medium transition-colors ${
                     isHeroOverlay
                       ? active
