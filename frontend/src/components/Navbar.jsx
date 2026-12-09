@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import logoIcon from "../assets/logo.jpg";
 import { useAuth } from "../context/AuthContext";
@@ -14,7 +14,6 @@ import {
   FaWallet,
 } from "react-icons/fa";
 import ConfirmModal from "./common/ConfirmModal";
-import { prefetchRoute } from "../utils/routePrefetch";
 
 const NAV_LINKS = [
   { label: "Services", to: "/services" },
@@ -42,10 +41,16 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close mobile drawer automatically on any route change (including browser Back/Forward)
-  useEffect(() => {
+  // Reset scroll state & close mobile drawer BEFORE paint on route change (prevents white-to-dark navbar flash)
+  useLayoutEffect(() => {
     setIsOpen(false);
-  }, [location.pathname, location.search]);
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      setScrolled(false);
+    } else {
+      setScrolled(window.scrollY > 12);
+    }
+  }, [location.pathname, location.search, location.hash]);
 
   // Lock background page scroll while mobile drawer is open
   useEffect(() => {
@@ -95,7 +100,7 @@ const Navbar = () => {
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-[100] transition-all duration-300 ${
+        className={`fixed top-0 inset-x-0 z-[100] transition-colors duration-200 ${
           isHeroOverlay
             ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
             : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
@@ -128,8 +133,6 @@ const Navbar = () => {
                 <Link
                   key={item.to}
                   to={item.to}
-                  onMouseEnter={() => prefetchRoute(item.to)}
-                  onFocus={() => prefetchRoute(item.to)}
                   onClick={() => handleNavClick(item.to)}
                   className={`relative py-1 text-[14px] font-medium transition-colors ${
                     isHeroOverlay
@@ -295,7 +298,6 @@ const Navbar = () => {
             <Link
               key={item.to}
               to={item.to}
-              onTouchStart={() => prefetchRoute(item.to)}
               onClick={closeMenu}
               className={`flex items-center justify-between py-4 text-[15px] font-semibold transition-colors ${
                 isActive(item.to) ? "text-[#0A6FD8]" : "text-[#081B33]"
