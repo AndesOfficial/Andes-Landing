@@ -75,8 +75,8 @@ const Navbar = () => {
       <header
         className={`fixed top-0 inset-x-0 z-[100] transition-all duration-300 ${
           isHeroOverlay
-            ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent border-b border-transparent"
-            : "bg-white/92 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_4px_24px_rgba(8,27,51,0.05)]"
+            ? "bg-gradient-to-b from-[#061325]/70 via-[#061325]/30 to-transparent"
+            : "bg-white shadow-[0_4px_24px_rgba(8,27,51,0.06)]"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
