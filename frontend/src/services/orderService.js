@@ -41,6 +41,7 @@ export function isKgBasedService(item) {
 
 export function buildCartDetailsPayload({
   user,
+  customerName = '',
   cart,
   cartMode,
   addressObj,
@@ -130,10 +131,17 @@ export function buildCartDetailsPayload({
   const digits = String(contactPhone || user?.mobile || '').replace(/\D/g, '');
   const normalizedPhone = digits.length >= 10 ? `+91${digits.slice(-10)}` : String(contactPhone || '');
 
+  const resolvedUserName = String(
+    customerName || user?.name || user?.fullName || user?.displayName || ''
+  ).trim();
+  if (resolvedUserName.length < 2) {
+    throw new Error('Customer name is required to place an order.');
+  }
+
   // NEVER include assignmentFields or serverOnlyOrderFields!
   const docPayload = {
     userId: user.uid,
-    userName: user.name || user.fullName || user.displayName || 'Andes Customer',
+    userName: resolvedUserName,
     userMobile: normalizedPhone,
     address: fullAddressText.trim() || 'Pune',
     area,

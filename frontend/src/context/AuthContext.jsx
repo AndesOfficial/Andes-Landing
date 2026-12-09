@@ -315,8 +315,19 @@ export const AuthProvider = ({ children }) => {
         const result = await confirmationResult.confirm(String(otpCode || '').trim());
         clearRecaptcha();
         const user = result.user;
-        await upsertUserProfile(user, profileExtras);
-        return user;
+        const hydrated = await upsertUserProfile(user, profileExtras);
+        return { user, hydrated };
+    };
+
+    const saveCustomerName = async (rawName) => {
+        const clean = String(rawName || '').trim();
+        if (clean.length < 2) {
+            throw new Error('Please enter your full name.');
+        }
+        if (!auth.currentUser) {
+            throw new Error('You must be signed in to update your name.');
+        }
+        return upsertUserProfile(auth.currentUser, { name: clean, fullName: clean });
     };
 
     // 2. Link +91 Phone to an existing signed-in Email/Google web account
@@ -477,6 +488,7 @@ export const AuthProvider = ({ children }) => {
         currentUser,
         loading,
         refreshCurrentUser,
+        saveCustomerName,
         sendPhoneOtp,
         verifyPhoneOtp,
         sendLinkPhoneOtp,

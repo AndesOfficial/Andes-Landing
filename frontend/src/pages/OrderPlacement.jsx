@@ -46,7 +46,7 @@ const OrderPlacement = () => {
     totalItems,
     totalPrice,
   } = useOrder();
-  const { currentUser } = useAuth();
+  const { currentUser, saveCustomerName } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -55,6 +55,7 @@ const OrderPlacement = () => {
   const [feeConfig, setFeeConfig] = useState(DEFAULT_FEE_CONFIG);
   const [addPaperBag, setAddPaperBag] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState(null);
+  const [customerName, setCustomerName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
 
   // Pickup/Drop slot state
@@ -96,10 +97,20 @@ const OrderPlacement = () => {
   }, []);
 
   useEffect(() => {
-    if (currentUser && !contactPhone) {
+    if (!currentUser) return;
+    if (!contactPhone) {
       setContactPhone(currentUser.mobile || currentUser.phoneNumber || '');
     }
-  }, [currentUser, contactPhone]);
+    if (!customerName) {
+      const existingName = String(
+        currentUser.name || currentUser.fullName || currentUser.displayName || ''
+      ).trim();
+      const lower = existingName.toLowerCase();
+      if (existingName && lower !== 'unknown' && lower !== 'andes customer') {
+        setCustomerName(existingName);
+      }
+    }
+  }, [currentUser, contactPhone, customerName]);
 
   // Auto-select user's default address from top-level `addresses`
   useEffect(() => {
@@ -234,6 +245,11 @@ const OrderPlacement = () => {
       toast.error('Please select or add a Pune pickup address.');
       return;
     }
+    const cleanName = String(customerName || '').trim();
+    if (cleanName.length < 2) {
+      toast.error('Please enter your full name to place the order.');
+      return;
+    }
     const cleanDigits = String(contactPhone || '').replace(/\D/g, '');
     if (cleanDigits.length < 10) {
       toast.error('Please enter a valid 10-digit mobile number.');
@@ -244,10 +260,26 @@ const OrderPlacement = () => {
     let walletDebitId = null;
 
     try {
+      // Save missing or updated customer name to users/{uid} so they only enter it once
+      const existingProfileName = String(
+        currentUser?.name || currentUser?.fullName || ''
+      ).trim();
+      if (!existingProfileName || existingProfileName.toLowerCase() === 'unknown') {
+        await saveCustomerName(cleanName).catch(() => {});
+      }
+
+      const userWithName = {
+        ...currentUser,
+        name: cleanName,
+        fullName: cleanName,
+        displayName: cleanName,
+      };
+
       // Handle PhonePe Web Standard Checkout flow
       if (paymentMethod === 'phonepe' && finalTotal > 0) {
         const res = await initiatePhonePeWebOrderPayment({
-          user: currentUser,
+          user: userWithName,
+          customerName: cleanName,
           cart,
           cartMode: cartMode || 'regular',
           addressObj: selectedAddress,
@@ -303,6 +335,7 @@ const OrderPlacement = () => {
         couponDiscount,
         walletAmountUsed: walletApplied,
         paymentMethod: finalTotal === 0 && walletApplied > 0 ? 'wallet' : 'cod',
+        customerName: cleanName,
         userPhone: contactPhone,
         subscriptionOrderFields: planCover.orderFields,
       });
@@ -420,6 +453,8 @@ const OrderPlacement = () => {
             dropSlotPreview={dropSlotPreview}
             selectedAddress={selectedAddress}
             setSelectedAddress={setSelectedAddress}
+            customerName={customerName}
+            setCustomerName={setCustomerName}
             contactPhone={contactPhone}
             setContactPhone={setContactPhone}
             availableCoupons={availableCoupons}

@@ -167,6 +167,17 @@ export const OrderProvider = ({ children }) => {
         throw new Error('Please sign in to place your order.');
       }
 
+      const finalName = String(
+        orderDetails.customerName ||
+          currentUser.name ||
+          currentUser.fullName ||
+          currentUser.displayName ||
+          ''
+      ).trim();
+      if (finalName.length < 2) {
+        throw new Error('Please enter your full name to place an order.');
+      }
+
       const finalPhone = orderDetails.userPhone || currentUser.mobile || currentUser.phoneNumber || '';
       if (!finalPhone || String(finalPhone).replace(/\D/g, '').length < 10) {
         throw new Error('A valid 10-digit mobile number is required to place an order.');
@@ -174,6 +185,7 @@ export const OrderProvider = ({ children }) => {
 
       const created = await placeCartDetailsOrder({
         user: currentUser,
+        customerName: finalName,
         cart,
         cartMode: orderDetails.ultraFastDelivery ? 'instant' : cartMode || 'regular',
         addressObj: orderDetails.deliveryAddress,

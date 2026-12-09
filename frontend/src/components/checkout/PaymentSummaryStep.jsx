@@ -35,9 +35,11 @@ const PaymentSummaryStep = ({
   selectedWindow,
   setSelectedWindow,
   dropSlotPreview,
-  // Address & phone
+  // Address, name & phone
   selectedAddress,
   setSelectedAddress,
+  customerName,
+  setCustomerName,
   contactPhone,
   setContactPhone,
   // Coupons
@@ -142,29 +144,51 @@ const PaymentSummaryStep = ({
         )}
       </section>
 
-      {/* 2. CONTACT PHONE */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 sm:p-6">
-        <div className="flex items-center gap-3 mb-3">
+      {/* 2. CONTACT DETAILS (NAME + MOBILE) */}
+      <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-brand-light text-brand flex items-center justify-center">
             <FaPhoneAlt size={14} />
           </div>
           <div>
-            <h3 className="font-display font-bold text-base text-[#0F172A]">Contact mobile</h3>
+            <h3 className="font-display font-bold text-base text-[#0F172A]">Contact details</h3>
             <p className="text-xs text-[#475569]">Used for rider coordination and OTP handovers</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-semibold text-[#475569]">
-            +91
-          </span>
-          <input
-            type="tel"
-            inputMode="numeric"
-            value={String(contactPhone || '').replace(/^\+91/, '').slice(-10)}
-            onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            placeholder="10-digit mobile number"
-            className="input-field flex-1"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label htmlFor="checkout-customer-name" className="block text-xs font-semibold text-[#475569] mb-1.5">
+              Full name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="checkout-customer-name"
+              type="text"
+              required
+              value={customerName || ''}
+              onChange={(e) => setCustomerName?.(e.target.value)}
+              placeholder="Enter your full name"
+              className="input-field"
+            />
+          </div>
+          <div>
+            <label htmlFor="checkout-contact-phone" className="block text-xs font-semibold text-[#475569] mb-1.5">
+              Mobile number <span className="text-red-500">*</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm font-semibold text-[#475569]">
+                +91
+              </span>
+              <input
+                id="checkout-contact-phone"
+                type="tel"
+                inputMode="numeric"
+                value={String(contactPhone || '').replace(/^\+91/, '').slice(-10)}
+                onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="10-digit mobile number"
+                className="input-field flex-1"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
