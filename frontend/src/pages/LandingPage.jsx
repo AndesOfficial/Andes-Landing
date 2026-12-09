@@ -186,7 +186,50 @@ const LandingPage = () => {
   const [copiedCode, setCopiedCode] = useState(null);
 
   const inputWrapRef = useRef(null);
+  const stepHoverTimerRef = useRef(null);
+  const stepVideoRefs = useRef({});
   const isInstant = mode === "instant";
+
+  // Smooth hover-intent switching (160ms) so cursor sweeps don't stutter; click switches immediately
+  const handleStepHover = (idx) => {
+    if (stepHoverTimerRef.current) window.clearTimeout(stepHoverTimerRef.current);
+    stepHoverTimerRef.current = window.setTimeout(() => {
+      setActiveStepIndex(idx);
+    }, 160);
+  };
+
+  const handleStepLeave = () => {
+    if (stepHoverTimerRef.current) {
+      window.clearTimeout(stepHoverTimerRef.current);
+      stepHoverTimerRef.current = null;
+    }
+  };
+
+  const handleStepClick = (idx) => {
+    if (stepHoverTimerRef.current) {
+      window.clearTimeout(stepHoverTimerRef.current);
+      stepHoverTimerRef.current = null;
+    }
+    setActiveStepIndex(idx);
+  };
+
+  // Play only the active step's video while keeping all slides mounted for silky crossfades
+  useEffect(() => {
+    Object.entries(stepVideoRefs.current).forEach(([idxStr, videoEl]) => {
+      if (!videoEl) return;
+      if (Number(idxStr) === activeStepIndex) {
+        videoEl.play?.().catch(() => {});
+      } else {
+        videoEl.pause?.();
+      }
+    });
+  }, [activeStepIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (stepHoverTimerRef.current) window.clearTimeout(stepHoverTimerRef.current);
+    };
+  }, []);
 
   // Earliest real pickup slot for the selected mode
   const nextPickupSummary = useMemo(() => {
@@ -1055,9 +1098,10 @@ const LandingPage = () => {
                   <button
                     key={item.step}
                     type="button"
-                    onClick={() => setActiveStepIndex(idx)}
-                    onMouseEnter={() => setActiveStepIndex(idx)}
-                    className={`w-full text-left p-5 rounded-2xl border transition-all duration-300 ${
+                    onClick={() => handleStepClick(idx)}
+                    onMouseEnter={() => handleStepHover(idx)}
+                    onMouseLeave={handleStepLeave}
+                    className={`w-full text-left p-5 rounded-2xl border transition-all duration-500 ease-out ${
                       active
                         ? "bg-white/[0.08] border-white/20 shadow-lg"
                         : "bg-transparent border-white/[0.07] hover:bg-white/[0.04]"
@@ -1065,7 +1109,7 @@ const LandingPage = () => {
                   >
                     <div className="flex items-start gap-4">
                       <span
-                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-mono text-xs font-bold shrink-0 transition-colors ${
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-mono text-xs font-bold shrink-0 transition-colors duration-500 ${
                           active
                             ? "bg-[#0A6FD8] text-white"
                             : "bg-white/10 text-slate-400"
@@ -1075,31 +1119,40 @@ const LandingPage = () => {
                       </span>
                       <div className="flex-1 min-w-0">
                         <h3
-                          className={`font-display text-lg font-bold tracking-[-0.02em] transition-colors ${
+                          className={`font-display text-lg font-bold tracking-[-0.02em] transition-colors duration-500 ${
                             active ? "text-white" : "text-slate-300"
                           }`}
                         >
                           {item.title}
                         </h3>
 
-                        {active && (
-                          <div className="mt-2.5 space-y-3">
-                            <p className="text-sm text-slate-300 leading-relaxed">
-                              {item.description}
-                            </p>
-                            <ul className="space-y-1.5 text-xs font-medium text-slate-200">
-                              {item.points.map((pt) => (
-                                <li key={pt} className="flex items-center gap-2">
-                                  <FaCheckCircle
-                                    className="text-emerald-400 shrink-0"
-                                    size={11}
-                                  />
-                                  <span>{pt}</span>
-                                </li>
-                              ))}
-                            </ul>
+                        {/* Smooth CSS Grid accordion height & opacity transition */}
+                        <div
+                          className={`grid transition-[grid-template-rows,opacity,margin] duration-500 ease-out ${
+                            active
+                              ? "grid-rows-[1fr] opacity-100 mt-2.5"
+                              : "grid-rows-[0fr] opacity-0 mt-0"
+                          }`}
+                        >
+                          <div className="overflow-hidden">
+                            <div className="space-y-3">
+                              <p className="text-sm text-slate-300 leading-relaxed">
+                                {item.description}
+                              </p>
+                              <ul className="space-y-1.5 text-xs font-medium text-slate-200">
+                                {item.points.map((pt) => (
+                                  <li key={pt} className="flex items-center gap-2">
+                                    <FaCheckCircle
+                                      className="text-emerald-400 shrink-0"
+                                      size={11}
+                                    />
+                                    <span>{pt}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
                           </div>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </button>
@@ -1107,43 +1160,72 @@ const LandingPage = () => {
               })}
             </div>
 
-            {/* Live Editorial Media Stage (Right 7 cols) */}
+            {/* Live Editorial Media Stage (Right 7 cols) — All 3 slides mounted for gradual 700ms crossfade */}
             <div className="lg:col-span-7">
               <div className="relative rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden bg-[#0E2340] ring-1 ring-white/15 aspect-[16/10] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)]">
-                {activeStep.video ? (
-                  <video
-                    key={activeStep.video}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    preload="metadata"
-                    poster={activeStep.image}
-                    className="w-full h-full object-cover scale-[1.02]"
-                  >
-                    <source src={activeStep.video} type="video/mp4" />
-                  </video>
-                ) : (
-                  <img
-                    key={activeStep.image}
-                    src={activeStep.image}
-                    alt={activeStep.alt}
-                    className="w-full h-full object-cover scale-[1.02]"
-                    loading="eager"
-                  />
-                )}
+                {HOW_IT_WORKS.map((item, idx) => {
+                  const isCurrent = idx === activeStepIndex;
+                  return (
+                    <div
+                      key={item.step}
+                      aria-hidden={!isCurrent}
+                      className={`absolute inset-0 transition-all duration-700 ease-out will-change-[opacity,transform] ${
+                        isCurrent
+                          ? "opacity-100 scale-[1.02] z-10"
+                          : "opacity-0 scale-[1.06] z-0 pointer-events-none"
+                      }`}
+                    >
+                      {item.video ? (
+                        <video
+                          ref={(el) => {
+                            stepVideoRefs.current[idx] = el;
+                          }}
+                          autoPlay={isCurrent}
+                          loop
+                          muted
+                          playsInline
+                          preload="auto"
+                          poster={item.image}
+                          className="w-full h-full object-cover"
+                        >
+                          <source src={item.video} type="video/mp4" />
+                        </video>
+                      ) : (
+                        <img
+                          src={item.image}
+                          alt={item.alt}
+                          className="w-full h-full object-cover"
+                          loading="eager"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#061426]/85 via-[#061426]/25 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-20 bg-gradient-to-t from-[#061426]/85 via-[#061426]/25 to-transparent" />
 
-                <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-end justify-between gap-4 text-white">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#7CC4FF]">
-                      Step {activeStep.step} of 03
-                    </span>
-                    <p className="font-display text-sm sm:text-base font-semibold text-white mt-0.5">
-                      {activeStep.caption}
-                    </p>
-                  </div>
+                <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 z-20 text-white min-h-[44px]">
+                  {HOW_IT_WORKS.map((item, idx) => {
+                    const isCurrent = idx === activeStepIndex;
+                    return (
+                      <div
+                        key={item.step}
+                        aria-hidden={!isCurrent}
+                        className={`transition-all duration-500 ease-out ${
+                          isCurrent
+                            ? "opacity-100 translate-y-0 relative"
+                            : "opacity-0 translate-y-1.5 absolute inset-x-0 bottom-0 pointer-events-none"
+                        }`}
+                      >
+                        <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#7CC4FF]">
+                          Step {item.step} of 03
+                        </span>
+                        <p className="font-display text-sm sm:text-base font-semibold text-white mt-0.5">
+                          {item.caption}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

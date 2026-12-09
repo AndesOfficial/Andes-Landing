@@ -14,16 +14,17 @@ import { useAuth } from "./context/AuthContext";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
 import PageLoader from './components/common/PageLoader';
+import { routeLoaders, schedulePublicRoutePrefetch } from './utils/routePrefetch';
 
-// Lazy Load Pages
-const LandingPage = lazy(() => import("./pages/LandingPage"));
-const AboutPage = lazy(() => import("./pages/AboutPage"));
-const Working = lazy(() => import("./pages/Working"));
-const AndesAssured = lazy(() => import("./pages/AndesAssured"));
+// Lazy Load Pages (public routes share cached loaders for background idle prefetching)
+const LandingPage = lazy(routeLoaders["/"]);
+const AboutPage = lazy(routeLoaders["/about"]);
+const Working = lazy(routeLoaders["/working"]);
+const AndesAssured = lazy(routeLoaders["/andes-assured"]);
 const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
 const PrivacyPolicy = lazy(() => import("./pages/privacypolicy"));
-const DownloadPage = lazy(() => import("./pages/DownloadPage"));
-const NewServicePage = lazy(() => import("./pages/NewServicePage"));
+const DownloadPage = lazy(routeLoaders["/download"]);
+const NewServicePage = lazy(routeLoaders["/services"]);
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const WalletPage = lazy(() => import("./pages/WalletPage"));
@@ -37,7 +38,7 @@ const Login = lazy(() => import("./pages/Login"));
 const OrderPlacement = lazy(() => import("./pages/OrderPlacement"));
 const OrderConfirmation = lazy(() => import("./pages/OrderConfirmation"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const ContactUs = lazy(() => import("./pages/ContactUs"));
+const ContactUs = lazy(routeLoaders["/contact"]);
 const Calculator = lazy(() => import("./pages/Calculator"));
 const TeamOrderSummary = lazy(() => import("./pages/TeamOrderSummary"));
 
@@ -56,6 +57,12 @@ function App() {
     }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location.pathname, location.search, location.hash]);
+
+  // Gently prefetch public marketing pages during idle time so switching nav tabs never stutters
+  useEffect(() => {
+    if (location.pathname.startsWith('/dashboard')) return undefined;
+    return schedulePublicRoutePrefetch(location.pathname);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;

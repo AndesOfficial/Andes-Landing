@@ -14,6 +14,7 @@ import {
   FaWallet,
 } from "react-icons/fa";
 import ConfirmModal from "./common/ConfirmModal";
+import { prefetchRoute } from "../utils/routePrefetch";
 
 const NAV_LINKS = [
   { label: "Services", to: "/services" },
@@ -127,6 +128,8 @@ const Navbar = () => {
                 <Link
                   key={item.to}
                   to={item.to}
+                  onMouseEnter={() => prefetchRoute(item.to)}
+                  onFocus={() => prefetchRoute(item.to)}
                   onClick={() => handleNavClick(item.to)}
                   className={`relative py-1 text-[14px] font-medium transition-colors ${
                     isHeroOverlay
@@ -292,6 +295,7 @@ const Navbar = () => {
             <Link
               key={item.to}
               to={item.to}
+              onTouchStart={() => prefetchRoute(item.to)}
               onClick={closeMenu}
               className={`flex items-center justify-between py-4 text-[15px] font-semibold transition-colors ${
                 isActive(item.to) ? "text-[#0A6FD8]" : "text-[#081B33]"
