@@ -30,35 +30,33 @@ const OPPORTUNITIES = [
 
 const WorkWithUs = () => {
   return (
-    <section className="py-20 md:py-24 bg-white font-sans">
+    <section className="py-16 sm:py-24 bg-white font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-xl mb-12">
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
-            Work with us
+        <div className="max-w-xl mb-10 sm:mb-12 space-y-2">
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#081B33] tracking-[-0.035em]">
+            Work with us.
           </h2>
-          <p className="text-base text-[#475569] mt-2">
+          <p className="text-sm sm:text-base text-[#526071]">
             Whether you want to join our team or partner your hostel, hotel, or store with Andes, write to us directly.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-0 lg:divide-x lg:divide-slate-200 border-t border-b border-slate-200 py-8">
-          {OPPORTUNITIES.map((item, idx) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {OPPORTUNITIES.map((item) => (
             <a
               key={item.title}
               href={item.href}
-              className={`group flex flex-col justify-between ${
-                idx === 0 ? "lg:pr-8" : "lg:px-8"
-              }`}
+              className="group rounded-3xl bg-[#F7F8FA] hover:bg-[#EDF5FD] border border-slate-200/80 hover:border-[#0A6FD8]/40 p-6 flex flex-col justify-between gap-6 transition-all"
             >
               <div>
-                <h3 className="font-display text-lg font-bold text-[#0F172A] group-hover:text-brand transition-colors mb-2">
+                <h3 className="font-display text-lg font-bold text-[#081B33] group-hover:text-[#0A6FD8] transition-colors mb-2">
                   {item.title}
                 </h3>
-                <p className="text-sm text-[#475569] leading-relaxed mb-6">
+                <p className="text-sm text-[#526071] leading-relaxed">
                   {item.description}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F172A] group-hover:text-brand transition-colors">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#081B33] group-hover:text-[#0A6FD8] transition-colors">
                 <span>{item.linkText}</span>
                 <FaArrowRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
               </span>

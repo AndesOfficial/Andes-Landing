@@ -55,7 +55,8 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
-  const isHeroOverlay = location.pathname === "/" && !scrolled && !isOpen;
+  const DARK_HERO_ROUTES = ["/", "/working", "/andes-assured", "/about", "/contact"];
+  const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
 
   const handleConfirmLogout = async () => {
