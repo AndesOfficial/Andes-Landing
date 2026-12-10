@@ -2,6 +2,7 @@
 # Search engines and AI crawlers are welcome to index all public pages.
 
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 Disallow: /dashboard/
 Disallow: /team/
