@@ -20,6 +20,7 @@ const OrderConfirmation = () => {
     <div className="min-h-[85vh] bg-[#F8FAFC] pt-28 pb-16 px-4 flex items-center justify-center">
       <Helmet>
         <title>Order Confirmed | Andes Laundry</title>
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
       <div className="max-w-lg w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-card p-6 sm:p-10 text-center space-y-6">

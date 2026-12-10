@@ -129,7 +129,7 @@ const MyFooter = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/working" className="hover:text-white transition-colors">
+                <Link to="/how-it-works" className="hover:text-white transition-colors">
                   How it works
                 </Link>
               </li>

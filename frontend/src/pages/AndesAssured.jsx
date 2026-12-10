@@ -100,6 +100,7 @@ const AndesAssured = () => {
           name="description"
           content="Read the Andes Assured guarantee covering 10x damage protection, free 24-hour re-washes, 5-point garment inspection, and separate-load RO washing in Pune."
         />
+        <link rel="canonical" href="https://andes.co.in/andes-assured" />
       </Helmet>
 
       {/* Deep Ink Editorial Hero */}

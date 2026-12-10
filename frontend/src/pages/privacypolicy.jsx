@@ -109,6 +109,7 @@ const PrivacyPolicy = () => {
                     name="description"
                     content="Read the Privacy Policy for ANDES Services Pvt. Ltd. — how we collect, use, and protect your personal information."
                 />
+                <link rel="canonical" href="https://andes.co.in/privacypolicy" />
             </Helmet>
 
             <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">

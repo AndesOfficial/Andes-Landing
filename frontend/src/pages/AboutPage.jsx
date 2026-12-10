@@ -15,6 +15,7 @@ const AboutPage = () => {
           name="description"
           content="Learn about Andes Laundry, our Pune team, and how we handle doorstep laundry and dry cleaning."
         />
+        <link rel="canonical" href="https://andes.co.in/about" />
       </Helmet>
 
       {/* Full-Bleed Dark Ink Editorial Hero */}

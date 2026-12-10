@@ -594,6 +594,7 @@ const LandingPage = () => {
           name="description"
           content="Schedule doorstep laundry, wash & iron, steam press, and dry cleaning in Pune. Automatic location check, free pickup & delivery, 24-hour standard or 4-hour Andes Instant."
         />
+        <link rel="canonical" href="https://andes.co.in/" />
       </Helmet>
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -1078,7 +1079,7 @@ const LandingPage = () => {
             </div>
 
             <Link
-              to="/working"
+              to="/how-it-works"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#7CC4FF] hover:text-white transition-colors shrink-0"
             >
               <span>Process &amp; cost calculator</span>

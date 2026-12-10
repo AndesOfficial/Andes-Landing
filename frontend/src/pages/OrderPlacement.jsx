@@ -438,6 +438,7 @@ const OrderPlacement = () => {
       <Helmet>
         <title>Checkout | Andes Laundry</title>
         <meta name="description" content="Review your cart, pick a Pune pickup slot, and place your Andes laundry order." />
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6">

@@ -101,6 +101,7 @@ const ContactUs = () => {
           name="description"
           content="Call Shreya, our AI voice assistant on +91 86260 76578, or message the Andes Laundry Pune team for order support and partnerships."
         />
+        <link rel="canonical" href="https://andes.co.in/contact" />
       </Helmet>
 
       {/* Deep Ink Editorial Hero + Shreya AI Voice Care Spotlight */}

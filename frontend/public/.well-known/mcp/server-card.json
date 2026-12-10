@@ -4,11 +4,11 @@
   "title": "Andes Laundry Pune",
   "version": "1.0.0",
   "description": "Doorstep laundry, steam press, dry cleaning, shoe care, and monthly passes in Pune, India. Exposes serviceability checks, live Pune pricing, and support info.",
-  "websiteUrl": "https://www.andes.co.in/",
-  "endpoint": "https://www.andes.co.in/llms.txt",
+  "websiteUrl": "https://andes.co.in/",
+  "endpoint": "https://andes.co.in/llms.txt",
   "transport": {
     "type": "http",
-    "url": "https://www.andes.co.in/llms.txt"
+    "url": "https://andes.co.in/llms.txt"
   },
   "capabilities": {
     "tools": {
@@ -35,12 +35,12 @@
   ],
   "resources": [
     {
-      "uri": "https://www.andes.co.in/llms.txt",
+      "uri": "https://andes.co.in/llms.txt",
       "name": "Andes LLM Site Summary",
       "mimeType": "text/plain"
     },
     {
-      "uri": "https://www.andes.co.in/index.md",
+      "uri": "https://andes.co.in/index.md",
       "name": "Andes Homepage Markdown",
       "mimeType": "text/markdown"
     }

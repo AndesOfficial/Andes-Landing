@@ -17,7 +17,7 @@ import ConfirmModal from "./common/ConfirmModal";
 
 const NAV_LINKS = [
   { label: "Services", to: "/services" },
-  { label: "How it works", to: "/working" },
+  { label: "How it works", to: "/how-it-works" },
   { label: "Andes Assured", to: "/andes-assured" },
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },
@@ -76,7 +76,7 @@ const Navbar = () => {
   }, [currentUser?.uid]);
 
   const isActive = (path) => location.pathname === path;
-  const DARK_HERO_ROUTES = ["/", "/working", "/andes-assured", "/about", "/contact", "/other", "/privacypolicy"];
+  const DARK_HERO_ROUTES = ["/", "/how-it-works", "/andes-assured", "/about", "/contact", "/other", "/privacypolicy"];
   const isHeroOverlay = DARK_HERO_ROUTES.includes(location.pathname) && !scrolled && !isOpen;
   const closeMenu = () => setIsOpen(false);
   const handleNavClick = (path) => {

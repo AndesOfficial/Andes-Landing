@@ -338,6 +338,7 @@ const NewServicePage = () => {
           name="description"
           content="Browse live laundry, dry cleaning, steam press, and 4-hour instant pricing across Pune."
         />
+        <link rel="canonical" href="https://andes.co.in/services" />
       </Helmet>
 
       {/* Editorial Header */}

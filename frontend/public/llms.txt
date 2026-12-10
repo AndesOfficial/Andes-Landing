@@ -4,7 +4,7 @@
 
 ## Core Facts
 - **Brand:** Andes Laundry (ANDES Services Private Limited)
-- **Website:** https://www.andes.co.in/
+- **Website:** https://andes.co.in/
 - **City served:** Pune, Maharashtra, India
 - **Active Pune areas:** Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Pune University Area, Bavdhan
 - **Customer care & Shreya AI:** +91 86260 76578 (Shreya AI available 24/7 on voice and web chat; Pune operations team active 8:00 AM to 10:00 PM IST daily)
@@ -36,12 +36,12 @@
 - Private 6-digit OTP verification for both pickup and delivery handovers
 
 ## Key Public Pages
-- [Home](https://www.andes.co.in/): Overview, Pune rates, Monthly Passes, customer reviews, and FAQs
-- [Services & Live Pricing](https://www.andes.co.in/services): Full live catalog for Standard (24h) and Instant (4h) services
-- [How It Works](https://www.andes.co.in/working): Step-by-step pickup, OTP handover, separate wash, and delivery process
-- [Andes Assured](https://www.andes.co.in/andes-assured): Hygiene, separate-drum guarantee, and garment protection policy
-- [About Us](https://www.andes.co.in/about): Company background, Pune operations, and B2B hospitality partnerships
-- [Contact Us](https://www.andes.co.in/contact): 24/7 Shreya AI voice line, Pune ops hours (8 AM – 10 PM), WhatsApp, and email
-- [Download App](https://www.andes.co.in/download): iOS and Android mobile app links
-- [Terms & Conditions](https://www.andes.co.in/other): Service terms and policies
-- [Privacy Policy](https://www.andes.co.in/privacypolicy): Data and privacy practices
+- [Home](https://andes.co.in/): Overview, Pune rates, Monthly Passes, customer reviews, and FAQs
+- [Services & Live Pricing](https://andes.co.in/services): Full live catalog for Standard (24h) and Instant (4h) services
+- [How It Works](https://andes.co.in/how-it-works): Step-by-step pickup, OTP handover, separate wash, and delivery process
+- [Andes Assured](https://andes.co.in/andes-assured): Hygiene, separate-drum guarantee, and garment protection policy
+- [About Us](https://andes.co.in/about): Company background, Pune operations, and B2B hospitality partnerships
+- [Contact Us](https://andes.co.in/contact): 24/7 Shreya AI voice line, Pune ops hours (8 AM – 10 PM), WhatsApp, and email
+- [Download App](https://andes.co.in/download): iOS and Android mobile app links
+- [Terms & Conditions](https://andes.co.in/other): Service terms and policies
+- [Privacy Policy](https://andes.co.in/privacypolicy): Data and privacy practices

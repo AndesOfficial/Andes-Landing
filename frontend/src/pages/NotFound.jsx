@@ -13,7 +13,7 @@ const QUICK_DESTINATIONS = [
   {
     title: 'How Andes works',
     desc: '24h Standard or 4h Instant doorstep pickup',
-    to: '/working',
+    to: '/how-it-works',
     icon: FaClock,
   },
   {
@@ -42,6 +42,7 @@ const NotFound = () => {
           name="description"
           content="This page seems to have gone missing in the wash. Return to Andes Laundry Pune."
         />
+        <meta name="robots" content="noindex, follow" />
       </Helmet>
 
       <div className="max-w-5xl mx-auto w-full">

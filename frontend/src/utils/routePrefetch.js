@@ -4,7 +4,7 @@
 export const routeLoaders = {
   "/": () => import("../pages/LandingPage"),
   "/services": () => import("../pages/NewServicePage"),
-  "/working": () => import("../pages/Working"),
+  "/how-it-works": () => import("../pages/Working"),
   "/andes-assured": () => import("../pages/AndesAssured"),
   "/about": () => import("../pages/AboutPage"),
   "/contact": () => import("../pages/ContactUs"),
@@ -25,7 +25,7 @@ export const prefetchRoute = (path) => {
 // Gently warm all main public nav routes one-by-one during browser idle time
 // so initial hero load is unaffected while subsequent tab switches are instant.
 export const schedulePublicRoutePrefetch = (currentPath = "/") => {
-  const queue = ["/services", "/working", "/andes-assured", "/about", "/contact"].filter(
+  const queue = ["/services", "/how-it-works", "/andes-assured", "/about", "/contact"].filter(
     (p) => p !== currentPath && !prefetched.has(p)
   );
   if (queue.length === 0) return () => {};

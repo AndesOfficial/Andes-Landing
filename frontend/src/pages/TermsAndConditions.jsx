@@ -227,6 +227,7 @@ const TermsAndConditions = () => {
                     name="description"
                     content="Read the Terms & Conditions for ANDES Services Pvt. Ltd. professional laundry and garment care services. Version 1.0, Effective March 2025."
                 />
+                <link rel="canonical" href="https://andes.co.in/other" />
             </Helmet>
 
             <div className="min-h-screen bg-[#F6F4EF] font-sans text-[#081B33]">

@@ -71,7 +71,7 @@ export function registerAndesWebMcpTools() {
           { name: 'Plus Pass', price: 499, validityDays: 30, dryCleaningPieces: 5, bonusIronPieces: 30 },
           { name: 'Premium Pass', price: 999, validityDays: 30, dryCleaningPieces: 10, bonusIronPieces: 50 },
         ],
-        catalogUrl: 'https://www.andes.co.in/services',
+        catalogUrl: 'https://andes.co.in/services',
       }),
     },
     {
@@ -88,8 +88,8 @@ export function registerAndesWebMcpTools() {
         email: 'care@andes.co.in',
         shreyaAiHours: '24/7 (voice and web chat)',
         puneOpsHours: '08:00 - 22:00 IST daily',
-        website: 'https://www.andes.co.in/',
-        contactPage: 'https://www.andes.co.in/contact',
+        website: 'https://andes.co.in/',
+        contactPage: 'https://andes.co.in/contact',
       }),
     },
   ];

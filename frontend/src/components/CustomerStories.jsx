@@ -143,12 +143,14 @@ const CustomerStories = () => {
 
               <div className="flex flex-wrap gap-2 mb-6">
                 {story.tags && story.tags.map((tag, index) => (
-                  <span
-                    key={index}
-                    className="bg-sky-50 text-sky-600 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-lg"
-                  >
-                    {tag}
-                  </span>
+                  <React.Fragment key={index}>
+                    <span
+                      className="bg-sky-50 text-sky-600 px-3 py-1 text-xs font-bold uppercase tracking-wider rounded-lg"
+                    >
+                      {tag}
+                    </span>
+                    {index < story.tags.length - 1 ? ' ' : null}
+                  </React.Fragment>
                 ))}
               </div>
 

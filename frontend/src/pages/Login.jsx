@@ -208,6 +208,7 @@ const Login = () => {
             <Helmet>
                 <title>{showReset ? 'Reset Password' : 'Log In'} - Andes Laundry</title>
                 <meta name="description" content="Log in to your Andes Laundry account to schedule pickups, track orders, and manage your profile." />
+                <meta name="robots" content="noindex, nofollow" />
             </Helmet>
             <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
                 <div className="text-center">

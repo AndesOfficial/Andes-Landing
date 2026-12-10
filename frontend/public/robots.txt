@@ -1,4 +1,4 @@
-# Andes Laundry (https://www.andes.co.in)
+# Andes Laundry (https://andes.co.in)
 # Search engines and AI crawlers are welcome to index all public pages.
 
 User-agent: *
@@ -56,7 +56,7 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://www.andes.co.in/sitemap.xml
+Sitemap: https://andes.co.in/sitemap.xml
 # AI-readable summaries:
-# https://www.andes.co.in/llms.txt
-# https://www.andes.co.in/llms-full.txt
+# https://andes.co.in/llms.txt
+# https://andes.co.in/llms-full.txt

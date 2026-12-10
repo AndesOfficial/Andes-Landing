@@ -33,6 +33,7 @@ const DownloadPage = () => {
           name="description"
           content="Download the Andes Laundry app on iOS and Android for fast doorstep laundry pickups across Pune."
         />
+        <link rel="canonical" href="https://andes.co.in/download" />
       </Helmet>
 
       {/* Editorial Hero */}

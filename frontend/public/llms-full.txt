@@ -7,7 +7,7 @@
 ## 1. Company & Contact Details
 - **Brand:** Andes Laundry
 - **Legal Entity:** ANDES Services Private Limited
-- **Website:** https://www.andes.co.in/
+- **Website:** https://andes.co.in/
 - **Registered Office:** Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, MH 400604, India
 - **Active Service City:** Pune, Maharashtra, India
 - **24/7 Shreya AI Voice & Chat Line:** +91 86260 76578
@@ -37,7 +37,7 @@ Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021),
 - **Everyday Garments:** Starting from ₹49/piece
 - **Sarees:** ₹149/piece (Designer / Heavy Sarees priced by fabric)
 - **Blazers & Coats:** ₹249/piece
-- **Suits, Ethnic Wear, Sherwanis, Lehengas, Winter Jackets:** Full live catalog at https://www.andes.co.in/services
+- **Suits, Ethnic Wear, Sherwanis, Lehengas, Winter Jackets:** Full live catalog at https://andes.co.in/services
 
 ### Household & Furnishing Care
 - **Bed Sheets (Single / Double):** Starting from ₹35
@@ -50,7 +50,7 @@ Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021),
 ### Minimum Order, Delivery & Payment
 - **Minimum Order Value & Free Pickup/Drop:** ₹149+
 - **Payment Methods:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout.
-- **Sync:** Signing in with the same mobile number syncs wallet balance, saved Pune addresses, live orders, coupons, and active Monthly Passes across both https://www.andes.co.in/ and the Andes mobile apps.
+- **Sync:** Signing in with the same mobile number syncs wallet balance, saved Pune addresses, live orders, coupons, and active Monthly Passes across both https://andes.co.in/ and the Andes mobile apps.
 
 ---
 
@@ -86,15 +86,15 @@ All Monthly Passes auto-apply at ₹0 at checkout for covered items and waive de
 ---
 
 ## 7. Public Pages Directory
-- Home: https://www.andes.co.in/
-- Services & Live Pricing: https://www.andes.co.in/services
-- How It Works: https://www.andes.co.in/working
-- Andes Assured: https://www.andes.co.in/andes-assured
-- About Us: https://www.andes.co.in/about
-- Contact Us: https://www.andes.co.in/contact
-- Download App: https://www.andes.co.in/download
-- Terms & Conditions: https://www.andes.co.in/other
-- Privacy Policy: https://www.andes.co.in/privacypolicy
-- Concise LLM Summary: https://www.andes.co.in/llms.txt
-- Homepage Markdown: https://www.andes.co.in/index.md
-- MCP Server Card: https://www.andes.co.in/.well-known/mcp/server-card.json
+- Home: https://andes.co.in/
+- Services & Live Pricing: https://andes.co.in/services
+- How It Works: https://andes.co.in/how-it-works
+- Andes Assured: https://andes.co.in/andes-assured
+- About Us: https://andes.co.in/about
+- Contact Us: https://andes.co.in/contact
+- Download App: https://andes.co.in/download
+- Terms & Conditions: https://andes.co.in/other
+- Privacy Policy: https://andes.co.in/privacypolicy
+- Concise LLM Summary: https://andes.co.in/llms.txt
+- Homepage Markdown: https://andes.co.in/index.md
+- MCP Server Card: https://andes.co.in/.well-known/mcp/server-card.json

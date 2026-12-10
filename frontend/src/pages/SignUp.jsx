@@ -90,6 +90,7 @@ const SignUp = () => {
             <Helmet>
                 <title>Sign Up - Andes Laundry</title>
                 <meta name="description" content="Create an account with Andes Laundry to schedule pickups and manage your laundry service orders." />
+                <meta name="robots" content="noindex, nofollow" />
             </Helmet>
             <div className="max-w-md w-full space-y-6 bg-white p-8 rounded-2xl shadow-soft border border-slate-100">
                 <div className="text-center">

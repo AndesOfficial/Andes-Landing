@@ -1,6 +1,13 @@
 {
   "routes": [
     {
+      "src": "^/working/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/how-it-works"
+      }
+    },
+    {
       "src": "^/$",
       "has": [
         {
@@ -18,7 +25,7 @@
     {
       "src": "^/$",
       "headers": {
-        "Link": "<https://www.andes.co.in/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.andes.co.in/llms-full.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.andes.co.in/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.andes.co.in/.well-known/mcp/server-card.json>; rel=\"service-desc\"; type=\"application/json\"",
+        "Link": "<https://andes.co.in/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://andes.co.in/llms-full.txt>; rel=\"alternate\"; type=\"text/plain\", <https://andes.co.in/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://andes.co.in/.well-known/mcp/server-card.json>; rel=\"service-desc\"; type=\"application/json\"",
         "Vary": "Accept"
       },
       "continue": true
@@ -43,7 +50,7 @@
       "handle": "filesystem"
     },
     {
-      "src": "^/(about|working|andes-assured|other|privacypolicy|download|services|contact|cococalculator|signup|login|order|order-confirmation|dashboard(/.*)?|team(/.*)?)$",
+      "src": "^/(about|how-it-works|andes-assured|other|privacypolicy|download|services|contact|cococalculator|signup|login|order|order-confirmation|dashboard(/.*)?|team(/.*)?)$",
       "dest": "/index.html"
     },
     {

@@ -3,14 +3,14 @@
 > 24-hour Standard and 4-hour Instant doorstep laundry across Pune. Separate RO-water wash drums per customer, OTP-verified handovers, and free pickup & delivery on orders ₹149+.
 
 ## Quick Links
-- [Services & Live Pricing](https://www.andes.co.in/services)
-- [How It Works](https://www.andes.co.in/working)
-- [Andes Assured Guarantee](https://www.andes.co.in/andes-assured)
-- [About Us](https://www.andes.co.in/about)
-- [Contact Us](https://www.andes.co.in/contact)
-- [Terms & Conditions](https://www.andes.co.in/other)
-- [Privacy Policy](https://www.andes.co.in/privacypolicy)
-- [Full AI Context (llms.txt)](https://www.andes.co.in/llms.txt)
+- [Services & Live Pricing](https://andes.co.in/services)
+- [How It Works](https://andes.co.in/how-it-works)
+- [Andes Assured Guarantee](https://andes.co.in/andes-assured)
+- [About Us](https://andes.co.in/about)
+- [Contact Us](https://andes.co.in/contact)
+- [Terms & Conditions](https://andes.co.in/other)
+- [Privacy Policy](https://andes.co.in/privacypolicy)
+- [Full AI Context (llms.txt)](https://andes.co.in/llms.txt)
 
 ## Pune Rates & Monthly Passes
 - **Wash & Fold:** ₹59/kg (24h Standard; 4h Andes Instant available)

@@ -53,6 +53,7 @@ const Working = () => {
           name="description"
           content="See how Andes Laundry doorstep pickup, OTP handover, separate-load washing, and 24-hour delivery work in Pune."
         />
+        <link rel="canonical" href="https://andes.co.in/how-it-works" />
       </Helmet>
 
       <QuickCleanFresh />

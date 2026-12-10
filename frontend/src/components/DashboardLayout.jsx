@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/AuthContext';
 import { useOrder } from '../context/OrderContext';
 import logoIcon from '../assets/logo.jpg';
@@ -82,6 +83,9 @@ const DashboardLayout = () => {
 
   return (
     <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] font-sans flex">
+      <Helmet>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       {/* Mobile Sidebar Overlay */}
       {drawerOpen && (
         <div
