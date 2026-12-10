@@ -42,6 +42,7 @@ import {
 import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
 import FAQ from "../components/Faq";
+import MonthlyPassesSpotlight from "../components/MonthlyPassesSpotlight";
 
 // Editorial WebP photography
 import PrimaryElement from "../assets/editorial/PrimaryElement.webp";
@@ -1454,6 +1455,10 @@ const LandingPage = () => {
           </div>
 
           <HomeStealDeals />
+
+          <div className="pt-12 sm:pt-16 mt-12 sm:mt-16 border-t border-[#E5E1D8]">
+            <MonthlyPassesSpotlight />
+          </div>
         </div>
       </section>
 

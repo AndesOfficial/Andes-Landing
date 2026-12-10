@@ -33,12 +33,14 @@ import {
   FaMapMarkerAlt,
   FaClock,
   FaLifeRing,
+  FaExternalLinkAlt,
 } from 'react-icons/fa';
 
+const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
+
 const TRACKING_STEPS = [
-  { id: 'placed', label: 'Order placed', icon: FaCheck, match: ['pending', 'placed'] },
-  { id: 'confirmed', label: 'Confirmed', icon: FaCheckCircle, match: ['confirm', 'accepted', 'assigned'] },
-  { id: 'partner_on_way', label: 'Rider on the way', icon: FaMotorcycle, match: ['on the way', 'partner', 'arriving'] },
+  { id: 'confirmed', label: 'Order confirmed', icon: FaCheckCircle, match: ['confirm', 'accepted', 'assigned'] },
+  { id: 'partner_on_way', label: 'Rider on the way', icon: FaMotorcycle, match: ['on the way', 'arriving', 'out for pickup', 'en route'] },
   { id: 'picked_up', label: 'Picked up', icon: FaBox, match: ['picked', 'pickup completed', 'reached'] },
   { id: 'processing', label: 'In laundry care', icon: FaTshirt, match: ['process', 'wash', 'iron', 'ready'] },
   { id: 'out_for_delivery', label: 'Out for delivery', icon: FaTruck, match: ['out for delivery'] },
@@ -47,19 +49,61 @@ const TRACKING_STEPS = [
 
 const PAST_STATUS_LIST = ['completed', 'delivered', 'cancelled'];
 
+function isUnconfirmedStatus(rawStatus) {
+  const s = String(rawStatus || 'pending').toLowerCase().trim();
+  return !s || s === 'pending' || s === 'placed' || s === 'order placed' || s === 'unconfirmed' || s === 'confirming';
+}
+
 function getStepIndex(rawStatus) {
   const s = String(rawStatus || 'pending').toLowerCase();
-  if (s.includes('cancel')) return -1;
+  if (s.includes('cancel')) return -2;
+  if (isUnconfirmedStatus(s)) return -1;
   for (let i = TRACKING_STEPS.length - 1; i >= 0; i--) {
     if (TRACKING_STEPS[i].match.some((m) => s.includes(m))) {
       return i;
     }
   }
-  return 0;
+  return -1;
+}
+
+function getPickupScheduleInfo(order) {
+  const rawPickup = String(order?.pickupTime || order?.deliverySlot || '').trim();
+  const rawDate = String(order?.pickupDate || '').trim();
+  let isFutureDay = false;
+  let formattedDateLabel = '';
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    const [y, m, d] = rawDate.split('-').map(Number);
+    const pickupDay = new Date(y, m - 1, d);
+    const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    isFutureDay = pickupDay.getTime() > todayStart.getTime();
+    formattedDateLabel = pickupDay.toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+  } else if (/tomorrow/i.test(rawPickup)) {
+    isFutureDay = true;
+  }
+
+  // Extract time window (e.g. "6:00 PM - 8:00 PM") and combine with actual date if pickupTime just says "Today"/"Tomorrow"
+  const windowMatch = rawPickup.match(/(\d{1,2}:\d{2}\s*[AP]M\s*[-–]\s*\d{1,2}:\d{2}\s*[AP]M)/i);
+  const displayPickup =
+    formattedDateLabel && windowMatch
+      ? `${formattedDateLabel} · ${windowMatch[1]}`
+      : rawPickup || (formattedDateLabel ? formattedDateLabel : 'Scheduled');
+
+  const displayDrop =
+    String(order?.dropTime || '').trim() ||
+    (order?.ultraFastDelivery ? 'Within 4 hours of pickup' : '24–48h after pickup');
+
+  return { isFutureDay, displayPickup, displayDrop };
 }
 
 function formatStatusLabel(rawStatus) {
   const s = String(rawStatus || 'pending').trim();
+  if (isUnconfirmedStatus(s)) return 'Confirming order';
   return s
     .split(/[\s_]+/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
@@ -73,6 +117,9 @@ function getStatusPillClass(rawStatus) {
   }
   if (s.includes('cancel')) {
     return 'bg-red-50 text-red-700 border-red-200';
+  }
+  if (isUnconfirmedStatus(s)) {
+    return 'bg-amber-50 text-amber-800 border-amber-200';
   }
   if (s.includes('out for delivery')) {
     return 'bg-indigo-50 text-indigo-700 border-indigo-200';
@@ -192,6 +239,7 @@ const MyOrders = () => {
   const [starValue, setStarValue] = useState(5);
   const [reviewText, setReviewText] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   useEffect(() => {
     if (!currentUser?.uid) {
@@ -304,8 +352,8 @@ const MyOrders = () => {
         review: reviewText,
       });
       toast.success('Thanks for rating your Andes experience!');
-      setRatingOrder(null);
       setReviewText('');
+      setRatingSubmitted(true);
     } catch (err) {
       toast.error(err?.message || 'Could not submit rating. Please try again.');
     } finally {
@@ -455,7 +503,11 @@ const MyOrders = () => {
                       ₹{Number(order.totalCost ?? order.originalTotalCost ?? 0).toFixed(0)}
                     </p>
                     <p className="text-[11px] text-[#475569]">
-                      {order.paymentStatus === 'completed' ? 'Paid' : `Pay on delivery (${order.paymentMethod || 'COD'})`}
+                      {order.paymentStatus === 'completed'
+                        ? 'Paid'
+                        : Number(order.totalCost ?? order.originalTotalCost ?? 0) === 0 && order.usesSubscription
+                        ? 'Covered by pass'
+                        : 'Pay on delivery (UPI)'}
                     </p>
                   </div>
                 </div>
@@ -464,16 +516,24 @@ const MyOrders = () => {
                 {!isPast && <OrderOtpCard order={order} />}
 
                 {/* Meta row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569] pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-2 truncate">
-                    <FaClock className="text-slate-400 shrink-0" />
-                    <span className="truncate">Pickup: {order.pickupTime || 'Scheduled'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 truncate">
-                    <FaMapMarkerAlt className="text-slate-400 shrink-0" />
-                    <span className="truncate">{order.address || order.area || 'Pune'}</span>
-                  </div>
-                </div>
+                {(() => {
+                  const sched = getPickupScheduleInfo(order);
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#475569] pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-2 truncate">
+                        <FaClock className="text-slate-400 shrink-0" />
+                        <span className="truncate">
+                          {sched.isFutureDay ? 'Scheduled: ' : 'Pickup: '}
+                          {sched.displayPickup}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 truncate">
+                        <FaMapMarkerAlt className="text-slate-400 shrink-0" />
+                        <span className="truncate">{order.address || order.area || 'Pune'}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Rating display if already rated */}
                 {order.rating && (
@@ -519,12 +579,26 @@ const MyOrders = () => {
                           setRatingOrder(order);
                           setStarValue(5);
                           setReviewText('');
+                          setRatingSubmitted(false);
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors"
                       >
                         <FaStar size={11} />
                         <span>Rate order</span>
                       </button>
+                    )}
+
+                    {delivered && (
+                      <a
+                        href={GOOGLE_REVIEW_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#081B33] bg-[#F6F4EF] border border-[#E5E1D8] hover:border-[#0A6FD8] hover:text-[#0A6FD8] transition-colors"
+                      >
+                        <FaStar size={10} className="text-amber-500" />
+                        <span>Review on Google</span>
+                        <FaExternalLinkAlt size={9} />
+                      </a>
                     )}
 
                     <Link
@@ -594,60 +668,97 @@ const MyOrders = () => {
                 <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">
                   This order was cancelled.
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  {TRACKING_STEPS.map((step, idx) => {
-                    const currentIdx = getStepIndex(selectedOrder.status);
-                    const done = idx <= currentIdx;
-                    const active = idx === currentIdx;
-                    const Icon = step.icon;
-                    return (
-                      <div key={step.id} className="flex items-start gap-3.5 relative">
-                        {idx < TRACKING_STEPS.length - 1 && (
-                          <div
-                            className={`absolute left-[15px] top-8 w-0.5 h-6 ${
-                              idx < currentIdx ? 'bg-brand' : 'bg-slate-200'
-                            }`}
-                          />
-                        )}
-                        <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 ${
-                            done
-                              ? 'bg-brand text-white'
-                              : 'bg-slate-100 text-slate-400 border border-[#E2E8F0]'
-                          } ${active ? 'ring-4 ring-brand/15' : ''}`}
-                        >
-                          <Icon size={12} />
-                        </div>
-                        <div className="pt-1">
-                          <p
-                            className={`text-sm font-semibold ${
-                              done ? 'text-[#0F172A]' : 'text-slate-400'
-                            }`}
-                          >
-                            {step.label}
-                          </p>
-                          {active && (
-                            <p className="text-xs text-brand font-medium">Current stage</p>
+              ) : (() => {
+                const currentIdx = getStepIndex(selectedOrder.status);
+                const unconfirmed = currentIdx === -1;
+                const sched = getPickupScheduleInfo(selectedOrder);
+                return (
+                  <div className="space-y-4">
+                    {TRACKING_STEPS.map((step, idx) => {
+                      const isConfirmStep = idx === 0;
+                      const done = !unconfirmed && idx <= currentIdx;
+                      const active = unconfirmed ? isConfirmStep : idx === currentIdx;
+                      const Icon = unconfirmed && isConfirmStep ? FaClock : step.icon;
+                      const label = unconfirmed && isConfirmStep ? 'Confirming order' : step.label;
+                      let subtext = '';
+                      if (unconfirmed && isConfirmStep) {
+                        subtext = 'Waiting for Pune ops team to confirm your pickup slot';
+                      } else if (isConfirmStep && active) {
+                        subtext = sched.isFutureDay
+                          ? `Confirmed · Pickup scheduled for ${sched.displayPickup}`
+                          : `Confirmed · Pickup window ${sched.displayPickup}`;
+                      } else if (step.id === 'partner_on_way' && !done && currentIdx === 0) {
+                        subtext = `Rider will head out during ${sched.displayPickup}`;
+                      } else if (active) {
+                        subtext = 'Current stage';
+                      }
+                      return (
+                        <div key={step.id} className="flex items-start gap-3.5 relative">
+                          {idx < TRACKING_STEPS.length - 1 && (
+                            <div
+                              className={`absolute left-[15px] top-8 w-0.5 h-6 ${
+                                !unconfirmed && idx < currentIdx ? 'bg-brand' : 'bg-slate-200'
+                              }`}
+                            />
                           )}
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 ${
+                              unconfirmed && isConfirmStep
+                                ? 'bg-amber-100 text-amber-700 border border-amber-300 ring-4 ring-amber-100'
+                                : done
+                                ? 'bg-brand text-white'
+                                : 'bg-slate-100 text-slate-400 border border-[#E2E8F0]'
+                            } ${active && !unconfirmed ? 'ring-4 ring-brand/15' : ''}`}
+                          >
+                            <Icon size={12} />
+                          </div>
+                          <div className="pt-1">
+                            <p
+                              className={`text-sm font-semibold ${
+                                unconfirmed && isConfirmStep
+                                  ? 'text-amber-900'
+                                  : done
+                                  ? 'text-[#0F172A]'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {label}
+                            </p>
+                            {subtext && (
+                              <p
+                                className={`text-xs font-medium ${
+                                  unconfirmed && isConfirmStep
+                                    ? 'text-amber-700'
+                                    : active
+                                    ? 'text-brand'
+                                    : 'text-[#64748B]'
+                                }`}
+                              >
+                                {subtext}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </div>
+                );
+              })()}
 
               {/* Bill & Schedule Details */}
-              <div className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
-                <p className="font-semibold text-[#0F172A] mb-1">Order details</p>
-                <div className="flex justify-between text-xs">
-                  <span className="text-[#475569]">Pickup slot</span>
-                  <span className="font-medium text-[#0F172A]">{selectedOrder.pickupTime || 'Scheduled'}</span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-[#475569]">Drop slot</span>
-                  <span className="font-medium text-[#0F172A]">{selectedOrder.dropTime || '24–48h after pickup'}</span>
-                </div>
+              {(() => {
+                const sched = getPickupScheduleInfo(selectedOrder);
+                return (
+                  <div className="bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-sm">
+                    <p className="font-semibold text-[#0F172A] mb-1">Order details</p>
+                    <div className="flex justify-between text-xs gap-4">
+                      <span className="text-[#475569]">Pickup slot</span>
+                      <span className="font-medium text-[#0F172A] text-right">{sched.displayPickup}</span>
+                    </div>
+                    <div className="flex justify-between text-xs gap-4">
+                      <span className="text-[#475569]">Est. delivery</span>
+                      <span className="font-medium text-[#0F172A] text-right">{sched.displayDrop}</span>
+                    </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-[#475569]">Address</span>
                   <span className="font-medium text-[#0F172A] text-right max-w-[65%]">
@@ -666,13 +777,37 @@ const MyOrders = () => {
                     <span>-₹{Number(selectedOrder.walletAmountUsed).toFixed(0)}</span>
                   </div>
                 )}
-                <div className="flex justify-between pt-2 border-t border-[#E2E8F0] font-bold text-[#0F172A]">
-                  <span>Total payable</span>
-                  <span className="text-brand">
-                    ₹{Number(selectedOrder.totalCost ?? selectedOrder.originalTotalCost ?? 0).toFixed(0)}
-                  </span>
+                    <div className="flex justify-between pt-2 border-t border-[#E2E8F0] font-bold text-[#0F172A]">
+                      <span>Total payable</span>
+                      <span className="text-brand">
+                        ₹{Number(selectedOrder.totalCost ?? selectedOrder.originalTotalCost ?? 0).toFixed(0)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {isDeliveredOrder(selectedOrder) && (
+                <div className="rounded-xl bg-[#EDF5FD] border border-[#D4E6FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-bold text-[#081B33]">
+                      Happy with your fresh laundry?
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      A quick Google review helps Pune neighbours discover Andes.
+                    </p>
+                  </div>
+                  <a
+                    href={GOOGLE_REVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors shrink-0"
+                  >
+                    <FaStar size={10} className="text-amber-300" />
+                    <span>Review on Google</span>
+                  </a>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -725,81 +860,130 @@ const MyOrders = () => {
       {ratingOrder && (
         <div
           className="fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
-          onClick={() => !submittingRating && setRatingOrder(null)}
+          onClick={() => {
+            if (!submittingRating) {
+              setRatingOrder(null);
+              setRatingSubmitted(false);
+            }
+          }}
         >
-          <form
-            onSubmit={handleSubmitRating}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 space-y-5"
-          >
-            <div className="flex items-start justify-between">
-              <div>
+          {ratingSubmitted ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 text-center space-y-4"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto">
+                <FaStar size={22} />
+              </div>
+              <div className="space-y-1">
                 <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                  Rate your laundry order
+                  Thank you for your feedback!
                 </h3>
-                <p className="text-xs text-[#475569] mt-0.5">
-                  Order #{String(ratingOrder.id).slice(-8).toUpperCase()}
+                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                  Mind sharing a 10-second Google review too? It really helps our Pune team grow.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setRatingOrder(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
-              >
-                <FaTimes size={14} />
-              </button>
-            </div>
-
-            <div className="text-center space-y-2 py-2">
-              <div className="flex items-center justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setStarValue(star)}
-                    className="p-1 transition-transform hover:scale-110"
-                    aria-label={`${star} stars`}
-                  >
-                    <FaStar
-                      size={30}
-                      className={star <= starValue ? 'text-amber-400' : 'text-slate-200'}
-                    />
-                  </button>
-                ))}
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <a
+                  href={GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setRatingOrder(null);
+                    setRatingSubmitted(false);
+                  }}
+                  className="btn-primary flex-1 py-2.5 inline-flex items-center justify-center gap-1.5"
+                >
+                  <FaStar size={11} className="text-amber-300" />
+                  <span>Leave a Google review</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRatingOrder(null);
+                    setRatingSubmitted(false);
+                  }}
+                  className="btn-secondary flex-1 py-2.5"
+                >
+                  Maybe later
+                </button>
               </div>
-              <p className="text-sm font-semibold text-[#0F172A]">
-                {RATING_LABELS[starValue]}
-              </p>
             </div>
+          ) : (
+            <form
+              onSubmit={handleSubmitRating}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                    Rate your laundry order
+                  </h3>
+                  <p className="text-xs text-[#475569] mt-0.5">
+                    Order #{String(ratingOrder.id).slice(-8).toUpperCase()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRatingOrder(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                >
+                  <FaTimes size={14} />
+                </button>
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1.5">
-                Feedback (optional)
-              </label>
-              <textarea
-                rows={3}
-                maxLength={300}
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                placeholder="How was the wash quality, packaging, and rider experience?"
-                className="input-field"
-              />
-            </div>
+              <div className="text-center space-y-2 py-2">
+                <div className="flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setStarValue(star)}
+                      className="p-1 transition-transform hover:scale-110"
+                      aria-label={`${star} stars`}
+                    >
+                      <FaStar
+                        size={30}
+                        className={star <= starValue ? 'text-amber-400' : 'text-slate-200'}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm font-semibold text-[#0F172A]">
+                  {RATING_LABELS[starValue]}
+                </p>
+              </div>
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setRatingOrder(null)}
-                disabled={submittingRating}
-                className="btn-secondary flex-1"
-              >
-                Cancel
-              </button>
-              <button type="submit" disabled={submittingRating} className="btn-primary flex-1">
-                {submittingRating ? 'Submitting...' : 'Submit rating'}
-              </button>
-            </div>
-          </form>
+              <div>
+                <label className="block text-xs font-semibold text-[#475569] mb-1.5">
+                  Feedback (optional)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={300}
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="How was the wash quality, packaging, and rider experience?"
+                  className="input-field"
+                />
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRatingOrder(null)}
+                  disabled={submittingRating}
+                  className="btn-secondary flex-1"
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={submittingRating} className="btn-primary flex-1">
+                  {submittingRating ? 'Submitting...' : 'Submit rating'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
     </div>

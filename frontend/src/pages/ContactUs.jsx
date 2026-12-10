@@ -17,7 +17,7 @@ const CONTACT_DETAILS = [
   {
     label: "Customer care & Shreya AI",
     value: "+91 86260 76578",
-    helper: "Instant AI voice help · Pune ops team 8:00 AM – 10:00 PM",
+    helper: "Shreya AI available 24/7 · Pune operations team 8:00 AM – 10:00 PM",
     href: "tel:+918626076578",
     icon: FaPhoneAlt,
   },
@@ -115,7 +115,7 @@ const ContactUs = () => {
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/90">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Pune Customer Care · Instant Voice + Local Team</span>
+                <span>Shreya AI 24/7 · Pune Ops Team 8:00 AM – 10:00 PM</span>
               </div>
 
               <h1 className="font-display text-[2.35rem] sm:text-5xl lg:text-[3.5rem] font-extrabold text-white tracking-[-0.04em] leading-[1.04]">
@@ -142,11 +142,11 @@ const ContactUs = () => {
                         </h2>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-mono text-[10px] font-semibold">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                          AI VOICE LINE
+                          24/7 AI VOICE
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                        Andes AI call assistant on our customer care line
+                        Available 24/7 · Live Pune operations team 8:00 AM – 10:00 PM
                       </p>
                     </div>
                   </div>

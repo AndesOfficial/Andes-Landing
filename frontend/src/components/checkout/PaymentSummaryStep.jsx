@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   FaMapMarkerAlt,
   FaPhoneAlt,
@@ -58,6 +59,8 @@ const PaymentSummaryStep = ({
   // Subscription cover
   activeSubscription = null,
   subscriptionCoveredEstimate = 0,
+  planCover = null,
+  passUpsell = null,
   // Payment method
   paymentMethod = 'cod',
   setPaymentMethod,
@@ -594,6 +597,34 @@ const PaymentSummaryStep = ({
         </div>
       </section>
 
+      {/* Pass Savings Upsell for non-subscribers when cart matches a pass */}
+      {!activeSubscription?.active && passUpsell && (
+        <section className="rounded-2xl bg-[#07172C] text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-soft">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#7CC4FF]">
+              <FaCrown size={10} />
+              <span>Better value with {passUpsell.plan.label}</span>
+            </div>
+            <p className="text-sm font-bold leading-snug">
+              {passUpsell.immediateSavings > 0
+                ? `Save ₹${Math.round(passUpsell.immediateSavings)} on this order alone with ${passUpsell.plan.label} (₹${passUpsell.plan.price}/mo)`
+                : `${passUpsell.plan.label} (₹${passUpsell.plan.price}/mo) covers ₹${Math.round(passUpsell.coveredNow)} of this bag`}
+            </p>
+            <p className="text-xs text-slate-300">
+              {passUpsell.remainingIron > 0
+                ? `Plus ${passUpsell.remainingIron} bonus ironing pieces left for ${passUpsell.plan.validityDays} days`
+                : `Valid for ${passUpsell.plan.validityDays} days across web & mobile`}
+            </p>
+          </div>
+          <Link
+            to="/dashboard/subscriptions"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-white text-[#081B33] hover:bg-[#EAF4FF] text-xs font-bold transition-colors shrink-0"
+          >
+            View passes &rarr;
+          </Link>
+        </section>
+      )}
+
       {/* 7. BILL SUMMARY */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft overflow-hidden">
         <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
@@ -638,6 +669,34 @@ const PaymentSummaryStep = ({
                 <div className="flex justify-between">
                   <span className="text-[#475569]">Eco paper bag</span>
                   <span className="font-semibold text-[#0F172A]">₹{paperBagCost}</span>
+                </div>
+              )}
+              {subscriptionCoveredEstimate > 0 && (
+                <div className="space-y-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 p-3">
+                  <div className="flex justify-between text-emerald-800 font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <FaCrown size={11} />
+                      <span>{activeSubscription?.label || 'Pass'} cover</span>
+                    </span>
+                    <span>-₹{subscriptionCoveredEstimate.toFixed(0)}</span>
+                  </div>
+                  {planCover?.coveredLines?.length > 0 && (
+                    <div className="text-[11px] text-emerald-700 space-y-0.5">
+                      {planCover.coveredLines.map((l) => (
+                        <div key={`cov-${l.name}`} className="flex justify-between">
+                          <span>
+                            {l.name} ({l.qty} {l.unit} covered)
+                          </span>
+                          <span>₹0</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {planCover?.extraLines?.length > 0 && (
+                    <p className="text-[11px] text-[#475569] pt-1 border-t border-emerald-200/70">
+                      Extra items beyond pass allowance are billed at regular rates.
+                    </p>
+                  )}
                 </div>
               )}
               {couponDiscount > 0 && (

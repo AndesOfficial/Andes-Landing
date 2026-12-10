@@ -10,7 +10,7 @@ const FAQS = [
   {
     question: "What is the difference between Regular and Andes Instant?",
     answer:
-      "Regular pickups are returned within 24–48 hours with free delivery above ₹99. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.",
+      "Regular pickups are returned within 24–48 hours with free delivery above ₹149. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.",
   },
   {
     question: "How do pickup and delivery OTP handovers work?",

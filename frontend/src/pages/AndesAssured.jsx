@@ -271,7 +271,7 @@ const AndesAssured = () => {
                 Questions about a delicate garment?
               </h3>
               <p className="text-sm text-[#475569] mt-1">
-                Call Shreya (our AI voice assistant) anytime, message our Pune care team on WhatsApp, or review full terms.
+                Shreya AI is available 24/7 on chat and voice. Our Pune operations team is active daily from 8:00 AM to 10:00 PM on WhatsApp and phone.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
