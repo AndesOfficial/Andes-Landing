@@ -1,110 +1,99 @@
-# Live Site Link : https://andes-landing-lvkn4qoup-andes-projects-5240ea26.vercel.app/
-# Andes Frontend Developer Challenge
+# Andes Laundry
 
-Welcome to the Andes Frontend Developer Challenge! This challenge is designed to test your skills in frontend development, attention to detail, and creativity. A semi-furnished project has been provided for you to complete the following tasks.
+Andes is a Pune-based laundry and garment-care service. This repository contains the customer website, Firebase Cloud Functions, and the shared Firebase configuration used by the web experience.
 
-## Challenge Overview - to be completed by 23rd September, 11:30 AM
+- **Production website:** <https://andes.co.in>
+- **Preview website:** <https://preview.andes.co.in>
+- **Firebase project:** `andesuser-792d4`
 
-Your task is to make several enhancements and improvements to the provided frontend project using TailwindCss+react only. Please follow the instructions carefully and focus on writing clean and maintainable code.
+## Product
 
-### Task 1: Add Smooth Scroll
-- **Objective**: Implement smooth scrolling functionality across the site.
-- **Requirements**: Ensure smooth transitions when navigating between sections using links or buttons.
+The website gives customers a responsive way to explore services, place and follow orders, and contact Andes. The codebase includes public marketing pages and customer account flows for authentication, checkout, orders, wallet, offers and referrals, subscriptions, hostel orders, complaints, and profile management. Availability of account features depends on authentication state, service configuration, and the Firebase backend.
 
-### Task 2: Assign Correct Routing to the Logo
-- **Objective**: Set up routing for the logo to link it back to the homepage.
-- **Requirements**: Clicking on the logo should take the user to the correct route (home page).
+Public pages include the home page, services catalog, how-it-works, Andes Assured, About, Contact, download, and legal pages. Shreya is the Andes customer-support assistant shown on the website.
 
-### Task 3: Use Correct Assets
-- **Objective**: Replace placeholder images and icons with the correct assets provided.
-- **Requirements**: Ensure all assets are correctly integrated and displayed as per the design.
+## Repository layout
 
-### Task 4: Rename All Elements Properly
-- **Objective**: Refactor the code by giving meaningful and semantic names to all elements and components.
-- **Requirements**: Avoid generic or unclear names. Ensure element and component names clearly represent their purpose.
+```text
+frontend/               React 18 + Vite customer website
+  src/components/       Shared navigation, UI, account, and support components
+  src/context/          Authentication and order state
+  src/pages/             Public, checkout, and dashboard pages
+  src/services/          Client-side service and Firebase integrations
+  public/                Static assets and media
+functions/               Firebase Cloud Functions (Node.js 24)
+firestore.rules           Firestore security rules (owned by andes_now_store)
+firestore.indexes.json    Firestore composite-index configuration
+firebase.json             Firebase project configuration
+```
 
-### Task 5: Complete Incomplete Elements
-- **Objective**: Identify and finish any incomplete sections or elements in the project.
-- **Requirements**: Ensure all elements (buttons, cards, forms, etc.) are fully functional and styled properly.
+## Local development
 
-### Task 6: Ensure Proper Indentation, Padding, and Margin
-- **Objective**: Clean up the CSS and HTML to follow consistent spacing, indentation, and layout practices.
-- **Requirements**: Make sure the UI is neat and that spacing (margins, padding) is uniform and visually pleasing.
+Use Node.js 24. Install the frontend dependencies and start Vite:
 
-### Task 7: Add Animations and Effects
-- **Objective**: Enhance the user experience by adding animations and effects (e.g., hover, fade, transitions).
-- **Requirements**: The animations should be subtle and enhance the visual appeal without being distracting.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### Task 8: Write Cleaner Code
-- **Objective**: Refactor the entire project to ensure clean and readable code.
-- **Requirements**: Follow best practices, use proper comments, and eliminate any unused code or unnecessary complexity.
+The frontend scripts are:
 
-## Scoring Criteria
+```bash
+npm run dev       # Start the Vite development server
+npm run build     # Create the production bundle in frontend/dist
+npm run preview   # Serve the production bundle locally
+npm run lint      # Run ESLint
+```
 
-Your submission will be evaluated based on the following:
+The Firebase Functions package has its own dependencies and scripts under `functions/`. For local function development, install those dependencies there and use `npm run serve` to start the Functions emulator.
 
-1. **Smooth Scroll Implementation (15%)**
-   - How well does the smooth scroll functionality work across the site?
+The frontend uses the Firebase configuration in `frontend/src/firebase.js`. Firebase credentials and other secrets must be managed through the appropriate environment or Firebase secret configuration; do not commit private keys or tokens.
 
-2. **Routing (10%)**
-   - Is the logo properly routed to the home page?
+## Design system
 
-3. **Asset Usage (15%)**
-   - Are the provided assets correctly integrated?
+The customer experience uses a warm editorial visual language: calm, premium, service-oriented, and easy to scan. It should feel like an established local care brand rather than a generic dashboard or a loud promotion page.
 
-4. **Element Naming (15%)**
-   - Are the elements and components properly renamed with clear and meaningful names?
+### Visual foundations
 
-5. **Completion of Elements (10%)**
-   - How well are the incomplete elements finished and polished?
+| Role | Token / direction |
+| --- | --- |
+| Main ink | Deep Andes navy `#081B33` |
+| Primary action and active state | Andes blue `#0A6FD8` |
+| Warm page surface | `#F7F5F0` |
+| Paper / card surface | `#FDFCFA` and white |
+| Hairline border | Warm stone `#E5E1D8` |
+| Secondary text | Muted slate, approximately `#526071` |
 
-6. **Layout & Spacing (10%)**
-   - Is proper indentation, padding, and margin maintained across the project?
+Blue is an interaction color for primary calls to action, selected states, and links. Use light neutral surfaces and fine borders for page structure. Avoid full-page electric-blue fills, highlighter-yellow controls, emoji tickers, and overly decorative gradients.
 
-7. **Animations & Effects (15%)**
-   - Are the animations and effects smooth, subtle, and visually appealing?
+### Typography
 
-8. **Code Cleanliness (10%)**
-   - Is the code clean, readable, and following best practices?
+- **Headings:** Plus Jakarta Sans, with confident 600–800 weights and close tracking.
+- **Body and controls:** DM Sans, with Inter and system sans-serif fallbacks.
+- **Editorial accent:** Instrument Serif, used sparingly for expressive emphasis.
+- **Numeric or technical labels:** JetBrains Mono where it improves clarity.
 
-## Submission Instructions
+Prefer sentence case, short readable copy, and clear hierarchy. Keep body text comfortable on small screens; form fields should remain at least 16px on mobile to avoid iOS Safari zoom.
 
-Follow these steps to participate in the challenge:
+### Layout and interaction
 
-### Step 1: Fork the Repository
-- Fork the repository to your own GitHub account by clicking the "Fork" button at the top of the repository page.
+- Build mobile and desktop as first-class layouts. Use touch-friendly controls, safe-area insets, and mobile navigation patterns where appropriate.
+- Keep content widths and card spacing consistent, with responsive grids that avoid long, unbalanced lists. Large catalogs may use clearly framed scroll regions on desktop; avoid nested scroll traps on mobile.
+- Use restrained motion to explain state changes. Respect reduced-motion preferences and keep route navigation stable, with no hidden content waiting on scroll animations.
+- Maintain visible keyboard focus, semantic buttons and links, useful labels, and accessible contrast.
+- Keep support controls clear of mobile navigation and checkout actions.
 
-### Step 2: Clone the Repository
-- Clone the forked repository to your local machine:
-  ```bash
-  git clone https://github.com/your-username/andes-landing
-  cd andes-landing
-  ```
+When changing shared colors, fonts, buttons, cards, or navigation, update the existing Tailwind configuration and shared styles rather than introducing one-off visual systems.
 
-### Step 3: Make Changes
-- Complete the tasks outlined above, ensuring that your changes are clearly visible in the code and UI.
-- Commit your changes frequently with clear and descriptive commit messages:
-  ```bash
-  git add .
-  git commit -m "Added smooth scroll and completed header section"
-  ```
+## Branches and releases
 
-### Step 4: Push Your Changes
-- Push your changes to your forked repository:
-  ```bash
-  git push origin main
-  ```
+- `main` is the production line.
+- `public-preview-beta` is the preview-development line for `preview.andes.co.in`.
+- `web-redesign` is a preserved copy of the preview branch tip; it is intentionally not the active preview branch.
 
-### Step 5: Create a Pull Request (PR)
-- After pushing your changes, go to your GitHub repository and click "New Pull Request."
-- Choose the original repository (`andes-frontend-challenge`) as the base fork and your repository as the head fork.
-- Write a clear description of the changes you've made and why they should be merged.
+Develop and verify preview changes on `public-preview-beta`. Promote changes to `main` deliberately. Confirm the hosting provider's branch configuration before renaming or removing a branch used for a deployment.
 
-### Step 6: Submit the Pull Request
-- Once your work is complete and the PR is ready, submit it. Our team will review your submission and provide feedback.
+## Contributing
 
----
-## Queries?
-for any doubts and query feel free to mail us at andesnow1604@gmail.com or saubhagyasingh65@gmail.com
-
-Good luck! We look forward to reviewing your submission.
+Keep changes focused, preserve the customer-app Firestore contract, and describe user-visible changes and any required configuration. Before handing off a code change, run the relevant checks (at minimum `cd frontend && npm run build` for frontend changes) and report what was checked. Do not include generated build output, local credentials, or unoptimized source media in commits.
