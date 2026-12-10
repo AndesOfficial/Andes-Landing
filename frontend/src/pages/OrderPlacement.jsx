@@ -37,9 +37,12 @@ import {
 import {
   getActiveSubscriptionSummary,
   computePlanCoverEstimate,
+  fetchLiveSubscriptionStatus,
+  fetchSubscriptionPlans,
+  findBestPassUpsell,
 } from '../services/subscriptionService';
 
-const MIN_ORDER_VALUE = 99;
+const MIN_ORDER_VALUE = 149;
 
 const OrderPlacement = () => {
   const {
@@ -164,14 +167,44 @@ const OrderPlacement = () => {
     window.scrollTo(0, 0);
   }, [location.state, step]);
 
-  // Subscription cover estimate
+  const [liveSubStatus, setLiveSubStatus] = useState(null);
+  const [regularPlans, setRegularPlans] = useState([]);
+
+  useEffect(() => {
+    fetchSubscriptionPlans()
+      .then((res) => setRegularPlans(res.regular || []))
+      .catch(() => {});
+  }, []);
+
+  // Fetch exact remaining piece/kg balances only for active subscribers
+  useEffect(() => {
+    if (!currentUser?.uid || currentUser?.subscriptionActive !== true) {
+      setLiveSubStatus(null);
+      return;
+    }
+    let alive = true;
+    fetchLiveSubscriptionStatus(currentUser.uid)
+      .then((res) => {
+        if (alive && res) setLiveSubStatus(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid, currentUser?.subscriptionActive]);
+
+  // Subscription cover estimate (supports kg, piece, and combined plans + overflow)
   const activeSubscription = useMemo(
-    () => getActiveSubscriptionSummary(currentUser),
-    [currentUser]
+    () => getActiveSubscriptionSummary(currentUser, liveSubStatus),
+    [currentUser, liveSubStatus]
   );
   const planCover = useMemo(
     () => computePlanCoverEstimate(activeSubscription, cart, cartMode),
     [activeSubscription, cart, cartMode]
+  );
+  const passUpsell = useMemo(
+    () => findBestPassUpsell(cart, regularPlans, activeSubscription, cartMode),
+    [cart, regularPlans, activeSubscription, cartMode]
   );
 
   // Fee & threshold calculations synced with store_settings/config (mobile parity)
@@ -183,17 +216,20 @@ const OrderPlacement = () => {
   const freeDeliveryThreshold =
     appConfig.freeDeliveryThreshold ?? feeConfig.freeDeliveryMinOrder ?? 149;
   const deliveryFee =
-    appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
+    planCover.usesPlan || appliedCoupon?.freeDelivery || totalPrice >= freeDeliveryThreshold
       ? 0
       : feeConfig.deliveryFee;
 
+  const itemTotalAfterPlan = Math.max(0, totalPrice - planCover.estimatedCoverAmount);
+  const effectiveCouponDiscount = Math.min(couponDiscount, itemTotalAfterPlan);
+
   const subtotalBeforeWallet = Math.max(
     0,
-    totalPrice +
+    itemTotalAfterPlan +
       convenienceFee +
       deliveryFee +
       (addPaperBag ? paperBagCost : 0) -
-      couponDiscount
+      effectiveCouponDiscount
   );
 
   const walletApplied =
@@ -202,7 +238,7 @@ const OrderPlacement = () => {
       : 0;
 
   const finalTotal = Math.max(0, subtotalBeforeWallet - walletApplied);
-  const isBelowMOV = totalPrice < minOrderValue;
+  const isBelowMOV = !planCover.fullyCovered && totalPrice < minOrderValue;
   const hasIroningItems = useMemo(() => cart.some((item) => isIroningOnlyItem(item)), [cart]);
   const serviceability = useMemo(
     () => checkAddressServiceability(selectedAddress, appConfig),
@@ -507,6 +543,8 @@ const OrderPlacement = () => {
             walletApplied={walletApplied}
             activeSubscription={activeSubscription}
             subscriptionCoveredEstimate={planCover.estimatedCoverAmount}
+            planCover={planCover}
+            passUpsell={passUpsell}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
             phonePeWebEnabled={phonePeWebEnabled}

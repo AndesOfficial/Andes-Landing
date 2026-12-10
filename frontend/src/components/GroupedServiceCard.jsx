@@ -1,10 +1,11 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
-import { FaMinus, FaPlus, FaTshirt, FaInfo, FaCheck } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaTshirt, FaInfo, FaCheck, FaCrown } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
+import { getServicePassCoverage } from '../services/subscriptionService';
 
-const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo }) => {
+const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo, activeSubscription = null }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
 
   const hasDims = group.dimensions && group.dimensions.length > 1;
@@ -59,6 +60,8 @@ const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo }) => {
   const originalPrice = service.original || currentPrice;
   const quantity = cartQtyById[service.id] || 0;
   const displayImage = service.image || group.image;
+  const passCover = getServicePassCoverage(service, activeSubscription, cart, serviceMode);
+  const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
 
   const handleAddToCart = () => {
     if (window.fbq) {
@@ -238,19 +241,43 @@ const GroupedServiceCard = ({ group, serviceMode = 'regular', onShowInfo }) => {
       <div className="flex items-center justify-between gap-2 pt-1">
         <div className="min-w-0">
           <div className="flex items-baseline gap-1 flex-wrap">
-            <span className="font-display font-extrabold text-base text-[#081B33] tabular-nums">
-              ₹{currentPrice}
-            </span>
-            <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
-            {originalPrice > currentPrice && (
-              <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                ₹{originalPrice}
-              </span>
+            {coveredFreeNow ? (
+              <>
+                <span className="font-display font-extrabold text-base text-emerald-700 tabular-nums">
+                  ₹0
+                </span>
+                <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                  ₹{currentPrice}/{service.unit}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-display font-extrabold text-base text-[#081B33] tabular-nums">
+                  ₹{currentPrice}
+                </span>
+                <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
+                {originalPrice > currentPrice && (
+                  <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                    ₹{originalPrice}
+                  </span>
+                )}
+              </>
             )}
           </div>
           <p className="text-[10px] text-[#64748B] truncate">
-            {selectedDim ? `${selectedDim} · ` : ''}
-            {activeVariant.optionLabel}
+            {passCover.eligible ? (
+              <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
+                <FaCrown size={8} />
+                {coveredFreeNow
+                  ? `Included in pass (${passCover.remainingAfterCart} left)`
+                  : `Pass limit in bag · extra ₹${currentPrice}`}
+              </span>
+            ) : (
+              <>
+                {selectedDim ? `${selectedDim} · ` : ''}
+                {activeVariant.optionLabel}
+              </>
+            )}
           </p>
         </div>
 

@@ -5,9 +5,12 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchSubscriptionPlans,
+  fetchLiveSubscriptionStatus,
   getActiveSubscriptionSummary,
   validateSubscriptionCoupon,
   activateSubscriptionViaServer,
+  PIECE_KEYS,
+  PIECE_LABELS,
 } from '../services/subscriptionService';
 import { DEFAULT_APP_CONFIG, fetchAppConfig } from '../services/appConfigService';
 import {
@@ -39,23 +42,49 @@ const SubscriptionsPage = () => {
   const [couponState, setCouponState] = useState({ checking: false, applied: null, error: '' });
   const [purchasing, setPurchasing] = useState(false);
 
+  const [liveStatus, setLiveStatus] = useState(null);
   const phonePeWebEnabled = isPhonePeWebEnabled();
-  const activeSub = useMemo(() => getActiveSubscriptionSummary(currentUser), [currentUser]);
+  const activeSub = useMemo(
+    () => getActiveSubscriptionSummary(currentUser, liveStatus),
+    [currentUser, liveStatus]
+  );
+
+  // Only call getSubscriptionStatus when user actually has an active pass (zero extra CF calls for non-subscribers)
+  useEffect(() => {
+    if (!currentUser?.uid || currentUser?.subscriptionActive !== true) {
+      setLiveStatus(null);
+      return;
+    }
+    let alive = true;
+    fetchLiveSubscriptionStatus(currentUser.uid)
+      .then((res) => {
+        if (alive && res) setLiveStatus(res);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid, currentUser?.subscriptionActive]);
 
   useEffect(() => {
     fetchAppConfig().then(setAppConfig).catch(() => {});
     fetchSubscriptionPlans()
       .then((res) => {
         setPlans(res);
-        if (res.regular.length > 0) setSelectedPlanId(res.regular[0].id);
-        else if (res.student.length > 0) {
+        if (activeSub.active && activeSub.planId) {
+          const inStudent = res.student.some((p) => p.id === activeSub.planId);
+          if (inStudent) setTab('student');
+          setSelectedPlanId(activeSub.planId);
+        } else if (res.regular.length > 0) {
+          setSelectedPlanId(res.regular[0].id);
+        } else if (res.student.length > 0) {
           setTab('student');
           setSelectedPlanId(res.student[0].id);
         }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [activeSub.active, activeSub.planId]);
 
   // Activate subscription if returning from PhonePe checkout with merchantTransactionId
   useEffect(() => {
@@ -245,9 +274,9 @@ const SubscriptionsPage = () => {
                 <FaCrown size={20} />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                    Active subscription
+                    {activeSub.label || 'Active subscription'}
                   </h2>
                   <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                     Active
@@ -289,6 +318,36 @@ const SubscriptionsPage = () => {
               </div>
             </div>
           )}
+
+          {PIECE_KEYS.some((k) => (activeSub.pieces?.[k] || 0) > 0) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              {PIECE_KEYS.filter((k) => (activeSub.pieces?.[k] || 0) > 0).map((k) => {
+                const total = activeSub.pieces[k] || 0;
+                const left = activeSub.piecesLeft?.[k] ?? total;
+                const used = Math.max(0, total - left);
+                const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
+                return (
+                  <div
+                    key={k}
+                    className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#0F172A]">{PIECE_LABELS[k]}</span>
+                      <span className="font-bold text-emerald-700 tabular-nums">
+                        {left}/{total} left
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 rounded-full transition-all"
+                        style={{ width: `${100 - pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
@@ -309,18 +368,32 @@ const SubscriptionsPage = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {displayedPlans.map((plan) => {
-            const isSelected = selectedPlan?.id === plan.id;
+            const isCurrentActivePlan =
+              activeSub.active &&
+              (activeSub.planId === plan.id ||
+                (activeSub.label &&
+                  activeSub.label.toLowerCase() === plan.label.toLowerCase() &&
+                  !activeSub.planId));
+            const isSelected = activeSub.active
+              ? isCurrentActivePlan
+              : selectedPlan?.id === plan.id;
             return (
               <button
                 key={plan.id}
                 type="button"
+                disabled={activeSub.active && !isCurrentActivePlan}
                 onClick={() => {
+                  if (activeSub.active) return;
                   setSelectedPlanId(plan.id);
                   setCouponState({ checking: false, applied: null, error: '' });
                 }}
                 className={`text-left bg-white rounded-2xl border p-6 transition-all flex flex-col justify-between gap-5 ${
-                  isSelected
+                  isCurrentActivePlan
+                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-soft'
+                    : isSelected
                     ? 'border-brand ring-2 ring-brand/15 shadow-brand-soft'
+                    : activeSub.active
+                    ? 'border-[#E2E8F0] opacity-60 cursor-not-allowed'
                     : 'border-[#E2E8F0] shadow-soft hover:border-slate-300'
                 }`}
               >
@@ -329,10 +402,16 @@ const SubscriptionsPage = () => {
                     <span className="text-xs font-semibold text-brand bg-brand-light px-2.5 py-1 rounded-lg">
                       {plan.validityDays} days
                     </span>
-                    {plan.badge && (
-                      <span className="text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
-                        {plan.badge}
+                    {isCurrentActivePlan ? (
+                      <span className="text-[11px] font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">
+                        Your active plan
                       </span>
+                    ) : (
+                      plan.badge && (
+                        <span className="text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                          {plan.badge}
+                        </span>
+                      )
                     )}
                   </div>
 
@@ -421,12 +500,20 @@ const SubscriptionsPage = () => {
 
                 <div
                   className={`w-full py-2.5 rounded-xl text-center text-xs font-semibold ${
-                    isSelected
+                    isCurrentActivePlan
+                      ? 'bg-emerald-600 text-white'
+                      : isSelected
                       ? 'bg-brand text-white'
                       : 'bg-slate-100 text-[#0F172A]'
                   }`}
                 >
-                  {isSelected ? 'Selected' : 'Select plan'}
+                  {isCurrentActivePlan
+                    ? 'Active on your account'
+                    : activeSub.active
+                    ? 'Available after current pass ends'
+                    : isSelected
+                    ? 'Selected'
+                    : 'Select plan'}
                 </div>
               </button>
             );
@@ -434,8 +521,8 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
-      {/* Selected Plan Checkout Bar */}
-      {selectedPlan && (
+      {/* Selected Plan Checkout Bar (hidden when user already has an active pass) */}
+      {selectedPlan && !activeSub.active && (
         <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-soft p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>

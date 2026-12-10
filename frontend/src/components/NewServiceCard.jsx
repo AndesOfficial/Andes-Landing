@@ -1,10 +1,11 @@
 import React from 'react';
 import { useOrder } from '../context/OrderContext';
 import { toast } from 'react-toastify';
-import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaTshirt, FaBolt, FaInfo, FaCrown } from 'react-icons/fa';
 import { toCartItem } from '../utils/serviceCatalog';
+import { getServicePassCoverage } from '../services/subscriptionService';
 
-const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo }) => {
+const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo, activeSubscription = null }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, clearCart } = useOrder();
 
   const currentPrice = service.price;
@@ -17,6 +18,8 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo }) => {
   const cartItem = cart.find((item) => item.id === service.id);
   const quantity = cartItem ? cartItem.quantity : 0;
   const isInstant = serviceMode === 'instant';
+  const passCover = getServicePassCoverage(service, activeSubscription, cart, serviceMode);
+  const coveredFreeNow = passCover.eligible && passCover.remainingAfterCart > 0;
 
   const handleAddToCart = () => {
     if (window.fbq) {
@@ -128,15 +131,40 @@ const NewServiceCard = ({ service, serviceMode = 'regular', onShowInfo }) => {
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-baseline gap-1 flex-wrap">
-            <span className="font-display font-extrabold text-[15px] sm:text-base text-[#081B33] tabular-nums">
-              ₹{currentPrice}
-            </span>
-            <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
-            {originalPrice > currentPrice && (
-              <span className="text-[11px] text-slate-400 line-through tabular-nums">
-                ₹{originalPrice}
-              </span>
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-1 flex-wrap">
+              {coveredFreeNow ? (
+                <>
+                  <span className="font-display font-extrabold text-[15px] sm:text-base text-emerald-700 tabular-nums">
+                    ₹0
+                  </span>
+                  <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                    ₹{currentPrice}/{service.unit}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-display font-extrabold text-[15px] sm:text-base text-[#081B33] tabular-nums">
+                    ₹{currentPrice}
+                  </span>
+                  <span className="text-[11px] font-medium text-[#64748B]">/{service.unit}</span>
+                  {originalPrice > currentPrice && (
+                    <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                      ₹{originalPrice}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            {passCover.eligible && (
+              <p className="text-[10px] font-semibold text-emerald-700 inline-flex items-center gap-1 mt-0.5">
+                <FaCrown size={8} />
+                <span>
+                  {coveredFreeNow
+                    ? `Included in pass (${passCover.remainingAfterCart} left)`
+                    : `Pass limit in bag · extra at ₹${currentPrice}`}
+                </span>
+              </p>
             )}
           </div>
 

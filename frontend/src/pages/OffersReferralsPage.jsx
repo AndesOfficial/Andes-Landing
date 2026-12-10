@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { fetchAvailableCoupons, parseCouponTiers } from '../services/couponService';
 import { getOrCreateReferralCode, applyFriendReferralCode } from '../services/referralService';
+import MonthlyPassesSpotlight from '../components/MonthlyPassesSpotlight';
 import {
   FaCopy,
   FaGift,
@@ -303,6 +304,10 @@ const OffersReferralsPage = () => {
             })}
           </div>
         )}
+      </section>
+      {/* Monthly Passes alongside Offers */}
+      <section className="pt-4 border-t border-[#E2E8F0]">
+        <MonthlyPassesSpotlight compact />
       </section>
     </div>
   );
