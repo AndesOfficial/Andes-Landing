@@ -33,7 +33,10 @@ import {
   FaMapMarkerAlt,
   FaClock,
   FaLifeRing,
+  FaExternalLinkAlt,
 } from 'react-icons/fa';
+
+const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const TRACKING_STEPS = [
   { id: 'placed', label: 'Order placed', icon: FaCheck, match: ['pending', 'placed'] },
@@ -192,6 +195,7 @@ const MyOrders = () => {
   const [starValue, setStarValue] = useState(5);
   const [reviewText, setReviewText] = useState('');
   const [submittingRating, setSubmittingRating] = useState(false);
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   useEffect(() => {
     if (!currentUser?.uid) {
@@ -304,8 +308,8 @@ const MyOrders = () => {
         review: reviewText,
       });
       toast.success('Thanks for rating your Andes experience!');
-      setRatingOrder(null);
       setReviewText('');
+      setRatingSubmitted(true);
     } catch (err) {
       toast.error(err?.message || 'Could not submit rating. Please try again.');
     } finally {
@@ -519,12 +523,26 @@ const MyOrders = () => {
                           setRatingOrder(order);
                           setStarValue(5);
                           setReviewText('');
+                          setRatingSubmitted(false);
                         }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors"
                       >
                         <FaStar size={11} />
                         <span>Rate order</span>
                       </button>
+                    )}
+
+                    {delivered && (
+                      <a
+                        href={GOOGLE_REVIEW_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#081B33] bg-[#F6F4EF] border border-[#E5E1D8] hover:border-[#0A6FD8] hover:text-[#0A6FD8] transition-colors"
+                      >
+                        <FaStar size={10} className="text-amber-500" />
+                        <span>Review on Google</span>
+                        <FaExternalLinkAlt size={9} />
+                      </a>
                     )}
 
                     <Link
@@ -673,6 +691,28 @@ const MyOrders = () => {
                   </span>
                 </div>
               </div>
+
+              {isDeliveredOrder(selectedOrder) && (
+                <div className="rounded-xl bg-[#EDF5FD] border border-[#D4E6FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-bold text-[#081B33]">
+                      Happy with your fresh laundry?
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      A quick Google review helps Pune neighbours discover Andes.
+                    </p>
+                  </div>
+                  <a
+                    href={GOOGLE_REVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#081B33] hover:bg-[#0A6FD8] text-white text-xs font-semibold transition-colors shrink-0"
+                  >
+                    <FaStar size={10} className="text-amber-300" />
+                    <span>Review on Google</span>
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -725,81 +765,130 @@ const MyOrders = () => {
       {ratingOrder && (
         <div
           className="fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
-          onClick={() => !submittingRating && setRatingOrder(null)}
+          onClick={() => {
+            if (!submittingRating) {
+              setRatingOrder(null);
+              setRatingSubmitted(false);
+            }
+          }}
         >
-          <form
-            onSubmit={handleSubmitRating}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 space-y-5"
-          >
-            <div className="flex items-start justify-between">
-              <div>
+          {ratingSubmitted ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 text-center space-y-4"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto">
+                <FaStar size={22} />
+              </div>
+              <div className="space-y-1">
                 <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                  Rate your laundry order
+                  Thank you for your feedback!
                 </h3>
-                <p className="text-xs text-[#475569] mt-0.5">
-                  Order #{String(ratingOrder.id).slice(-8).toUpperCase()}
+                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                  Mind sharing a 10-second Google review too? It really helps our Pune team grow.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setRatingOrder(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
-              >
-                <FaTimes size={14} />
-              </button>
-            </div>
-
-            <div className="text-center space-y-2 py-2">
-              <div className="flex items-center justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setStarValue(star)}
-                    className="p-1 transition-transform hover:scale-110"
-                    aria-label={`${star} stars`}
-                  >
-                    <FaStar
-                      size={30}
-                      className={star <= starValue ? 'text-amber-400' : 'text-slate-200'}
-                    />
-                  </button>
-                ))}
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <a
+                  href={GOOGLE_REVIEW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setRatingOrder(null);
+                    setRatingSubmitted(false);
+                  }}
+                  className="btn-primary flex-1 py-2.5 inline-flex items-center justify-center gap-1.5"
+                >
+                  <FaStar size={11} className="text-amber-300" />
+                  <span>Leave a Google review</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRatingOrder(null);
+                    setRatingSubmitted(false);
+                  }}
+                  className="btn-secondary flex-1 py-2.5"
+                >
+                  Maybe later
+                </button>
               </div>
-              <p className="text-sm font-semibold text-[#0F172A]">
-                {RATING_LABELS[starValue]}
-              </p>
             </div>
+          ) : (
+            <form
+              onSubmit={handleSubmitRating}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-xl p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                    Rate your laundry order
+                  </h3>
+                  <p className="text-xs text-[#475569] mt-0.5">
+                    Order #{String(ratingOrder.id).slice(-8).toUpperCase()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRatingOrder(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                >
+                  <FaTimes size={14} />
+                </button>
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#475569] mb-1.5">
-                Feedback (optional)
-              </label>
-              <textarea
-                rows={3}
-                maxLength={300}
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                placeholder="How was the wash quality, packaging, and rider experience?"
-                className="input-field"
-              />
-            </div>
+              <div className="text-center space-y-2 py-2">
+                <div className="flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setStarValue(star)}
+                      className="p-1 transition-transform hover:scale-110"
+                      aria-label={`${star} stars`}
+                    >
+                      <FaStar
+                        size={30}
+                        className={star <= starValue ? 'text-amber-400' : 'text-slate-200'}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm font-semibold text-[#0F172A]">
+                  {RATING_LABELS[starValue]}
+                </p>
+              </div>
 
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setRatingOrder(null)}
-                disabled={submittingRating}
-                className="btn-secondary flex-1"
-              >
-                Cancel
-              </button>
-              <button type="submit" disabled={submittingRating} className="btn-primary flex-1">
-                {submittingRating ? 'Submitting...' : 'Submit rating'}
-              </button>
-            </div>
-          </form>
+              <div>
+                <label className="block text-xs font-semibold text-[#475569] mb-1.5">
+                  Feedback (optional)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={300}
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="How was the wash quality, packaging, and rider experience?"
+                  className="input-field"
+                />
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRatingOrder(null)}
+                  disabled={submittingRating}
+                  className="btn-secondary flex-1"
+                >
+                  Cancel
+                </button>
+                <button type="submit" disabled={submittingRating} className="btn-primary flex-1">
+                  {submittingRating ? 'Submitting...' : 'Submit rating'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
     </div>

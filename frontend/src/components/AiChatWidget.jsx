@@ -47,7 +47,7 @@ const buildGuestReply = (rawText) => {
 
   if (/\b(price|prices|rate|rates|cost|charge|charges|kg|kilo|how much|tariff)\b/.test(q)) {
     return {
-      text: 'Live Pune store rates:\n• Wash & Fold: ₹59/kg\n• Wash & Iron: ₹89/kg\n• Steam Iron: ₹10/piece\n• Dry Cleaning: from ₹49/piece (Blazers ₹249, Sarees ₹149)\n• Shoe Care: from ₹199/pair\n\nPickup & drop is free on orders ₹99+.',
+      text: 'Live Pune store rates:\n• Wash & Fold: ₹59/kg\n• Wash & Iron: ₹89/kg\n• Steam Iron: ₹10/piece\n• Dry Cleaning: from ₹49/piece (Blazers ₹249, Sarees ₹149)\n• Shoe Care: from ₹199/pair\n\nMinimum order & free pickup/drop is ₹149+.',
       action: { label: 'View full rate card →', to: '/services' },
     };
   }
@@ -80,9 +80,9 @@ const buildGuestReply = (rawText) => {
     };
   }
 
-  if (/\b(call|phone|contact|whatsapp|support|number|talk|human|agent)\b/.test(q)) {
+  if (/\b(call|phone|contact|whatsapp|support|number|talk|human|agent|hour|hours|open|timing|time)\b/.test(q)) {
     return {
-      text: 'You can call Shreya (our AI voice assistant) or our Pune care team on +91 86260 76578, message us on WhatsApp, or sign in to chat live here.',
+      text: 'Shreya AI is available 24/7 on chat and voice (+91 86260 76578). Our Pune operations team is active daily from 8:00 AM to 10:00 PM for live pickups, deliveries, and order support.',
       action: { label: 'Call +91 86260 76578', href: 'tel:+918626076578' },
     };
   }
@@ -248,7 +248,7 @@ const AiChatWidget = () => {
           <span className="flex flex-col items-start leading-none">
             <span className="font-display font-bold text-[13px] tracking-[-0.01em]">Ask Shreya</span>
             <span className="text-[10px] text-slate-300 group-hover:text-blue-100 mt-0.5 font-medium">
-              Andes AI
+              24/7 AI
             </span>
           </span>
         </button>
@@ -282,7 +282,7 @@ const AiChatWidget = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                  {handoff ? 'Connected to Pune care team' : 'Andes Pune concierge · Online'}
+                  {handoff ? 'Pune ops team (8 AM – 10 PM)' : '24/7 AI · Pune ops 8 AM – 10 PM'}
                 </p>
               </div>
             </div>

@@ -25,9 +25,11 @@ export const DEFAULT_APP_CONFIG = {
   cashback: {
     enabled: true,
     percent: 5,
-    minOrder: 99,
+    minOrder: 149,
     cap: 100,
   },
+  bagsSectionEnabled: false,
+  servicesCategoriesVisible: {},
   referrerReward: 100,
   refereeReward: 100,
   studentReferral: {
@@ -54,12 +56,23 @@ function numOr(v, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function parseCategoriesVisible(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  Object.entries(raw).forEach(([k, v]) => {
+    if (typeof v === 'boolean') {
+      out[String(k).toLowerCase().trim()] = v;
+    }
+  });
+  return out;
+}
+
 function parseCashback(raw) {
   if (!raw || typeof raw !== 'object') return DEFAULT_APP_CONFIG.cashback;
   return {
     enabled: raw.enabled !== false,
     percent: Math.min(100, Math.max(0, numOr(raw.percent, 5))),
-    minOrder: Math.max(0, numOr(raw.minOrder, 99)),
+    minOrder: Math.max(0, numOr(raw.minOrder, 0)),
     cap: Math.max(0, numOr(raw.cap, 100)),
   };
 }
@@ -144,6 +157,11 @@ export async function fetchAppConfig(force = false) {
           DEFAULT_APP_CONFIG.outOfServiceMessage,
         highDemandAreas: parseHighDemand(d.high_demand_areas),
         cashback: parseCashback(d.cashback),
+        bagsSectionEnabled:
+          typeof d.bags_section_enabled === 'boolean'
+            ? d.bags_section_enabled
+            : DEFAULT_APP_CONFIG.bagsSectionEnabled,
+        servicesCategoriesVisible: parseCategoriesVisible(d.services_categories_visible),
         referrerReward: numOr(d.referrer_reward, DEFAULT_APP_CONFIG.referrerReward),
         refereeReward: numOr(d.referee_reward, DEFAULT_APP_CONFIG.refereeReward),
         studentReferral: {

@@ -21,6 +21,8 @@ import {
 } from 'react-icons/fa';
 import { useOrder } from '../context/OrderContext';
 import NewServiceCard from '../components/NewServiceCard';
+import GroupedServiceCard from '../components/GroupedServiceCard';
+import { groupServicesForDisplay } from '../utils/serviceGroups';
 import BottomNav from '../components/BottomNav';
 
 const MOBILE_INITIAL_LIMIT = 8;
@@ -147,15 +149,26 @@ const NewServicePage = () => {
     }
   }, [cartMode]);
 
+  const visibleMainCategories = useMemo(() => {
+    const vis = appConfig.servicesCategoriesVisible || {};
+    return mainCategories.filter((c) => {
+      const k = String(c.key || '').toLowerCase().trim();
+      const nameKey = String(c.name || '').toLowerCase().trim();
+      if (k === 'bags' && appConfig.bagsSectionEnabled === false) return false;
+      if (vis[k] === false || vis[nameKey] === false) return false;
+      return true;
+    });
+  }, [mainCategories, appConfig.servicesCategoriesVisible, appConfig.bagsSectionEnabled]);
+
   useEffect(() => {
-    if (mainCategories.length > 0 && !mainCategories.some((c) => c.key === selectedMain)) {
+    if (visibleMainCategories.length > 0 && !visibleMainCategories.some((c) => c.key === selectedMain)) {
       const normalized = selectedMain.toLowerCase();
-      const fuzzy = mainCategories.find(
+      const fuzzy = visibleMainCategories.find(
         (c) => c.key.toLowerCase() === normalized || c.name.toLowerCase().includes(normalized)
       );
-      setSelectedMain(fuzzy ? fuzzy.key : mainCategories[0].key);
+      setSelectedMain(fuzzy ? fuzzy.key : visibleMainCategories[0].key);
     }
-  }, [mainCategories, selectedMain]);
+  }, [visibleMainCategories, selectedMain]);
 
   // Reset sub-filter, expand state, and inner scroll position when switching category, mode, or search
   useEffect(() => {
@@ -191,10 +204,15 @@ const NewServicePage = () => {
   const isInstant = activeMode === 'instant';
 
   const categoryCounts = useMemo(() => {
-    const counts = {};
+    const byCat = {};
     services.forEach((s) => {
       if (Boolean(s.instantOnly) !== isInstant) return;
-      counts[s.mainCategory] = (counts[s.mainCategory] || 0) + 1;
+      byCat[s.mainCategory] = byCat[s.mainCategory] || [];
+      byCat[s.mainCategory].push(s);
+    });
+    const counts = {};
+    Object.entries(byCat).forEach(([cat, list]) => {
+      counts[cat] = groupServicesForDisplay(list).length;
     });
     return counts;
   }, [services, isInstant]);
@@ -246,11 +264,21 @@ const NewServicePage = () => {
     return match?.name || 'Services';
   }, [isInstant, searchQuery, mainCategories, selectedMain]);
 
-  const isLongList = filteredServices.length > MOBILE_INITIAL_LIMIT;
-  const mobileServices =
+  const groupedDisplayItems = useMemo(
+    () => groupServicesForDisplay(filteredServices),
+    [filteredServices]
+  );
+
+  const isLongList = groupedDisplayItems.length > MOBILE_INITIAL_LIMIT;
+  const mobileDisplayItems =
     !mobileExpanded && isLongList
-      ? filteredServices.slice(0, MOBILE_INITIAL_LIMIT)
-      : filteredServices;
+      ? groupedDisplayItems.slice(0, MOBILE_INITIAL_LIMIT)
+      : groupedDisplayItems;
+
+  const effectiveCashbackMinOrder = Math.max(
+    Number(appConfig.cashback?.minOrder || 0),
+    Number(appConfig.minimumOrderValue || 149)
+  );
 
   return (
     <div className="min-h-[100dvh] bg-[#F6F4EF] font-sans text-[#081B33] pt-[60px] md:pt-[72px] pb-36 lg:pb-20">
@@ -272,7 +300,7 @@ const NewServicePage = () => {
               </h1>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#526071] font-medium">
                 <span className="inline-flex items-center gap-1.5">
-                  <FaTruck className="text-[#0A6FD8]" size={11} /> Free pickup &amp; drop on ₹99+
+                  <FaTruck className="text-[#0A6FD8]" size={11} /> Free pickup &amp; drop on ₹{appConfig.freeDeliveryThreshold}+
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <FaShieldAlt className="text-emerald-600" size={11} /> Live Pune store pricing
@@ -313,10 +341,10 @@ const NewServicePage = () => {
             )}
           </div>
 
-          {!isInstant && mainCategories.length > 0 && (
+          {!isInstant && visibleMainCategories.length > 0 && (
             <div className="flex-1 min-w-0 -mx-4 px-4 md:mx-0 md:px-0">
               <ServiceFilters
-                mainCategories={mainCategories}
+                mainCategories={visibleMainCategories}
                 selectedMain={selectedMain}
                 counts={categoryCounts}
                 onMainChange={(key) => {
@@ -394,8 +422,8 @@ const NewServicePage = () => {
                         {activeCategoryTitle}
                       </h2>
                       <p className="text-xs text-[#526071] mt-0.5">
-                        {filteredServices.length}{' '}
-                        {filteredServices.length === 1 ? 'service' : 'services'}
+                        {groupedDisplayItems.length}{' '}
+                        {groupedDisplayItems.length === 1 ? 'service' : 'services'}
                         {isLongList && !desktopExpanded && (
                           <span className="hidden lg:inline"> · Scroll inside to browse all</span>
                         )}
@@ -460,14 +488,23 @@ const NewServicePage = () => {
                     }`}
                   >
                     <div className="grid grid-cols-2 gap-3.5">
-                      {filteredServices.map((service) => (
-                        <NewServiceCard
-                          key={service.id}
-                          service={service}
-                          serviceMode={activeMode}
-                          onShowInfo={setInfoService}
-                        />
-                      ))}
+                      {groupedDisplayItems.map((entry) =>
+                        entry.type === 'group' ? (
+                          <GroupedServiceCard
+                            key={entry.key}
+                            group={entry}
+                            serviceMode={activeMode}
+                            onShowInfo={setInfoService}
+                          />
+                        ) : (
+                          <NewServiceCard
+                            key={entry.key}
+                            service={entry.service}
+                            serviceMode={activeMode}
+                            onShowInfo={setInfoService}
+                          />
+                        )
+                      )}
                     </div>
                   </div>
 
@@ -480,14 +517,23 @@ const NewServicePage = () => {
                 {/* Mobile Native List (shows first 8 cleanly + Show all button; no nested scroll trap) */}
                 <div className="lg:hidden p-3 sm:p-4 space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {mobileServices.map((service) => (
-                      <NewServiceCard
-                        key={service.id}
-                        service={service}
-                        serviceMode={activeMode}
-                        onShowInfo={setInfoService}
-                      />
-                    ))}
+                    {mobileDisplayItems.map((entry) =>
+                      entry.type === 'group' ? (
+                        <GroupedServiceCard
+                          key={entry.key}
+                          group={entry}
+                          serviceMode={activeMode}
+                          onShowInfo={setInfoService}
+                        />
+                      ) : (
+                        <NewServiceCard
+                          key={entry.key}
+                          service={entry.service}
+                          serviceMode={activeMode}
+                          onShowInfo={setInfoService}
+                        />
+                      )
+                    )}
                   </div>
 
                   {isLongList && (
@@ -505,8 +551,8 @@ const NewServicePage = () => {
                         ) : (
                           <>
                             <span>
-                              Show all {filteredServices.length} items (+
-                              {filteredServices.length - MOBILE_INITIAL_LIMIT} more)
+                              Show all {groupedDisplayItems.length} items (+
+                              {groupedDisplayItems.length - MOBILE_INITIAL_LIMIT} more)
                             </span>
                             <FaChevronDown size={10} />
                           </>
@@ -549,7 +595,7 @@ const NewServicePage = () => {
                     Earn {appConfig.cashback.percent}% wallet cashback
                   </p>
                   <p className="text-[11px] text-blue-100 mt-0.5">
-                    Up to ₹{appConfig.cashback.cap} back on orders ₹{appConfig.cashback.minOrder}+
+                    Up to ₹{appConfig.cashback.cap} back on orders ₹{effectiveCashbackMinOrder}+
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold shrink-0">
@@ -557,7 +603,7 @@ const NewServicePage = () => {
                 </span>
               </div>
             )}
-            <CartSidebar cart={cart} />
+            <CartSidebar freeDeliveryThreshold={appConfig.freeDeliveryThreshold} />
           </div>
         </div>
       </main>

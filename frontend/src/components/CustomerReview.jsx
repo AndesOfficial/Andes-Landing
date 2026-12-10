@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { FaStar, FaCheckCircle } from 'react-icons/fa';
+import { FaStar, FaCheckCircle, FaExternalLinkAlt } from 'react-icons/fa';
 import { reviewsData } from '../data/reviewsData';
+
+const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const CUSTOMER_META = [
   { area: 'Kothrud, Pune', service: 'Wash & Fold' },
@@ -34,7 +36,7 @@ const CustomerReviews = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3.5 text-xs text-[#526071]">
+        <div className="flex flex-wrap items-center gap-3.5 text-xs text-[#526071]">
           <div className="flex items-center gap-0.5 text-amber-500">
             {[1, 2, 3, 4, 5].map((s) => (
               <FaStar key={s} size={13} />
@@ -42,6 +44,15 @@ const CustomerReviews = () => {
           </div>
           <span className="h-4 w-px bg-[#DFD9CC]" />
           <span className="font-semibold text-[#081B33]">10,000+ verified Pune orders</span>
+          <a
+            href={GOOGLE_REVIEW_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E5E1D8] hover:border-[#0A6FD8] text-[#081B33] hover:text-[#0A6FD8] font-semibold transition-colors"
+          >
+            <span>Leave a Google review</span>
+            <FaExternalLinkAlt size={9} />
+          </a>
         </div>
       </div>
 

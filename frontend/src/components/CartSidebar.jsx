@@ -12,13 +12,12 @@ import {
   FaTruck,
 } from 'react-icons/fa';
 
-const FREE_DELIVERY_MIN = 99;
-
-const CartSidebar = () => {
+const CartSidebar = ({ freeDeliveryThreshold = 149 }) => {
   const { cart, cartMode, totalItems, totalPrice, removeFromCart, updateQuantity } = useOrder();
 
-  const remainingForFree = Math.max(0, FREE_DELIVERY_MIN - totalPrice);
-  const progressPct = Math.min(100, (totalPrice / FREE_DELIVERY_MIN) * 100);
+  const freeDeliveryMin = Math.max(0, Number(freeDeliveryThreshold || 149));
+  const remainingForFree = Math.max(0, freeDeliveryMin - totalPrice);
+  const progressPct = freeDeliveryMin > 0 ? Math.min(100, (totalPrice / freeDeliveryMin) * 100) : 100;
 
   if (totalItems === 0) {
     return (
@@ -33,7 +32,7 @@ const CartSidebar = () => {
           </div>
           <p className="text-sm font-bold text-[#0B2545]">Start building your bag</p>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-            Add per-kg wash loads or per-piece garments. Free pickup &amp; delivery on orders ₹{FREE_DELIVERY_MIN}+.
+            Add per-kg wash loads or per-piece garments. Free pickup &amp; delivery on orders ₹{freeDeliveryMin}+.
           </p>
         </div>
       </div>

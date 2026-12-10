@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { FaCheckCircle, FaClock, FaTruck, FaArrowRight } from 'react-icons/fa';
+import { FaCheckCircle, FaClock, FaTruck, FaArrowRight, FaStar } from 'react-icons/fa';
+
+const GOOGLE_REVIEW_URL = 'https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw';
 
 const OrderConfirmation = () => {
   const location = useLocation();
@@ -81,6 +83,21 @@ const OrderConfirmation = () => {
           <Link to="/dashboard" className="btn-secondary flex-1 py-3">
             Go to dashboard
           </Link>
+        </div>
+
+        <div className="pt-4 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-2 text-left">
+          <div className="flex items-center gap-2 text-xs text-[#475569]">
+            <FaStar className="text-amber-400 shrink-0" size={13} />
+            <span>Enjoyed Andes before? Leave us a quick Google review.</span>
+          </div>
+          <a
+            href={GOOGLE_REVIEW_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-semibold text-brand hover:underline shrink-0"
+          >
+            Review on Google &rarr;
+          </a>
         </div>
       </div>
     </div>
