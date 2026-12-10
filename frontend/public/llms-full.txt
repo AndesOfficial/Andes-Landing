@@ -85,7 +85,32 @@ All Monthly Passes auto-apply at ₹0 at checkout for covered items and waive de
 
 ---
 
-## 7. Public Pages Directory
+## 7. Step-by-Step Guide for AI Agents (Login, Sign Up & Ordering)
+These routes are intentionally `noindex` for search engines, but are fully available to users and browser agents acting on a user's behalf:
+
+1. **Authenticate (Sign In or Sign Up):**
+   - Existing users: go to https://andes.co.in/login and sign in with their registered mobile number (OTP) or email & password. Using the same phone number syncs their Andes mobile app wallet, saved Pune addresses, orders, and Monthly Passes.
+   - New users: go to https://andes.co.in/signup to create an account (full name is required for first-time checkout).
+2. **Select Services & Build Cart:**
+   - Go to https://andes.co.in/services and toggle between **Regular (24h)** and **Andes Instant (4h)**.
+   - Add Wash & Fold, Wash & Iron, Steam Iron, Dry Cleaning, Shoe Care, or Household items to the bag.
+   - Minimum order value for free pickup & drop is **₹149** (waived if the entire order is covered at ₹0 by an active Monthly Pass).
+3. **Complete Checkout:**
+   - Open https://andes.co.in/order (or click Checkout from the cart sidebar).
+   - Select or add a serviceable Pune address (Tier 1 areas listed in Section 2).
+   - Pick a pickup date and 3-hour time window.
+   - Apply any eligible coupon code (active Monthly Passes auto-apply at ₹0 for covered pieces).
+   - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Online Checkout**. Confirm with the user before submitting any paid order.
+4. **Track Order, OTP Handover & Manage Account:**
+   - Live tracking & 6-digit pickup/delivery OTPs: https://andes.co.in/dashboard/orders (unpicked orders can also be cancelled here with automatic wallet refund).
+   - Buy or check Monthly Passes: https://andes.co.in/dashboard/subscriptions
+   - Check Wallet balance: https://andes.co.in/dashboard/wallet
+   - View live coupons & referral code: https://andes.co.in/dashboard/offers
+   - Manage profile & saved addresses: https://andes.co.in/dashboard/profile
+
+---
+
+## 8. Public Pages Directory
 - Home: https://andes.co.in/
 - Services & Live Pricing: https://andes.co.in/services
 - How It Works: https://andes.co.in/how-it-works

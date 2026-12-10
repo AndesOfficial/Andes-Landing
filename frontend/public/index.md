@@ -11,6 +11,12 @@
 - [Terms & Conditions](https://andes.co.in/other)
 - [Privacy Policy](https://andes.co.in/privacypolicy)
 - [Full AI Context (llms.txt)](https://andes.co.in/llms.txt)
+- [Full Agent Ordering Guide (llms-full.txt)](https://andes.co.in/llms-full.txt)
+
+## Account & Ordering URLs (For Users & Agents)
+- [Log In](https://andes.co.in/login) · [Sign Up](https://andes.co.in/signup)
+- [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order)
+- [My Orders & OTPs](https://andes.co.in/dashboard/orders) · [Monthly Passes](https://andes.co.in/dashboard/subscriptions) · [Wallet](https://andes.co.in/dashboard/wallet) · [Offers](https://andes.co.in/dashboard/offers)
 
 ## Pune Rates & Monthly Passes
 - **Wash & Fold:** ₹59/kg (24h Standard; 4h Andes Instant available)
