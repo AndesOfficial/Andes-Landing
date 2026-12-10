@@ -86,15 +86,6 @@ Prefer sentence case, short readable copy, and clear hierarchy. Keep body text c
 
 When changing shared colors, fonts, buttons, cards, or navigation, update the existing Tailwind configuration and shared styles rather than introducing one-off visual systems.
 
-## Firebase and customer-data guardrails
-
-- **Do not deploy Firestore rules from this repository.** `andes_now_store` is the source of truth for Firestore rules. Never run bare `firebase deploy` here.
-- Keep client writes aligned with the Android customer app (`andes_now_user`) and the rules maintained in `andes_now_store`.
-- Never write server-owned payment verification or rider-assignment fields from the browser. Wallet balance changes must go through the existing Cloud Functions; do not update `wallets/{uid}` balances directly.
-- Prefer Firestore reads where rules permit. Do not add Cloud Function calls or polling to page-load paths without a clear need.
-- Preserve unified authentication behavior, phone OTP and account-linking flows, staff/rider bypasses, and filtering of synthetic `@laundry.app` addresses when changing sign-in code.
-- Keep secrets in Firebase Secret Manager or the approved deployment environment. Never expose secret values in the frontend.
-
 ## Branches and releases
 
 - `main` is the production line.
