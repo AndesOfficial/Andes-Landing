@@ -12,7 +12,7 @@ const PRINCIPLES = [
     num: "02",
     title: "Local to Pune",
     description:
-      "Our stores, riders, and support team operate directly across Kothrud, Baner, Wakad, Viman Nagar, Hinjewadi, Koregaon Park, and neighbouring 411xxx areas.",
+      "Our stores, riders, and support team operate directly across Kothrud, Karve Nagar, Warje, Deccan, Erandwane, Shivajinagar, SB Road, Bavdhan, and neighbouring Pune areas.",
   },
   {
     num: "03",

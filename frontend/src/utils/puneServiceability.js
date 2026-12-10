@@ -19,61 +19,44 @@ export const DEFAULT_PUNE_COORDS = {
 export const PUNE_AREA_COORDS = {
   Kothrud: { latitude: 18.5074, longitude: 73.8077, pincode: '411038' },
   'Karve Nagar': { latitude: 18.4896, longitude: 73.8165, pincode: '411052' },
-  'Shivaji Nagar': { latitude: 18.5308, longitude: 73.8475, pincode: '411005' },
-  'Deccan Gymkhana': { latitude: 18.5158, longitude: 73.8414, pincode: '411004' },
-  Erandwane: { latitude: 18.5089, longitude: 73.8313, pincode: '411004' },
-  'Sinhagad Road': { latitude: 18.4722, longitude: 73.8224, pincode: '411041' },
-  Baner: { latitude: 18.559, longitude: 73.7868, pincode: '411045' },
-  Aundh: { latitude: 18.558, longitude: 73.8075, pincode: '411007' },
-  Pashan: { latitude: 18.5413, longitude: 73.7925, pincode: '411021' },
-  Bavdhan: { latitude: 18.5135, longitude: 73.7795, pincode: '411021' },
-  Sus: { latitude: 18.5527, longitude: 73.758, pincode: '411021' },
-  Wakad: { latitude: 18.5975, longitude: 73.7607, pincode: '411057' },
-  Hinjawadi: { latitude: 18.5913, longitude: 73.7389, pincode: '411057' },
-  'Pimple Saudagar': { latitude: 18.5987, longitude: 73.7978, pincode: '411027' },
-  'Viman Nagar': { latitude: 18.5679, longitude: 73.9143, pincode: '411014' },
-  'Kalyani Nagar': { latitude: 18.5463, longitude: 73.9033, pincode: '411006' },
-  'Koregaon Park': { latitude: 18.5362, longitude: 73.894, pincode: '411001' },
-  Kharadi: { latitude: 18.5515, longitude: 73.9348, pincode: '411014' },
-  Hadapsar: { latitude: 18.5089, longitude: 73.926, pincode: '411028' },
-  Magarpatta: { latitude: 18.5158, longitude: 73.9272, pincode: '411013' },
-  Kondhwa: { latitude: 18.4695, longitude: 73.889, pincode: '411048' },
-  Wanowrie: { latitude: 18.4966, longitude: 73.9012, pincode: '411040' },
-  Camp: { latitude: 18.5123, longitude: 73.8794, pincode: '411001' },
   Warje: { latitude: 18.4865, longitude: 73.7968, pincode: '411058' },
-  Lohegaon: { latitude: 18.5993, longitude: 73.9219, pincode: '411047' },
+  'Chandani Chowk': { latitude: 18.5082, longitude: 73.7798, pincode: '411021' },
+  Erandwane: { latitude: 18.5089, longitude: 73.8313, pincode: '411004' },
+  Deccan: { latitude: 18.5158, longitude: 73.8414, pincode: '411004' },
+  Shivajinagar: { latitude: 18.5308, longitude: 73.8475, pincode: '411005' },
+  'Model Colony': { latitude: 18.5293, longitude: 73.8364, pincode: '411016' },
+  'Gokhale Nagar': { latitude: 18.5284, longitude: 73.8295, pincode: '411016' },
+  'SB Road': { latitude: 18.5314, longitude: 73.8286, pincode: '411016' },
+  'FC Road': { latitude: 18.5229, longitude: 73.8412, pincode: '411004' },
+  'JM Road': { latitude: 18.5214, longitude: 73.8458, pincode: '411004' },
+  'Pune University Area': { latitude: 18.5529, longitude: 73.8246, pincode: '411007' },
+  Bavdhan: { latitude: 18.5135, longitude: 73.7795, pincode: '411021' },
 };
+
+export const SERVICEABLE_PINCODES = new Set(
+  Object.values(PUNE_AREA_COORDS).map((info) => info.pincode)
+);
 
 const AREA_ALIASES = {
   Kothrud: ['kothrud', 'dahanukar', 'mayur colony', 'paud road', 'vanaz', 'karve road', 'mit college', 'bhusari', 'hingne'],
-  'Karve Nagar': ['karve nagar', 'karvenagar', 'cummins college', 'dhayari', 'nanded city', 'ambegaon'],
-  'Shivaji Nagar': ['shivaji nagar', 'shivajinagar', 'fc road', 'jm road', 'model colony', 'bmcc', 'university road'],
-  'Deccan Gymkhana': ['deccan', 'tilak road', 'garware'],
-  Erandwane: ['erandwane', 'erandwana', 'law college', 'nal stop'],
-  'Sinhagad Road': ['sinhagad', 'sinhgad', 'vadgaon', 'dhankawadi', 'manik baug'],
-  Baner: ['baner', 'balewadi'],
-  Aundh: ['aundh', 'parihar chowk', 'westend', 'sanewadi'],
-  Pashan: ['pashan', 'ncl', 'iiser'],
-  Bavdhan: ['bavdhan', 'chandni chowk'],
-  Sus: ['sus road', 'sus gaon'],
-  Wakad: ['wakad', 'dange chowk'],
-  Hinjawadi: ['hinjawadi', 'hinjewadi', 'infotech park'],
-  'Pimple Saudagar': ['pimple saudagar', 'pimple nilakh', 'pimple gurav'],
-  'Viman Nagar': ['viman nagar', 'vimannagar', 'phoenix mall', 'symbios'],
-  'Kalyani Nagar': ['kalyani nagar', 'kalyaninagar', 'aga khan'],
-  'Koregaon Park': ['koregaon park', 'kp'],
-  Kharadi: ['kharadi', 'eon it'],
-  Hadapsar: ['hadapsar', 'amanora'],
-  Magarpatta: ['magarpatta'],
-  Kondhwa: ['kondhwa', 'nibm', 'undri'],
-  Wanowrie: ['wanowrie', 'fatima nagar'],
-  Camp: ['camp', 'mg road', 'koregaon'],
-  Warje: ['warje'],
-  Lohegaon: ['lohegaon', 'dhanori', 'porwal'],
+  'Karve Nagar': ['karve nagar', 'karvenagar', 'cummins college'],
+  Warje: ['warje', 'warje malwadi'],
+  'Chandani Chowk': ['chandani chowk', 'chandni chowk'],
+  Erandwane: ['erandwane', 'erandwana', 'law college', 'nal stop', 'prabhat road'],
+  Deccan: ['deccan', 'deccan gymkhana', 'garware', 'goodluck'],
+  Shivajinagar: ['shivajinagar', 'shivaji nagar', 'bmcc'],
+  'Model Colony': ['model colony'],
+  'Gokhale Nagar': ['gokhale nagar', 'gokhalenagar'],
+  'SB Road': ['sb road', 'senapati bapat', 'jw marriott', 'pavillion'],
+  'FC Road': ['fc road', 'fergusson college', 'fergusson'],
+  'JM Road': ['jm road', 'jangli maharaj'],
+  'Pune University Area': ['pune university', 'sppu', 'university road', 'university circle', 'ganeshkhind'],
+  Bavdhan: ['bavdhan'],
 };
 
 export function isServiceablePunePincode(pincode) {
-  return PUNE_PINCODE_REGEX.test(String(pincode || '').trim());
+  const clean = String(pincode || '').trim();
+  return PUNE_PINCODE_REGEX.test(clean) && SERVICEABLE_PINCODES.has(clean);
 }
 
 export function isCoordsInPune(lat, lng) {
