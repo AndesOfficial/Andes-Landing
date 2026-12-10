@@ -7,6 +7,9 @@ import { AuthProvider } from './context/AuthContext'
 import { OrderProvider } from './context/OrderContext'
 import './index.css'
 import './normalize.css'
+import { registerAndesWebMcpTools } from './utils/webMcpTools'
+
+registerAndesWebMcpTools();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

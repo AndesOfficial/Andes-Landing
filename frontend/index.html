@@ -17,6 +17,8 @@
     content="Doorstep laundry, steam press & dry cleaning in Pune. 24h Standard or 4h Instant, separate RO wash drums, and free pickup & delivery on ₹149+.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
   <link rel="alternate" type="text/plain" href="https://www.andes.co.in/llms.txt" title="LLM-friendly site summary" />
+  <link rel="alternate" type="text/markdown" href="https://www.andes.co.in/index.md" title="Markdown version of homepage" />
+  <link rel="service-desc" type="application/json" href="https://www.andes.co.in/.well-known/mcp/server-card.json" title="MCP Server Card" />
   <meta name="keywords"
     content="laundry Pune, dry cleaning Pune, laundry service, express laundry, wash and fold, Pune laundry app">
   <meta name="author" content="ANDES Services Private Limited">
@@ -48,74 +50,164 @@
   <!-- Canonical URL -->
   <link rel="canonical" href="https://www.andes.co.in/" />
 
-  <!-- Structured Data: DryCleaningOrLaundry + OfferCatalog -->
+  <!-- Structured Data: Organization, LocalBusiness/DryCleaningOrLaundry, WebSite, OfferCatalog & FAQPage -->
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "DryCleaningOrLaundry",
-      "name": "Andes Laundry",
-      "legalName": "ANDES Services Private Limited",
-      "description": "Doorstep laundry, steam press, dry cleaning, shoe care, and household fabric cleaning across Pune with 100% separate RO-water drums, 24h Standard and 4h Instant turnaround, and 24/7 Shreya AI support.",
-      "image": "https://www.andes.co.in/og-image.jpg",
-      "@id": "https://www.andes.co.in/",
-      "url": "https://www.andes.co.in/",
-      "telephone": "+91-8626076578",
-      "email": "care@andes.co.in",
-      "priceRange": "₹10 - ₹999",
-      "areaServed": [
-        { "@type": "City", "name": "Pune" },
-        "Kothrud", "Karve Nagar", "Warje", "Chandani Chowk", "Erandwane",
-        "Deccan", "Shivajinagar", "Model Colony", "Gokhale Nagar",
-        "SB Road", "FC Road", "JM Road", "Pune University Area", "Bavdhan"
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate",
-        "addressLocality": "Thane West",
-        "addressRegion": "MH",
-        "postalCode": "400604",
-        "addressCountry": "IN"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 18.4916667,
-        "longitude": 73.8190278
-      },
-      "openingHoursSpecification": {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday"
-        ],
-        "opens": "08:00",
-        "closes": "22:00"
-      },
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "Andes Pune Laundry & Dry Cleaning Services",
-        "itemListElement": [
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Wash & Fold (per kg)" }, "price": "59", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Wash & Iron (per kg)" }, "price": "89", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Steam Iron (per piece)" }, "price": "10", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Dry Cleaning" }, "price": "49", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Starter Pass (30 days)" }, "price": "349", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Plus Pass (30 days)" }, "price": "499", "priceCurrency": "INR" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Premium Pass (30 days)" }, "price": "999", "priceCurrency": "INR" }
-        ]
-      },
-      "sameAs": [
-        "https://www.instagram.com/andes.now/",
-        "https://www.linkedin.com/company/andesnow/",
-        "https://x.com/just_andes",
-        "https://www.facebook.com/people/Andes-Laundry/61589305306868/",
-        "https://apps.apple.com/in/app/andes/id6747010488",
-        "https://play.google.com/store/apps/details?id=com.andes.laundry",
-        "https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw"
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://www.andes.co.in/#organization",
+          "name": "Andes Laundry",
+          "legalName": "ANDES Services Private Limited",
+          "url": "https://www.andes.co.in/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.andes.co.in/og-image.jpg"
+          },
+          "email": "care@andes.co.in",
+          "telephone": "+91-8626076578",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate",
+            "addressLocality": "Thane West",
+            "addressRegion": "MH",
+            "postalCode": "400604",
+            "addressCountry": "IN"
+          },
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "telephone": "+91-8626076578",
+            "contactType": "customer service",
+            "email": "care@andes.co.in",
+            "areaServed": "IN",
+            "availableLanguage": ["en", "hi", "mr"]
+          },
+          "sameAs": [
+            "https://www.instagram.com/andes.now/",
+            "https://www.linkedin.com/company/andesnow/",
+            "https://x.com/just_andes",
+            "https://www.facebook.com/people/Andes-Laundry/61589305306868/",
+            "https://apps.apple.com/in/app/andes/id6747010488",
+            "https://play.google.com/store/apps/details?id=com.andes.laundry",
+            "https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw"
+          ]
+        },
+        {
+          "@type": ["LocalBusiness", "DryCleaningOrLaundry"],
+          "@id": "https://www.andes.co.in/#localbusiness",
+          "name": "Andes Laundry",
+          "description": "Doorstep laundry, steam press, dry cleaning, shoe care, and household fabric cleaning across Pune with 100% separate RO-water drums, 24h Standard and 4h Instant turnaround, and 24/7 Shreya AI support.",
+          "image": "https://www.andes.co.in/og-image.jpg",
+          "url": "https://www.andes.co.in/",
+          "telephone": "+91-8626076578",
+          "email": "care@andes.co.in",
+          "priceRange": "₹10 - ₹999",
+          "parentOrganization": {
+            "@id": "https://www.andes.co.in/#organization"
+          },
+          "areaServed": [
+            { "@type": "City", "name": "Pune" },
+            "Kothrud", "Karve Nagar", "Warje", "Chandani Chowk", "Erandwane",
+            "Deccan", "Shivajinagar", "Model Colony", "Gokhale Nagar",
+            "SB Road", "FC Road", "JM Road", "Pune University Area", "Bavdhan"
+          ],
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Lodha Supremus, Tower II, B-603, Wagle Industrial Estate",
+            "addressLocality": "Thane West",
+            "addressRegion": "MH",
+            "postalCode": "400604",
+            "addressCountry": "IN"
+          },
+          "geo": {
+            "@type": "GeoCoordinates",
+            "latitude": 18.4916667,
+            "longitude": 73.8190278
+          },
+          "openingHoursSpecification": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "08:00",
+            "closes": "22:00"
+          },
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": "Andes Pune Laundry & Dry Cleaning Services",
+            "itemListElement": [
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Wash & Fold (per kg)" }, "price": "59", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Wash & Iron (per kg)" }, "price": "89", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Steam Iron (per piece)" }, "price": "10", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Dry Cleaning" }, "price": "49", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Starter Pass (30 days)" }, "price": "349", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Plus Pass (30 days)" }, "price": "499", "priceCurrency": "INR" },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Premium Pass (30 days)" }, "price": "999", "priceCurrency": "INR" }
+            ]
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.andes.co.in/#website",
+          "url": "https://www.andes.co.in/",
+          "name": "Andes Laundry",
+          "publisher": {
+            "@id": "https://www.andes.co.in/#organization"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://www.andes.co.in/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Are my clothes washed separately from other orders?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Every order is tagged at pickup and washed in its own dedicated load using RO water and gentle detergents so garments are never mixed."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the difference between Regular and Andes Instant?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Regular pickups are returned within 24–48 hours with free delivery above ₹149. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do pickup and delivery OTP handovers work?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both andes.co.in and the Andes mobile app, as well as on WhatsApp. Share it with your rider at the door."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do my Andes Wallet balance and monthly plans work on the website?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Sign in with the same mobile number you use on the Andes app, and your wallet balance, saved Pune addresses, live orders, coupons, and active subscriptions stay synced."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if I am not home for pickup?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "You can cancel an unpicked order directly from My Orders (any wallet amount used is refunded automatically), or call our Pune support team to reschedule."
+              }
+            }
+          ]
+        }
       ]
     }
     </script>
@@ -148,7 +240,27 @@
   <noscript><img height="1" width="1" style="display:none"
   src="https://www.facebook.com/tr?id=2440996443058975&ev=PageView&noscript=1"
   /></noscript>
-  <div id="root"></div>
+  <div id="root">
+    <header>
+      <nav aria-label="Primary">
+        <a href="/services">Services &amp; Pricing</a>
+        <a href="/working">How It Works</a>
+        <a href="/andes-assured">Andes Assured</a>
+        <a href="/about">About Us</a>
+        <a href="/contact">Contact</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Andes Laundry — Doorstep Laundry, Steam Press &amp; Dry Cleaning in Pune</h1>
+      <p>24-hour Standard and 4-hour Instant doorstep laundry across Pune. Separate RO-water wash drums, OTP-verified handovers, Wash &amp; Fold from ₹59/kg, Wash &amp; Iron ₹89/kg, Steam Iron ₹10/piece, Dry Cleaning from ₹49, and Monthly Passes from ₹349. Free pickup &amp; delivery on orders ₹149+.</p>
+    </main>
+    <footer>
+      <a href="/about">About Andes</a>
+      <a href="/contact">Contact Us</a>
+      <a href="/other">Terms &amp; Conditions</a>
+      <a href="/privacypolicy">Privacy Policy</a>
+    </footer>
+  </div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 
