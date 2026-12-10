@@ -1,13 +1,12 @@
 import React from 'react';
 import { FaCommentDots, FaCalendarCheck } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
-import { show } from '@intercom/messenger-js-sdk';
 
 const MobileBottomBar = () => {
     const navigate = useNavigate();
 
     const openChat = () => {
-        show();
+        window.open('https://wa.me/918626076578', '_blank', 'noopener,noreferrer');
     };
 
     return (

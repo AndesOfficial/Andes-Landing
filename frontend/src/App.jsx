@@ -1,6 +1,6 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import { useEffect, useLayoutEffect, Suspense, lazy } from "react";
+import { useLayoutEffect, Suspense, lazy } from "react";
 import './App.css';
 import MyFooter from './components/MyFooter';
 import DashboardLayout from "./components/DashboardLayout";
@@ -8,12 +8,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { ToastContainer } from 'react-toastify';
 
 import 'react-toastify/dist/ReactToastify.css';
-import { Intercom } from '@intercom/messenger-js-sdk';
 import MobileStickyBtn from "./components/MobileStickyBtn";
 import AiChatWidget from "./components/AiChatWidget";
-import { useAuth } from "./context/AuthContext";
-import { httpsCallable } from "firebase/functions";
-import { functions } from "./firebase";
 import PageLoader from './components/common/PageLoader';
 
 // Core top-bar public pages imported eagerly so switching nav tabs never suspends or flashes a loader
@@ -46,7 +42,6 @@ const TeamOrderSummary = lazy(() => import("./pages/TeamOrderSummary"));
 
 function App() {
   const location = useLocation();
-  const { currentUser } = useAuth();
 
   // Snap to top BEFORE browser paint on route navigation so navbar & hero never flash stale scroll state
   useLayoutEffect(() => {
@@ -59,44 +54,6 @@ function App() {
     }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location.pathname, location.search, location.hash]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    if (currentUser) {
-      const bootIntercomSecurely = async () => {
-        try {
-          const generateIntercomHash = httpsCallable(functions, 'generateIntercomHash');
-          const result = await generateIntercomHash();
-
-          if (isMounted) {
-            Intercom({
-              app_id: 'p0z99uur',
-              name: currentUser.displayName || currentUser.fullName || currentUser.name || "Andes User",
-              email: currentUser.email,
-              user_id: currentUser.uid || currentUser.id,
-              intercom_user_jwt: result.data.intercom_user_jwt,
-            });
-          }
-        } catch (err) {
-          console.error("Failed to generate Intercom Identity Verification Hash:", err);
-          if (isMounted) {
-            Intercom({ app_id: 'p0z99uur' });
-          }
-        }
-      };
-
-      bootIntercomSecurely();
-    } else {
-      Intercom({
-        app_id: 'p0z99uur',
-      });
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [currentUser]);
 
   const toastPortal = (
     <ToastContainer
