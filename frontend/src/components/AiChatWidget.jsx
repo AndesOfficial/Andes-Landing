@@ -1,28 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
+import { signInAnonymously } from 'firebase/auth';
 import { FaTimes, FaRedo, FaArrowUp } from 'react-icons/fa';
 import { toast } from 'react-toastify';
-import { functions } from '../firebase';
+import { auth, functions } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { fetchAppConfig } from '../services/appConfigService';
+import { useNavigate } from 'react-router-dom';
 import logoIcon from '../assets/logo.jpg';
 
 const QUICK_SUGGESTIONS = [
-  'Where is my order?',
   'What are your Pune prices?',
-  'Book a doorstep pickup',
-  'I need help with an order',
+  'What areas do you serve?',
+  'How does pickup work?',
+  'What can you clean?',
 ];
 
 const looksSensitive = (text) => /\d{12,}/.test(String(text || '').replace(/[\s-]/g, ''));
+const asksForPersonalSupport = (text) =>
+  /\b(my\s+(order|orders|account|wallet|subscription|complaint|pickup|booking)|track(?:ing)?|cancel|reschedule|order\s+(?:status|history|details)|account\s+details|wallet|subscription|refund\s+status|previous\s+order)\b/i.test(text);
 
 /**
  * Native Andes AI Concierge — Shreya (Rezonna), mirroring
  * `andes_now_user/lib/screen/ai_chat/ai_chat_screen.dart` (Build 203).
- * Shown when `store_settings/config.ai_chat.enabled === true` and user is signed in.
+ * Shown to all visitors when `store_settings/config.ai_chat.enabled === true`.
+ * Signed-out visitors can ask general questions; personalized order support
+ * requires a signed-in customer with a verified phone number.
  */
 const AiChatWidget = () => {
   const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -31,6 +38,7 @@ const AiChatWidget = () => {
   const [sending, setSending] = useState(false);
   const [handoff, setHandoff] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const historyLoadedRef = useRef(false);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -82,11 +90,23 @@ const AiChatWidget = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  if (!enabled || !currentUser?.uid) return null;
+  if (!enabled) return null;
 
   const sendMessage = async (presetText = null) => {
     const text = String(presetText ?? input).trim();
     if (!text || sending) return;
+
+    const signedInUser = currentUser?.uid && auth.currentUser && !auth.currentUser.isAnonymous;
+    if (!signedInUser && asksForPersonalSupport(text)) {
+      if (presetText === null) setInput('');
+      setNeedsSignIn(true);
+      setMessages((prev) => [
+        ...prev,
+        { fromUser: true, text },
+        { fromUser: false, text: 'I can help with general questions here. Please sign in to get support for your orders or account.' },
+      ]);
+      return;
+    }
 
     if (looksSensitive(text)) {
       toast.warn("Please don't share card, Aadhaar, or bank account numbers in chat.");
@@ -98,7 +118,16 @@ const AiChatWidget = () => {
     setSending(true);
 
     try {
-      const fn = httpsCallable(functions, 'aiChatSend');
+      let fn;
+      if (signedInUser) {
+        fn = httpsCallable(functions, 'aiChatSend');
+      } else {
+        const guest = auth.currentUser?.isAnonymous
+          ? auth.currentUser
+          : (await signInAnonymously(auth)).user;
+        if (!guest?.isAnonymous) throw new Error('Could not start a guest chat session. Please try again.');
+        fn = httpsCallable(functions, 'aiChatGuestSend');
+      }
       const res = await fn({ text });
       const data = res?.data || {};
       const bubbles = (Array.isArray(data.bubbles) ? data.bubbles : [])
@@ -113,7 +142,7 @@ const AiChatWidget = () => {
     } catch (err) {
       const reason = err?.details?.reason || '';
       const msg = err?.message || "Couldn't get a reply right now. Please try again.";
-      if (reason === 'NO_PHONE' || reason === 'OFF') {
+      if (reason === 'OFF') {
         setMessages((prev) => prev.slice(0, -1));
         setBlockedMsg(msg);
       } else {
@@ -217,7 +246,9 @@ const AiChatWidget = () => {
                     Hi, I&apos;m Shreya
                   </p>
                   <p className="text-[13.5px] text-[#081B33] leading-relaxed">
-                    Your Andes concierge for Pune. Ask me about live order tracking, doorstep rates, or scheduling a pickup.
+                    {currentUser?.uid
+                      ? 'Your Andes concierge for Pune. Ask about your orders, doorstep rates, or scheduling a pickup.'
+                      : 'Your Andes concierge for Pune. Ask about services, prices, or how doorstep pickup works.'}
                   </p>
                 </div>
 
@@ -238,6 +269,15 @@ const AiChatWidget = () => {
                     ))}
                   </div>
                 </div>
+                {!currentUser?.uid && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/login')}
+                    className="text-xs font-semibold text-[#0A6FD8] hover:text-[#0859B0] px-1"
+                  >
+                    Sign in for order and account support <span aria-hidden="true">→</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -272,6 +312,16 @@ const AiChatWidget = () => {
                 )}
               </div>
             ))}
+
+            {needsSignIn && !currentUser?.uid && (
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="ml-1 text-xs font-semibold text-[#0A6FD8] hover:text-[#0859B0]"
+              >
+                Sign in to continue <span aria-hidden="true">→</span>
+              </button>
+            )}
 
             {sending && (
               <div className="flex items-start">
@@ -314,7 +364,9 @@ const AiChatWidget = () => {
                 </button>
               </form>
               <p className="text-[10px] text-center text-slate-400 mt-1.5">
-                Powered by Andes AI · Please don&apos;t share card or bank numbers
+                {currentUser?.uid
+                  ? 'Powered by Andes AI · Please don’t share card or bank numbers'
+                  : 'General support only · Sign in for order or account help'}
               </p>
             </div>
           )}
