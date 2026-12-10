@@ -1,31 +1,104 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { signInAnonymously } from 'firebase/auth';
 import { FaTimes, FaRedo, FaArrowUp } from 'react-icons/fa';
 import { toast } from 'react-toastify';
-import { auth, functions } from '../firebase';
+import { functions } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { fetchAppConfig } from '../services/appConfigService';
 import { useNavigate } from 'react-router-dom';
 import logoIcon from '../assets/logo.jpg';
 
-const QUICK_SUGGESTIONS = [
+const GUEST_QUICK_SUGGESTIONS = [
   'What are your Pune prices?',
   'What areas do you serve?',
   'How does pickup work?',
   'What can you clean?',
 ];
 
+const SIGNED_IN_QUICK_SUGGESTIONS = [
+  'Where is my order?',
+  'What are your Pune prices?',
+  'Book a doorstep pickup',
+  'I need help with an order',
+];
+
 const looksSensitive = (text) => /\d{12,}/.test(String(text || '').replace(/[\s-]/g, ''));
+
 const asksForPersonalSupport = (text) =>
-  /\b(my\s+(order|orders|account|wallet|subscription|complaint|pickup|booking)|track(?:ing)?|cancel|reschedule|order\s+(?:status|history|details)|account\s+details|wallet|subscription|refund\s+status|previous\s+order)\b/i.test(text);
+  /\b(my\s+(order|orders|account|wallet|subscription|complaint|pickup|booking)|track(?:ing)?|cancel|reschedule|order\s+(?:status|history|details)|account\s+details|wallet|subscription|refund\s+status|previous\s+order)\b/i.test(
+    text
+  );
+
+/**
+ * Instant, zero-cost guest responder for logged-out visitors.
+ * Rezonna's live AI session API requires a verified customer phone number, so
+ * logged-out visitors get immediate Pune answers here without creating
+ * anonymous Firebase Auth sessions or triggering billable Cloud Functions.
+ */
+const buildGuestReply = (rawText) => {
+  const q = String(rawText || '').toLowerCase();
+
+  if (asksForPersonalSupport(q)) {
+    return {
+      text: 'I can help with general Pune laundry questions here. Sign in with your mobile number to track your live orders, view OTPs, or chat with full Andes AI support.',
+      action: { label: 'Sign in for order help →', to: '/login' },
+    };
+  }
+
+  if (/\b(price|prices|rate|rates|cost|charge|charges|kg|kilo|how much|tariff)\b/.test(q)) {
+    return {
+      text: 'Live Pune store rates:\n• Wash & Fold: ₹59/kg\n• Wash & Iron: ₹89/kg\n• Steam Iron: ₹10/piece\n• Dry Cleaning: from ₹49/piece (Blazers ₹249, Sarees ₹149)\n• Shoe Care: from ₹199/pair\n\nPickup & drop is free on orders ₹99+.',
+      action: { label: 'View full rate card →', to: '/services' },
+    };
+  }
+
+  if (/\b(area|areas|pune|pincode|pin code|location|serve|kothrud|baner|wakad|viman|hinjewadi|aundh|koregaon)\b/.test(q)) {
+    return {
+      text: 'We serve serviceable Pune (411xxx) areas including Kothrud, Baner, Wakad, Viman Nagar, Hinjewadi, Koregaon Park, Aundh, Karve Nagar, and nearby localities. Enter your pincode on the homepage to check your earliest pickup slot.',
+      action: { label: 'Browse services →', to: '/services' },
+    };
+  }
+
+  if (/\b(pickup|pick up|how|work|works|otp|slot|time|turnaround|instant|4\s*h|24\s*h|deliver|delivery)\b/.test(q)) {
+    return {
+      text: 'How Andes works:\n1. Book a 3-hour slot (Standard 24h or 4h Andes Instant).\n2. Hand over your bag at the door with your private 6-digit pickup OTP.\n3. Every order is washed separately in RO water and returned folded or steam-pressed with a delivery OTP.',
+      action: { label: 'Schedule a pickup →', to: '/services' },
+    };
+  }
+
+  if (/\b(clean|service|services|dry\s*clean|shoe|sneaker|curtain|blanket|blazer|saree|lehenga|iron|steam|wash)\b/.test(q)) {
+    return {
+      text: 'We handle Wash & Fold, Wash & Iron, Steam Press, Dry Cleaning (blazers, sarees, lehengas, suits, everyday wear), Shoe & Bag Care, and Home & Curtains (bedsheets, quilts, curtains). Every order is washed in its own separate drum.',
+      action: { label: 'Explore all services →', to: '/services' },
+    };
+  }
+
+  if (/\b(damage|assured|guarantee|safe|stain|rewash|re-wash|mix|separate)\b/.test(q)) {
+    return {
+      text: 'Every order is covered by Andes Assured: 100% separate RO-water drums (never mixed), 5-point store inspection, free 24-hour re-wash on missed stains, and up to 10× garment damage cover.',
+      action: { label: 'Read Andes Assured →', to: '/andes-assured' },
+    };
+  }
+
+  if (/\b(call|phone|contact|whatsapp|support|number|talk|human|agent)\b/.test(q)) {
+    return {
+      text: 'You can call Shreya (our AI voice assistant) or our Pune care team on +91 86260 76578, message us on WhatsApp, or sign in to chat live here.',
+      action: { label: 'Call +91 86260 76578', href: 'tel:+918626076578' },
+    };
+  }
+
+  return {
+    text: 'I can help with Pune prices, serviceable areas, 24h Standard vs 4h Instant pickup, dry cleaning, and Andes Assured care. For personalized live AI chat or order help, sign in with your mobile number.',
+    action: { label: 'Sign in for live AI chat →', to: '/login' },
+  };
+};
 
 /**
  * Native Andes AI Concierge — Shreya (Rezonna), mirroring
  * `andes_now_user/lib/screen/ai_chat/ai_chat_screen.dart` (Build 203).
  * Shown to all visitors when `store_settings/config.ai_chat.enabled === true`.
- * Signed-out visitors can ask general questions; personalized order support
- * requires a signed-in customer with a verified phone number.
+ * Signed-out visitors get instant zero-cost general Pune support; signed-in
+ * customers get live Rezonna AI chat with order and account context.
  */
 const AiChatWidget = () => {
   const { currentUser } = useAuth();
@@ -38,10 +111,12 @@ const AiChatWidget = () => {
   const [sending, setSending] = useState(false);
   const [handoff, setHandoff] = useState(false);
   const [blockedMsg, setBlockedMsg] = useState('');
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const historyLoadedRef = useRef(false);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  const isSignedIn = Boolean(currentUser?.uid && !currentUser?.isAnonymous);
+  const quickSuggestions = isSignedIn ? SIGNED_IN_QUICK_SUGGESTIONS : GUEST_QUICK_SUGGESTIONS;
 
   useEffect(() => {
     fetchAppConfig()
@@ -50,7 +125,7 @@ const AiChatWidget = () => {
   }, []);
 
   useEffect(() => {
-    if (!open || !currentUser?.uid || historyLoadedRef.current) return;
+    if (!open || !isSignedIn || historyLoadedRef.current) return;
     historyLoadedRef.current = true;
     setLoadingHistory(true);
     const fn = httpsCallable(functions, 'aiChatHistory');
@@ -69,7 +144,7 @@ const AiChatWidget = () => {
         // Chat still works without prior history
       })
       .finally(() => setLoadingHistory(false));
-  }, [open, currentUser?.uid]);
+  }, [open, isSignedIn]);
 
   useEffect(() => {
     if (open) {
@@ -96,38 +171,30 @@ const AiChatWidget = () => {
     const text = String(presetText ?? input).trim();
     if (!text || sending) return;
 
-    const signedInUser = currentUser?.uid && auth.currentUser && !auth.currentUser.isAnonymous;
-    if (!signedInUser && asksForPersonalSupport(text)) {
-      if (presetText === null) setInput('');
-      setNeedsSignIn(true);
-      setMessages((prev) => [
-        ...prev,
-        { fromUser: true, text },
-        { fromUser: false, text: 'I can help with general questions here. Please sign in to get support for your orders or account.' },
-      ]);
-      return;
-    }
-
     if (looksSensitive(text)) {
       toast.warn("Please don't share card, Aadhaar, or bank account numbers in chat.");
       return;
     }
 
     if (presetText === null) setInput('');
+
+    // Logged-out visitors: instant zero-cost Pune concierge (no anonymous auth, no Cloud Function cost)
+    if (!isSignedIn) {
+      const reply = buildGuestReply(text);
+      setMessages((prev) => [
+        ...prev,
+        { fromUser: true, text },
+        { fromUser: false, text: reply.text, action: reply.action },
+      ]);
+      return;
+    }
+
+    // Signed-in customers: live Rezonna AI session with verified phone identity
     setMessages((prev) => [...prev, { fromUser: true, text }]);
     setSending(true);
 
     try {
-      let fn;
-      if (signedInUser) {
-        fn = httpsCallable(functions, 'aiChatSend');
-      } else {
-        const guest = auth.currentUser?.isAnonymous
-          ? auth.currentUser
-          : (await signInAnonymously(auth)).user;
-        if (!guest?.isAnonymous) throw new Error('Could not start a guest chat session. Please try again.');
-        fn = httpsCallable(functions, 'aiChatGuestSend');
-      }
+      const fn = httpsCallable(functions, 'aiChatSend');
       const res = await fn({ text });
       const data = res?.data || {};
       const bubbles = (Array.isArray(data.bubbles) ? data.bubbles : [])
@@ -142,7 +209,7 @@ const AiChatWidget = () => {
     } catch (err) {
       const reason = err?.details?.reason || '';
       const msg = err?.message || "Couldn't get a reply right now. Please try again.";
-      if (reason === 'OFF') {
+      if (reason === 'NO_PHONE' || reason === 'OFF') {
         setMessages((prev) => prev.slice(0, -1));
         setBlockedMsg(msg);
       } else {
@@ -246,7 +313,7 @@ const AiChatWidget = () => {
                     Hi, I&apos;m Shreya
                   </p>
                   <p className="text-[13.5px] text-[#081B33] leading-relaxed">
-                    {currentUser?.uid
+                    {isSignedIn
                       ? 'Your Andes concierge for Pune. Ask about your orders, doorstep rates, or scheduling a pickup.'
                       : 'Your Andes concierge for Pune. Ask about services, prices, or how doorstep pickup works.'}
                   </p>
@@ -257,7 +324,7 @@ const AiChatWidget = () => {
                     Quick questions
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {QUICK_SUGGESTIONS.map((q) => (
+                    {quickSuggestions.map((q) => (
                       <button
                         key={q}
                         type="button"
@@ -269,13 +336,17 @@ const AiChatWidget = () => {
                     ))}
                   </div>
                 </div>
-                {!currentUser?.uid && (
+
+                {!isSignedIn && (
                   <button
                     type="button"
-                    onClick={() => navigate('/login')}
+                    onClick={() => {
+                      setOpen(false);
+                      navigate('/login');
+                    }}
                     className="text-xs font-semibold text-[#0A6FD8] hover:text-[#0859B0] px-1"
                   >
-                    Sign in for order and account support <span aria-hidden="true">→</span>
+                    Sign in for live order &amp; account support <span aria-hidden="true">→</span>
                   </button>
                 )}
               </div>
@@ -301,6 +372,29 @@ const AiChatWidget = () => {
                 >
                   {m.text}
                 </div>
+
+                {m.action && (
+                  m.action.href ? (
+                    <a
+                      href={m.action.href}
+                      className="mt-1.5 ml-1 inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-[#E5E1D8] hover:border-[#0A6FD8] text-xs font-semibold text-[#0A6FD8] transition-colors shadow-2xs"
+                    >
+                      {m.action.label}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        navigate(m.action.to);
+                      }}
+                      className="mt-1.5 ml-1 inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-[#E5E1D8] hover:border-[#0A6FD8] text-xs font-semibold text-[#0A6FD8] transition-colors shadow-2xs"
+                    >
+                      {m.action.label}
+                    </button>
+                  )
+                )}
+
                 {m.failed && (
                   <button
                     type="button"
@@ -312,16 +406,6 @@ const AiChatWidget = () => {
                 )}
               </div>
             ))}
-
-            {needsSignIn && !currentUser?.uid && (
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="ml-1 text-xs font-semibold text-[#0A6FD8] hover:text-[#0859B0]"
-              >
-                Sign in to continue <span aria-hidden="true">→</span>
-              </button>
-            )}
 
             {sending && (
               <div className="flex items-start">
@@ -364,9 +448,9 @@ const AiChatWidget = () => {
                 </button>
               </form>
               <p className="text-[10px] text-center text-slate-400 mt-1.5">
-                {currentUser?.uid
+                {isSignedIn
                   ? 'Powered by Andes AI · Please don’t share card or bank numbers'
-                  : 'General support only · Sign in for order or account help'}
+                  : 'General Pune support · Sign in for live order & account help'}
               </p>
             </div>
           )}
