@@ -52,9 +52,9 @@ const buildGuestReply = (rawText) => {
     };
   }
 
-  if (/\b(area|areas|pune|pincode|pin code|location|serve|kothrud|baner|wakad|viman|hinjewadi|aundh|koregaon)\b/.test(q)) {
+  if (/\b(area|areas|pune|pincode|pin code|location|serve|kothrud|karve|warje|chandani|erandwane|deccan|shivaji|model colony|gokhale|sb road|fc road|jm road|university|bavdhan|wakad|baner|viman|hinjewadi)\b/.test(q)) {
     return {
-      text: 'We serve serviceable Pune (411xxx) areas including Kothrud, Baner, Wakad, Viman Nagar, Hinjewadi, Koregaon Park, Aundh, Karve Nagar, and nearby localities. Enter your pincode on the homepage to check your earliest pickup slot.',
+      text: 'We currently serve Kothrud, Karve Nagar, Warje, Chandani Chowk, Erandwane, Deccan, Shivajinagar, Model Colony, Gokhale Nagar, SB Road, FC Road, JM Road, Pune University Area, and Bavdhan. If your area isn’t listed yet, feel free to explore our services or try a nearby location.',
       action: { label: 'Browse services →', to: '/services' },
     };
   }

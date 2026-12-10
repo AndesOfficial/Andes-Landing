@@ -5,7 +5,7 @@ import { reviewsData } from '../data/reviewsData';
 const CUSTOMER_META = [
   { area: 'Kothrud, Pune', service: 'Wash & Fold' },
   { area: 'Karve Nagar, Pune', service: 'Wash & Iron' },
-  { area: 'Baner, Pune', service: 'Dry Cleaning' },
+  { area: 'Deccan, Pune', service: 'Dry Cleaning' },
 ];
 
 const getInitials = (name = '') =>
