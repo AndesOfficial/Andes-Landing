@@ -185,7 +185,7 @@ const AddressList = ({
 
     const pin = String(formData.pincode || '').trim();
     if (!isServiceablePunePincode(pin)) {
-      setFormError('We currently serve Pune pincodes (411xxx). Please check your 6-digit pincode.');
+      setFormError('Not available in this pincode yet. Pick one of our active Pune areas from the dropdown above.');
       return;
     }
 
@@ -489,12 +489,12 @@ const AddressList = ({
                 {formData.pincode.length === 6 && (
                   <p
                     className={`text-[11px] mt-1 font-medium ${
-                      pinValid ? 'text-emerald-600' : 'text-red-600'
+                      pinValid ? 'text-emerald-600' : 'text-amber-700'
                     }`}
                   >
                     {pinValid
-                      ? 'Serviceable in Pune'
-                      : 'Outside Pune service area (411xxx only)'}
+                      ? 'Pickup available in this area'
+                      : 'Not available in this area yet — try a nearby Pune locality above'}
                   </p>
                 )}
               </div>

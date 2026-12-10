@@ -69,11 +69,11 @@ import aaalayLogo from "../assets/aaalay.png";
 
 const QUICK_PUNE_AREAS = [
   { name: "Kothrud", pincode: "411038" },
-  { name: "Baner", pincode: "411045" },
-  { name: "Wakad", pincode: "411057" },
-  { name: "Viman Nagar", pincode: "411014" },
-  { name: "Hinjewadi", pincode: "411057" },
-  { name: "Koregaon Park", pincode: "411001" },
+  { name: "Karve Nagar", pincode: "411052" },
+  { name: "Deccan", pincode: "411004" },
+  { name: "Shivajinagar", pincode: "411005" },
+  { name: "Bavdhan", pincode: "411021" },
+  { name: "SB Road", pincode: "411016" },
 ];
 
 const ALL_PUNE_AREAS = Object.entries(PUNE_AREA_COORDS).map(([name, info]) => ({
@@ -510,7 +510,7 @@ const LandingPage = () => {
       }
       setCoverageResult({
         ok: false,
-        message: "We currently serve Pune (411xxx pincodes). Expanding soon.",
+        message: "Not available in your area yet. Try a nearby Pune area below, or explore our services.",
       });
       return;
     }
@@ -524,7 +524,7 @@ const LandingPage = () => {
 
     setCoverageResult({
       ok: false,
-      message: "Try a 6-digit Pune pincode (e.g. 411038) or pick an area below.",
+      message: "Not available in your area yet. Try a nearby Pune area below, or explore our services.",
     });
   };
 
@@ -772,28 +772,52 @@ const LandingPage = () => {
               </form>
 
               {coverageResult && (
-                <div
-                  className={`rounded-xl px-4 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 backdrop-blur-md ${
-                    coverageResult.ok
-                      ? "bg-emerald-500/20 text-emerald-100 border border-emerald-400/30"
-                      : "bg-amber-500/20 text-amber-100 border border-amber-400/30"
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    {coverageResult.ok && <FaCheckCircle className="text-emerald-300 shrink-0" />}
-                    {coverageResult.ok
-                      ? `Pickup available in ${coverageResult.area}`
-                      : coverageResult.message}
-                  </span>
-                  {coverageResult.ok && (
+                coverageResult.ok ? (
+                  <div className="rounded-2xl px-4 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 backdrop-blur-md bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
+                    <span className="inline-flex items-center gap-1.5">
+                      <FaCheckCircle className="text-emerald-300 shrink-0" />
+                      Pickup available in {coverageResult.area}
+                    </span>
                     <Link
                       to={isInstant ? "/services?mode=instant" : "/services"}
                       className="text-white font-semibold underline underline-offset-2 hover:text-[#7CC4FF] shrink-0"
                     >
                       Start order &rarr;
                     </Link>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl px-4 py-3 text-xs backdrop-blur-md bg-white/10 border border-white/15 text-slate-100 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-display font-semibold text-white text-[13px]">
+                          Not available in your area yet
+                        </p>
+                        <p className="text-slate-300 text-[11.5px] mt-0.5">
+                          Try a nearby Pune area below, or check out our services.
+                        </p>
+                      </div>
+                      <Link
+                        to={isInstant ? "/services?mode=instant" : "/services"}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-[#081B33] hover:bg-[#EDF5FD] font-semibold text-[11px] transition-colors shrink-0"
+                      >
+                        <span>Explore services</span>
+                        <FaArrowRight size={9} />
+                      </Link>
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                      {QUICK_PUNE_AREAS.map((area) => (
+                        <button
+                          key={`suggest-${area.name}`}
+                          type="button"
+                          onClick={() => selectPuneArea(area)}
+                          className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white text-white/90 hover:text-[#081B33] border border-white/15 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          {area.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
               )}
 
               {/* Quick Pune Area Pills */}

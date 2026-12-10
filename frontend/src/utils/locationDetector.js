@@ -1,6 +1,6 @@
 import { PUNE_AREA_COORDS, isServiceablePunePincode } from './puneServiceability';
 
-const STORAGE_KEY = 'andes_detected_location_v1';
+const STORAGE_KEY = 'andes_detected_location_v2';
 
 const toRad = (deg) => (deg * Math.PI) / 180;
 
@@ -17,7 +17,7 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 function findNearestPuneArea(lat, lng) {
   let best = null;
   for (const [name, info] of Object.entries(PUNE_AREA_COORDS)) {
-    const dist = haversineKm(lat, lng, info.lat, info.lng);
+    const dist = haversineKm(lat, lng, info.latitude, info.longitude);
     if (!best || dist < best.dist) {
       best = { name, pincode: info.pincode, dist };
     }
@@ -93,8 +93,8 @@ async function reverseGeocodeCoords(lat, lng) {
         };
       }
 
-      // If Nominatim didn't return a 6-digit postcode, check if coordinates are inside Pune (~22 km)
-      if (nearest && nearest.dist <= 22) {
+      // If Nominatim didn't return a serviceable 6-digit postcode, check proximity (~4.5 km) to Tier 1 areas
+      if (nearest && nearest.dist <= 4.5) {
         const label = suburb || nearest.name;
         return {
           serviceable: true,
@@ -114,7 +114,7 @@ async function reverseGeocodeCoords(lat, lng) {
         shortArea: outsidePlace,
         pincode: postcode || '',
         display: postcode ? `${outsidePlace}, ${postcode}` : outsidePlace,
-        message: `Detected ${outsidePlace}. Andes currently serves Pune (411xxx pincodes)—pick a Pune area below to explore rates.`,
+        message: 'Not available in your area yet. Try a nearby Pune area below, or explore our services.',
         lat,
         lng,
       };
@@ -123,7 +123,7 @@ async function reverseGeocodeCoords(lat, lng) {
     // Network or CORS abort — fall back cleanly to coordinate distance
   }
 
-  if (nearest && nearest.dist <= 22) {
+  if (nearest && nearest.dist <= 4.5) {
     return {
       serviceable: true,
       area: `${nearest.name} (${nearest.pincode})`,
@@ -137,11 +137,11 @@ async function reverseGeocodeCoords(lat, lng) {
 
   return {
     serviceable: false,
-    area: 'Outside Pune',
-    shortArea: 'Outside Pune',
+    area: 'Outside active areas',
+    shortArea: 'Outside active areas',
     pincode: '',
     display: '',
-    message: 'Andes currently serves Pune (411xxx pincodes). Select a Pune locality below.',
+    message: 'Not available in your area yet. Try a nearby Pune area below, or explore our services.',
     lat,
     lng,
   };
