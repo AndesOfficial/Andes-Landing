@@ -10,78 +10,53 @@ Disallow: /order-confirmation
 
 User-agent: GPTBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: OAI-SearchBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: ChatGPT-User
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: ClaudeBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
-User-agent: Claude-Web
+User-agent: Claude-User
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
-User-agent: anthropic-ai
+User-agent: Claude-SearchBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: PerplexityBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
+
+User-agent: Perplexity-User
+Allow: /
 
 User-agent: Google-Extended
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Googlebot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Bingbot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Applebot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Applebot-Extended
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Meta-ExternalAgent
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: Amazonbot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 User-agent: CCBot
 Allow: /
-Disallow: /dashboard/
-Disallow: /team/
 
 Sitemap: https://www.andes.co.in/sitemap.xml
-# AI-readable site summary: https://www.andes.co.in/llms.txt
+# AI-readable summaries:
+# https://www.andes.co.in/llms.txt
+# https://www.andes.co.in/llms-full.txt

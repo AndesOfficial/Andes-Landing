@@ -1,0 +1,100 @@
+# Andes Laundry — Full Site Context for AI & Search Agents
+
+> Andes Laundry (ANDES Services Private Limited) is a doorstep laundry, steam press, dry cleaning, shoe care, and household fabric cleaning service operating across Pune, Maharashtra, India. Every order is washed in a 100% separate RO-water drum with private 6-digit OTP pickup and delivery handovers, available in 24-hour Standard and 4-hour Andes Instant turnaround.
+
+---
+
+## 1. Company & Contact Details
+- **Brand:** Andes Laundry
+- **Legal Entity:** ANDES Services Private Limited
+- **Website:** https://www.andes.co.in/
+- **Registered Office:** Lodha Supremus, Tower II, B-603, Wagle Industrial Estate, Thane West, MH 400604, India
+- **Active Service City:** Pune, Maharashtra, India
+- **24/7 Shreya AI Voice & Chat Line:** +91 86260 76578
+- **Pune Live Operations Hours:** 8:00 AM – 10:00 PM IST, Monday to Sunday
+- **Email:** care@andes.co.in
+- **iOS App:** https://apps.apple.com/in/app/andes/id6747010488
+- **Android App:** https://play.google.com/store/apps/details?id=com.andes.laundry
+- **Google Reviews:** https://maps.app.goo.gl/vyhuTfA5ZEgF4wi48?g_st=iw
+- **Socials:** Instagram (@andes.now), LinkedIn (company/andesnow), X (@just_andes)
+
+---
+
+## 2. Active Pune Serviceable Areas (Tier 1)
+Kothrud (411038), Karve Nagar (411052), Warje (411058), Chandani Chowk (411021), Erandwane (411004), Deccan (411004), Shivajinagar (411005), Model Colony (411016), Gokhale Nagar (411016), SB Road (411016), FC Road (411004), JM Road (411004), Pune University Area (411007), Bavdhan (411021).
+
+---
+
+## 3. Complete Services & Pricing (INR)
+
+### Everyday Laundry (24h Standard & 4h Andes Instant)
+- **Wash & Fold:** ₹59/kg
+- **Wash & Iron:** ₹89/kg
+- **Steam Iron:** ₹10/piece
+- **Saree Ironing:** ₹80/piece
+
+### Dry Cleaning (Per Piece)
+- **Everyday Garments:** Starting from ₹49/piece
+- **Sarees:** ₹149/piece (Designer / Heavy Sarees priced by fabric)
+- **Blazers & Coats:** ₹249/piece
+- **Suits, Ethnic Wear, Sherwanis, Lehengas, Winter Jackets:** Full live catalog at https://www.andes.co.in/services
+
+### Household & Furnishing Care
+- **Bed Sheets (Single / Double):** Starting from ₹35
+- **Bed Covers & Blankets / Quilts:** Starting from ₹80
+- **Door & Window Curtains (Light / Heavy, with or without installation):** Starting from ₹149
+
+### Shoe & Bag Care
+- **Footwear / Sneakers / Loafers / Leather Care:** Starting from ₹199/pair
+
+### Minimum Order, Delivery & Payment
+- **Minimum Order Value & Free Pickup/Drop:** ₹149+
+- **Payment Methods:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout.
+- **Sync:** Signing in with the same mobile number syncs wallet balance, saved Pune addresses, live orders, coupons, and active Monthly Passes across both https://www.andes.co.in/ and the Andes mobile apps.
+
+---
+
+## 4. Andes Monthly Passes (30-Day Subscriptions)
+All Monthly Passes auto-apply at ₹0 at checkout for covered items and waive delivery fees when pass coverage applies:
+- **Starter Pass — ₹349 / 30 days:** 2 Dry Cleaning pieces + 15 bonus Ironing pieces
+- **Plus Pass — ₹499 / 30 days:** 5 Dry Cleaning pieces + 30 bonus Ironing pieces
+- **Premium Pass — ₹999 / 30 days:** 10 Dry Cleaning pieces + 50 bonus Ironing pieces
+
+---
+
+## 5. How Andes Works & Andes Assured Guarantee
+1. **Book a 3-hour doorstep window** on web or mobile (Regular 24h or 4-hour Andes Instant). No pre-weighing or counting required.
+2. **OTP-verified handover:** A private 6-digit OTP appears in My Orders and WhatsApp once a rider is assigned.
+3. **100% separate RO-water wash:** Every customer's load is tagged individually and washed in its own dedicated drum with RO-filtered water and fabric-safe detergents. Never mixed with other orders.
+4. **5-point quality check & steam finish:** Inspected at the Pune processing hub before packing.
+5. **Andes Assured Guarantees:** Free 24-hour re-wash for missed stains and up to 10x garment damage protection cover.
+
+---
+
+## 6. Frequently Asked Questions
+- **Are my clothes washed separately from other orders?**
+  Yes. Every order is tagged at pickup and washed in its own dedicated load using RO water and gentle detergents so garments are never mixed.
+- **What is the difference between Regular and Andes Instant?**
+  Regular pickups are returned within 24–48 hours with free delivery above ₹149. Andes Instant offers same-day 4-hour turnaround for Wash & Fold, Wash & Iron, and Steam Press.
+- **How do pickup and delivery OTP handovers work?**
+  Once a rider is assigned, a private 6-digit OTP appears inside My Orders on both andes.co.in and the Andes mobile app, as well as on WhatsApp. Share it with your rider at the door.
+- **Do my Andes Wallet balance and monthly plans work on the website?**
+  Yes. Sign in with the same mobile number you use on the Andes app, and your wallet balance, saved Pune addresses, live orders, coupons, and active subscriptions stay synced.
+- **What if I am not home for pickup?**
+  You can cancel an unpicked order directly from My Orders (any wallet amount used is refunded automatically), or call our Pune support team to reschedule.
+
+---
+
+## 7. Public Pages Directory
+- Home: https://www.andes.co.in/
+- Services & Live Pricing: https://www.andes.co.in/services
+- How It Works: https://www.andes.co.in/working
+- Andes Assured: https://www.andes.co.in/andes-assured
+- About Us: https://www.andes.co.in/about
+- Contact Us: https://www.andes.co.in/contact
+- Download App: https://www.andes.co.in/download
+- Terms & Conditions: https://www.andes.co.in/other
+- Privacy Policy: https://www.andes.co.in/privacypolicy
+- Concise LLM Summary: https://www.andes.co.in/llms.txt
+- Homepage Markdown: https://www.andes.co.in/index.md
+- MCP Server Card: https://www.andes.co.in/.well-known/mcp/server-card.json

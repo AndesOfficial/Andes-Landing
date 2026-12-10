@@ -18,7 +18,7 @@
     {
       "src": "^/$",
       "headers": {
-        "Link": "<https://www.andes.co.in/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.andes.co.in/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.andes.co.in/.well-known/mcp/server-card.json>; rel=\"service-desc\"; type=\"application/json\"",
+        "Link": "<https://www.andes.co.in/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.andes.co.in/llms-full.txt>; rel=\"alternate\"; type=\"text/plain\", <https://www.andes.co.in/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://www.andes.co.in/.well-known/mcp/server-card.json>; rel=\"service-desc\"; type=\"application/json\"",
         "Vary": "Accept"
       },
       "continue": true
