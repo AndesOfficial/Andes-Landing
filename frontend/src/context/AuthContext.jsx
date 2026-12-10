@@ -27,7 +27,6 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions, firebaseConfig } from '../firebase';
-import { Intercom } from '@intercom/messenger-js-sdk';
 
 const AuthContext = createContext();
 
@@ -445,13 +444,7 @@ export const AuthProvider = ({ children }) => {
     // 7. Logout
     const logout = () => {
         clearRecaptcha();
-        return signOut(auth).then(() => {
-            try {
-                Intercom({ app_id: 'p0z99uur' });
-            } catch (e) {
-                console.error('Intercom reset error', e);
-            }
-        });
+        return signOut(auth);
     };
 
     // 8. Reset Password (verifies account exists + enforces rate limits)

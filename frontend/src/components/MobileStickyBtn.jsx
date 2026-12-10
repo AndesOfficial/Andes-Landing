@@ -23,8 +23,7 @@ const MobileStickyBtn = () => {
   if (shouldHide || !isVisible) return null;
 
   return (
-    /* right-20 leaves dedicated clearance for the bottom-right Intercom chat launcher */
-    <div className="fixed bottom-4 left-4 right-20 z-40 md:hidden pointer-events-none">
+    <div className="fixed bottom-4 left-4 right-4 z-40 md:hidden pointer-events-none">
       <Link
         to="/services"
         className="pointer-events-auto flex items-center justify-center gap-2 w-full bg-[#0A6FD8] hover:bg-[#0859B0] text-white font-semibold text-sm py-3.5 px-5 rounded-full shadow-[0_10px_28px_rgba(11,37,69,0.24)] active:scale-[0.98] transition-all"
