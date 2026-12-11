@@ -100,7 +100,7 @@ These routes are intentionally `noindex` for search engines, but are fully avail
    - Select or add a serviceable Pune address (Tier 1 areas listed in Section 2).
    - Pick a pickup date and 3-hour time window.
    - Apply any eligible coupon code (active Monthly Passes auto-apply at ₹0 for covered pieces).
-   - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Online Checkout**. Confirm with the user before submitting any paid order.
+   - Choose payment method: **Pay on Delivery via UPI QR** (no cash), **Andes Wallet**, or **Zoho Payments** (UPI, cards, net banking, wallets). The Zoho checkout opens on the page. Confirm with the user before submitting any paid order. An order is created only after Zoho confirms the payment.
 4. **Track Order, OTP Handover & Manage Account:**
    - Live tracking & 6-digit pickup/delivery OTPs: https://andes.co.in/dashboard/orders (unpicked orders can also be cancelled here with automatic wallet refund).
    - Buy or check Monthly Passes: https://andes.co.in/dashboard/subscriptions

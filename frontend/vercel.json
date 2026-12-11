@@ -1,5 +1,8 @@
 {
   "routes": [
+    { "src": "^/api/zoho-session$", "dest": "/api/zoho-session" },
+    { "src": "^/api/zoho-verify$", "dest": "/api/zoho-verify" },
+    { "src": "^/api/zoho-refund$", "dest": "/api/zoho-refund" },
     {
       "src": "^/working/?$",
       "status": 301,

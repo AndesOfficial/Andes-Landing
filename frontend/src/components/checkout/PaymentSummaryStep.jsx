@@ -64,7 +64,6 @@ const PaymentSummaryStep = ({
   // Payment method
   paymentMethod = 'cod',
   setPaymentMethod,
-  phonePeWebEnabled = false,
   // Ironing disclaimer, instructions, serviceability & cashback (mobile 2.5.9+ parity)
   hasIroningItems = false,
   proceedWithIroningAnyway = false,
@@ -568,29 +567,20 @@ const PaymentSummaryStep = ({
 
           <button
             type="button"
-            onClick={() => setPaymentMethod?.('phonepe')}
+            onClick={() => setPaymentMethod?.('zoho')}
             className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-colors ${
-              paymentMethod === 'phonepe'
+              paymentMethod === 'zoho'
                 ? 'border-brand bg-brand-light/40'
                 : 'border-[#E2E8F0] hover:border-slate-300'
             }`}
           >
-            <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#EDF5FD] text-[#0A6FD8] flex items-center justify-center shrink-0">
               <FaMobileAlt size={15} />
             </div>
             <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold text-[#0F172A]">PhonePe Web</p>
-                {!phonePeWebEnabled && (
-                  <span className="text-[10px] font-semibold bg-slate-100 text-[#475569] px-1.5 py-0.5 rounded">
-                    Staging
-                  </span>
-                )}
-              </div>
+              <p className="text-sm font-semibold text-[#0F172A]">Pay online</p>
               <p className="text-xs text-[#475569] mt-0.5">
-                {phonePeWebEnabled
-                  ? 'UPI, Cards, and NetBanking via PhonePe'
-                  : 'Online web gateway activating soon — COD recommended today'}
+                UPI, cards, net banking, and wallets via Zoho Payments.
               </p>
             </div>
           </button>
@@ -754,8 +744,8 @@ const PaymentSummaryStep = ({
           >
             {loading
               ? 'Placing order...'
-              : paymentMethod === 'phonepe' && finalTotal > 0
-              ? `Pay ₹${finalTotal.toFixed(0)} via PhonePe`
+              : paymentMethod === 'zoho' && finalTotal > 0
+              ? `Pay ₹${finalTotal.toFixed(0)} online`
               : 'Place order'}
           </button>
         </div>

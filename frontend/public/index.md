@@ -15,7 +15,7 @@
 
 ## Account & Ordering URLs (For Users & Agents)
 - [Log In](https://andes.co.in/login) · [Sign Up](https://andes.co.in/signup)
-- [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order)
+- [Browse & Add Services](https://andes.co.in/services) · [Checkout](https://andes.co.in/order) (UPI on delivery, Andes Wallet, or Zoho Payments)
 - [My Orders & OTPs](https://andes.co.in/dashboard/orders) · [Monthly Passes](https://andes.co.in/dashboard/subscriptions) · [Wallet](https://andes.co.in/dashboard/wallet) · [Offers](https://andes.co.in/dashboard/offers)
 
 ## Pune Rates & Monthly Passes

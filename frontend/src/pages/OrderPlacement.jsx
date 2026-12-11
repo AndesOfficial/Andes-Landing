@@ -30,10 +30,7 @@ import {
   fetchAvailableCoupons,
   validateAndComputeCoupon,
 } from '../services/couponService';
-import {
-  isPhonePeWebEnabled,
-  initiatePhonePeWebOrderPayment,
-} from '../services/paymentService';
+import { payWithZoho, refundZohoPayment } from '../services/zohoPaymentService';
 import {
   getActiveSubscriptionSummary,
   computePlanCoverEstimate,
@@ -97,7 +94,7 @@ const OrderPlacement = () => {
 
   // Payment method
   const [paymentMethod, setPaymentMethod] = useState('cod');
-  const phonePeWebEnabled = isPhonePeWebEnabled();
+
 
   // Keep selected date/window valid if dateOptions changes (e.g. regular <-> instant or config loaded)
   useEffect(() => {
@@ -328,6 +325,7 @@ const OrderPlacement = () => {
 
     setLoading(true);
     let walletDebitId = null;
+    let zohoPayment = null;
 
     try {
       // Save missing or updated customer name to users/{uid} so they only enter it once
@@ -345,41 +343,18 @@ const OrderPlacement = () => {
         displayName: cleanName,
       };
 
-      // Handle PhonePe Web Standard Checkout flow
-      if (paymentMethod === 'phonepe' && finalTotal > 0) {
-        const res = await initiatePhonePeWebOrderPayment({
-          user: userWithName,
-          customerName: cleanName,
-          cart,
-          cartMode: cartMode || 'regular',
-          addressObj: selectedAddress,
-          contactPhone,
-          pickupDate: selectedDayObj?.iso,
-          pickupTime: pickupTimeStr,
-          dropDate: dropSlotPreview?.dropDate,
-          dropTime: dropSlotPreview?.dropTime,
-          addPaperBag,
-          convenienceFee,
-          deliveryFee,
-          otherCharges: addPaperBag ? paperBagCost : 0,
-          couponCode: appliedCoupon?.code || null,
-          couponDiscount,
-          walletAmountUsed: walletApplied,
-          payableAmount: finalTotal,
-          subscriptionOrderFields: planCover.orderFields,
+      if (paymentMethod === 'zoho' && finalTotal > 0) {
+        zohoPayment = await payWithZoho({
+          amount: finalTotal,
+          description: 'Andes laundry pickup',
+          name: cleanName,
+          email: userWithName.email || '',
+          phone: contactPhone,
         });
-
-        if (res.redirectUrl) {
-          window.location.href = res.redirectUrl;
-          return;
+        const paid = Number(zohoPayment.amount);
+        if (Number.isFinite(paid) && Math.abs(paid - finalTotal) > 1) {
+          throw new Error('Paid amount did not match this order.');
         }
-        toast.info(
-          res.message ||
-            'PhonePe Web checkout is being activated for your merchant account. Please select Pay on Delivery to place your order right now.'
-        );
-        setPaymentMethod('cod');
-        setLoading(false);
-        return;
       }
 
       // Debit wallet atomically via Cloud Function before writing order
@@ -404,7 +379,15 @@ const OrderPlacement = () => {
         couponCode: appliedCoupon?.code || null,
         couponDiscount,
         walletAmountUsed: walletApplied,
-        paymentMethod: finalTotal === 0 && walletApplied > 0 ? 'wallet' : 'cod',
+        paymentMethod:
+          zohoPayment
+            ? 'zoho'
+            : finalTotal === 0 && walletApplied > 0
+              ? 'wallet'
+              : 'cod',
+        paymentId: zohoPayment?.payment_id || null,
+        paymentStatus: zohoPayment ? 'completed' : 'pending',
+        paymentGateway: zohoPayment ? 'zoho' : null,
         customerName: cleanName,
         userPhone: contactPhone,
         proceedWithIroningAnyway: hasIroningItems ? proceedWithIroningAnyway : false,
@@ -423,11 +406,31 @@ const OrderPlacement = () => {
       });
     } catch (error) {
       console.error('Order placement failed:', error);
+      if (!zohoPayment && error?.payment_id && error?.signature) {
+        zohoPayment = {
+          payment_id: error.payment_id,
+          payments_session_id: error.payments_session_id,
+          signature: error.signature,
+        };
+      }
       // Roll back wallet spend if order creation failed
       if (walletDebitId) {
         await reverseWalletSpend(walletDebitId).catch(() => {});
       }
-      toast.error(error?.message || 'Could not place your order. Please try again.');
+      if (zohoPayment?.payment_id) {
+        const refunded = await refundZohoPayment({
+          paymentId: zohoPayment.payment_id,
+          sessionId: zohoPayment.payments_session_id,
+          signature: zohoPayment.signature,
+        }).catch(() => null);
+        toast.error(
+          refunded
+            ? `${error?.message || 'Order was not created.'} The Zoho payment was refunded.`
+            : error?.message || 'Could not place your order. Please try again.'
+        );
+      } else {
+        toast.error(error?.message || 'Could not place your order. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -548,7 +551,7 @@ const OrderPlacement = () => {
             passUpsell={passUpsell}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
-            phonePeWebEnabled={phonePeWebEnabled}
+
             hasIroningItems={hasIroningItems}
             proceedWithIroningAnyway={proceedWithIroningAnyway}
             setProceedWithIroningAnyway={setProceedWithIroningAnyway}

@@ -10,7 +10,7 @@
 - **Customer care & Shreya AI:** +91 86260 76578 (Shreya AI available 24/7 on voice and web chat; Pune operations team active 8:00 AM to 10:00 PM IST daily)
 - **Email:** care@andes.co.in
 - **Minimum order & free doorstep pickup/delivery:** ₹149+
-- **Payment:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout
+- **Payment:** Pay on delivery via UPI QR (no-cash policy), Andes Wallet, or online checkout with Zoho Payments (UPI, cards, net banking, wallets)
 - **Apps:**
   - iOS: https://apps.apple.com/in/app/andes/id6747010488
   - Android: https://play.google.com/store/apps/details?id=com.andes.laundry
@@ -49,7 +49,7 @@
 ## Account, Ordering & Agent Flows (Not indexed by search engines; for logged-in users & agents)
 - [Log In](https://andes.co.in/login): Sign in with mobile number OTP (syncs with the Andes mobile app) or email & password
 - [Sign Up](https://andes.co.in/signup): Create a new Andes account (requires name, email, and Pune mobile number)
-- [Checkout / Place Order](https://andes.co.in/order): Select saved Pune address, choose 3-hour pickup/delivery slot, apply coupons or Monthly Pass, and pick payment (UPI on delivery, Andes Wallet, or online)
+- [Checkout / Place Order](https://andes.co.in/order): Select saved Pune address, choose 3-hour pickup/delivery slot, apply coupons or Monthly Pass, and pick payment (UPI on delivery, Andes Wallet, or Zoho Payments online)
 - [Account Dashboard](https://andes.co.in/dashboard): Overview of active orders, wallet balance, and passes
 - [My Orders & Live OTPs](https://andes.co.in/dashboard/orders): Track live order status, view private 6-digit pickup/delivery OTPs, or cancel unpicked orders
 - [Monthly Passes](https://andes.co.in/dashboard/subscriptions): View active pass balance or purchase Starter (₹349), Plus (₹499), or Premium (₹999) pass
