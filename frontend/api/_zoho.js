@@ -6,6 +6,9 @@ export function zohoConfig() {
   return {
     accountId: String(process.env.ZOHO_PAYMENTS_ACCOUNT_ID || '').trim(),
     oauth: String(process.env.ZOHO_PAYMENTS_OAUTH_TOKEN || '').trim(),
+    clientId: String(process.env.ZOHO_PAYMENTS_CLIENT_ID || '').trim(),
+    clientSecret: String(process.env.ZOHO_PAYMENTS_CLIENT_SECRET || '').trim(),
+    refreshToken: String(process.env.ZOHO_PAYMENTS_REFRESH_TOKEN || '').trim(),
     apiKey: String(process.env.ZOHO_PAYMENTS_API_KEY || '').trim(),
     signingKey: String(process.env.ZOHO_PAYMENTS_SIGNING_KEY || '').trim(),
     firebaseApiKey: String(
@@ -14,9 +17,16 @@ export function zohoConfig() {
   };
 }
 
+function hasRefresh(cfg) {
+  return Boolean(cfg.clientId && cfg.clientSecret && cfg.refreshToken);
+}
+
 export function configError(needs) {
   const cfg = zohoConfig();
-  const missing = needs.filter((key) => !cfg[key]);
+  const missing = needs.filter((key) => {
+    if (key === 'oauth') return !(hasRefresh(cfg) || cfg.oauth);
+    return !cfg[key];
+  });
   if (!missing.length) return null;
   const err = new Error('Zoho Payments is not configured on this preview yet.');
   err.status = 503;
@@ -74,18 +84,58 @@ export async function requireSignedInUser(req) {
   return user;
 }
 
+let cachedAccess = { token: '', expiresAt: 0 };
+
+async function accessToken() {
+  const cfg = zohoConfig();
+  const now = Date.now();
+  if (cachedAccess.token && cachedAccess.expiresAt > now + 60_000) {
+    return cachedAccess.token;
+  }
+  if (hasRefresh(cfg)) {
+    const form = new URLSearchParams({
+      refresh_token: cfg.refreshToken,
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      grant_type: 'refresh_token',
+    });
+    const res = await fetch('https://accounts.zoho.in/oauth/v2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) {
+      const err = new Error('Zoho Payments could not refresh its login.');
+      err.status = 503;
+      err.code = 'zoho_auth';
+      throw err;
+    }
+    const ttl = Number(data.expires_in) || 3600;
+    cachedAccess = {
+      token: String(data.access_token),
+      expiresAt: now + ttl * 1000,
+    };
+    return cachedAccess.token;
+  }
+  if (cfg.oauth) return cfg.oauth;
+  const missing = configError(['oauth']);
+  throw missing;
+}
+
 export async function zohoRequest(path, { method = 'GET', body } = {}) {
   const missing = configError(['accountId', 'oauth']);
   if (missing) throw missing;
 
   const cfg = zohoConfig();
+  const token = await accessToken();
   const url = new URL(`${API_ROOT}${path}`);
   url.searchParams.set('account_id', cfg.accountId);
 
   const res = await fetch(url, {
     method,
     headers: {
-      Authorization: `Zoho-oauthtoken ${cfg.oauth}`,
+      Authorization: `Zoho-oauthtoken ${token}`,
       'Content-Type': 'application/json',
     },
     body: body ? JSON.stringify(body) : undefined,
