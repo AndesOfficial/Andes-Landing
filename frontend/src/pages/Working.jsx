@@ -5,6 +5,7 @@ import { FaArrowRight, FaCheckCircle } from "react-icons/fa";
 import QuickCleanFresh from "../components/QuickCleanFresh";
 import LaundryCalculator from "../components/LaundryCalculator.jsx";
 import CustomerReviews from "../components/CustomerReview";
+import AdSlot from "../components/AdSlot";
 import washIronPhoto from "../assets/editorial/wash_iron.webp";
 
 const PROCESS_STEPS = [
@@ -108,6 +109,14 @@ const Working = () => {
       {/* Laundry Cost Calculator */}
       <section className="bg-[#F6F4EF] py-16 md:py-20 border-y border-[#E5E1D8]">
         <LaundryCalculator />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+          <AdSlot
+            slot={import.meta.env.VITE_ADSENSE_SLOT_HOW_IT_WORKS || ""}
+            placement="How It Works · Below Calculator"
+            format="fluid"
+            surface="white"
+          />
+        </div>
       </section>
 
       {/* Store Care & Sustainability */}

@@ -33,6 +33,7 @@ import {
 } from '../services/subscriptionService';
 import NewServiceCard from '../components/NewServiceCard';
 import GroupedServiceCard from '../components/GroupedServiceCard';
+import AdSlot from '../components/AdSlot';
 import { groupServicesForDisplay } from '../utils/serviceGroups';
 import BottomNav from '../components/BottomNav';
 
@@ -723,6 +724,15 @@ const NewServicePage = () => {
           </div>
         </div>
       </main>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-28 lg:pb-10">
+        <AdSlot
+          slot={import.meta.env.VITE_ADSENSE_SLOT_SERVICES || ''}
+          placement="Services · Below Catalog"
+          format="horizontal"
+          surface="warm"
+        />
+      </div>
 
       <ServiceDetailsModal
         service={infoService}

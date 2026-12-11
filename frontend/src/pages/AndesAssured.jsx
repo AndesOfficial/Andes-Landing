@@ -14,6 +14,7 @@ import {
 } from "react-icons/fa";
 import ironPhoto from "../assets/editorial/iron.webp";
 import blazerPhoto from "../assets/editorial/cell_dry_clean.webp";
+import AdSlot from "../components/AdSlot";
 
 const ASSURANCES = [
   {
@@ -198,6 +199,14 @@ const AndesAssured = () => {
                 </div>
               );
             })}
+          </div>
+          <div className="mt-10">
+            <AdSlot
+              slot={import.meta.env.VITE_ADSENSE_SLOT_ASSURED || ""}
+              placement="Andes Assured · Mid-Page"
+              format="horizontal"
+              surface="cool"
+            />
           </div>
         </div>
       </section>

@@ -43,6 +43,7 @@ import HomeStealDeals from "../components/HomeStealDeals";
 import CustomerReviews from "../components/CustomerReview";
 import FAQ from "../components/Faq";
 import MonthlyPassesSpotlight from "../components/MonthlyPassesSpotlight";
+import AdSlot from "../components/AdSlot";
 
 // Editorial WebP photography
 import PrimaryElement from "../assets/editorial/PrimaryElement.webp";
@@ -1472,6 +1473,12 @@ const LandingPage = () => {
           <div className="pt-12 sm:pt-16 border-t border-[#E5E1D8]">
             <FAQ />
           </div>
+          <AdSlot
+            slot={import.meta.env.VITE_ADSENSE_SLOT_HOME || ""}
+            placement="Home · Below FAQ"
+            format="horizontal"
+            surface="white"
+          />
         </div>
       </section>
 
